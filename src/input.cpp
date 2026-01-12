@@ -1,0 +1,116 @@
+#include <input.hpp>
+#include <window.hpp>
+
+
+static constexpr f64 DoubleClickTime = 0.15;
+
+
+namespace MK {
+
+	// initialize global instance
+	Input* Input::m_instance = nullptr;
+
+
+	void Input::Init() {
+		if (m_instance == nullptr) {
+			m_instance = new Input();
+
+			// Set the default keyboard and mouse states.
+			for (u64 i = KEY_SPACE; i < (KEY_LAST - KEY_SPACE); i++) {
+				m_instance->previous_key_state[i] = false;
+				m_instance->current_key_state[i] = false;
+				m_instance->time_since_key_just_released[i] = 0.0;
+				m_instance->time_since_key_just_released[i] = 0.0;
+			}
+
+			for (u64 i = MOUSE_BUTTON_1; i < (MOUSE_BUTTON_LAST); i++) {
+				m_instance->previous_mouse_state[i] = false;
+				m_instance->current_mouse_state[i] = false;
+				m_instance->time_since_mouse_just_released[i] = 0.0;
+				m_instance->time_since_mouse_just_released[i] = 0.0;
+			}
+		}
+	}
+	void Input::Shutdown() {
+		if (m_instance) {
+			delete m_instance;
+			m_instance = nullptr;
+		}
+	}
+	void Input::Update() {
+		if (m_instance) {
+
+			// poll events
+			glfwPollEvents();
+
+
+			// update the keyboard states.
+			m_instance->previous_key_state = m_instance->current_key_state;
+			for (u64 key = 0; key < (KEY_LAST - KEY_SPACE); key++) {
+				m_instance->current_key_state[key] = (glfwGetKey(Window::GetNative(), (key + KEY_SPACE)) == GLFW_PRESS || glfwGetKey(Window::GetNative(), (key + KEY_SPACE)) == GLFW_REPEAT);
+
+				// if just pressed
+				if (m_instance->current_key_state[key] && !m_instance->previous_key_state[key]) {
+					m_instance->time_since_key_just_pressed[key] = glfwGetTime();
+				}
+
+				// if just released
+				if (!m_instance->current_key_state[key] && m_instance->previous_key_state[key]) {
+					m_instance->time_since_key_just_released[key] = glfwGetTime();
+				}
+			}
+
+
+			// update the mouse states.
+			m_instance->previous_mouse_state = m_instance->current_mouse_state;
+			for (u32 btn = 0; btn < MOUSE_BUTTON_LAST; btn++) {
+				m_instance->current_mouse_state[btn] = (glfwGetMouseButton(Window::GetNative(), btn) == GLFW_PRESS || glfwGetMouseButton(Window::GetNative(), btn) == GLFW_REPEAT);
+
+				// if just pressed
+				if (m_instance->current_mouse_state[btn] && !m_instance->previous_mouse_state[btn]) {
+					m_instance->time_since_mouse_just_pressed[btn] = glfwGetTime();
+				}
+
+				// if just released
+				if (!m_instance->current_mouse_state[btn] && m_instance->previous_mouse_state[btn]) {
+					m_instance->time_since_mouse_just_released[btn] = glfwGetTime();
+				}
+			}
+		}
+	}
+
+	bool Input::IsKeyPressed(i32 key) {
+		return m_instance->current_key_state[key - KEY_SPACE];
+	}
+	bool Input::IsKeyJustPressed(i32 key) {
+		return (m_instance->current_key_state[key] && !m_instance->previous_key_state[key]);
+	}
+	bool Input::IsKeyJustReleased(i32 key) {
+		return (!m_instance->current_key_state[key] && m_instance->previous_key_state[key]);
+	}
+
+	bool Input::IsMousePressed(i32 btn) {
+		return m_instance->current_mouse_state[btn];
+	}
+	bool Input::IsMouseJustPressed(i32 btn) {
+		return (m_instance->current_mouse_state[btn] && !m_instance->previous_mouse_state[btn]);
+	}
+	bool Input::IsMouseJustReleased(i32 btn) {
+		return (!m_instance->current_mouse_state[btn] && m_instance->previous_mouse_state[btn]);
+	}
+
+	bool Input::IsMouseDoubleClicked(i32 btn) {
+		if (IsMouseJustPressed(btn)) {
+			f64 time_elapsed = m_instance->time_since_mouse_just_released[btn];
+			return (time_elapsed < DoubleClickTime);
+		}
+		return false;
+	}
+
+	vec2 Input::GetMousePos() {
+		f64 x, y;
+		glfwGetCursorPos(Window::GetNative(), &x, &y);
+		return vec2(x, y);
+	}
+
+} // MK
