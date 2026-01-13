@@ -26,7 +26,7 @@ target_include_directories(glm INTERFACE "extern/glm")
 #--------------------------------------------------------------------------------#
 
 # add source files
-file(GLOB SRC_FILES CONFIGURE_DEPENDS "src/*.cpp" "src/*.c")
+file(GLOB SRC_FILES CONFIGURE_DEPENDS "src/*.cpp" "src/Game/*.cpp" "src/*.c")
 add_executable(mineKraft ${SRC_FILES})
 
 # target include directories.

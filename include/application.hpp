@@ -32,6 +32,8 @@ namespace MK {
 		Application() = default;
 		static Application* m_instance;
 
+		f32 m_lastFrameTime = 0.0f;														// to be used for calculating the delta time between frames.
+
 	private:
 		LayerStack m_layerStack;
 	};

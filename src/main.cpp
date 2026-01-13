@@ -1,20 +1,7 @@
 #include <iostream>
 #include <application.hpp>
 
-class TestLayer : public MK::Layer {
-public:
-
-	virtual void OnAttach() override {
-		std::cout << "Layer Attached\n";
-	}
-	virtual void OnDetach() override {
-		std::cout << "Layer Dettached\n";
-	}
-
-	virtual void OnUpdate(f32 dt) override {
-		std::cout << "Layer Updated\n";
-	}
-};
+#include <Game/Game.hpp>
 
 
 int main() {
@@ -29,7 +16,7 @@ int main() {
 	MK::Application::Init(spec);
 
 	MK::Application::pushLayer(
-		MakeRef<TestLayer>()
+		MakeRef<MK::GameLayer>()
 	);
 
 	MK::Application::Run();

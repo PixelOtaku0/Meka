@@ -1,0 +1,21 @@
+#pragma once
+
+#include <config.hpp>
+#include <layer.hpp>
+#include <scene.hpp>
+
+namespace MK {
+
+	class GameLayer: public Layer {
+	public:
+		GameLayer() = default;
+
+		virtual void OnAttach() override;
+		virtual void OnDetach() override;
+		virtual void OnUpdate(f32 dt) override;
+
+	private:
+		Scene scn;
+	};
+
+} // MK

@@ -26,14 +26,23 @@ namespace MK {
 	void Application::Run() {
 		if (m_instance) {
 			while (!glfwWindowShouldClose(Window::GetNative())) {
+
+				// update the input
 				Input::Update();
 
-				for (Ref<Layer> layer : m_instance->m_layerStack) {
-					layer->OnUpdate(0.166f);
-				}
-
-				glClearColor(0.1, 0.2, 0.3, 1.0f);
+				// clear screen
+				glClearColor(0.1, 0.15, 0.2, 1.0f);
 				glClear(GL_COLOR_BUFFER_BIT);
+
+				// calculate the delta time
+				f32 currentTime = glfwGetTime();
+				f32 dt = currentTime - m_instance->m_lastFrameTime;
+				m_instance->m_lastFrameTime = currentTime;
+
+				// update the layers
+				for (Ref<Layer> layer : m_instance->m_layerStack) {
+					layer->OnUpdate(dt);
+				}
 
 				glfwSwapBuffers(Window::GetNative());
 			}

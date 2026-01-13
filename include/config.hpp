@@ -82,7 +82,7 @@ Scoped<_T> MakeScoped(Args... args) {
 }
 
 // Assertion
-#define assert(x, ...) {                                                    \
+#define m_assert(x, ...) {                                                    \
     if (!(x)) {                                                             \
         std::cout << "\033[1;31massert: " << __VA_ARGS__ << "\033[0m\n";    \
         __debugbreak();                                                     \
