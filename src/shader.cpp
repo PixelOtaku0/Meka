@@ -1,0 +1,169 @@
+#include <shader.hpp>
+
+#include <glad/glad.h>
+
+namespace MK {
+
+	enum class ShaderCompType: u8 {
+		VERT,
+		FRAG,
+		PROG
+	};
+
+    static bool checkStatus(GLuint object, ShaderCompType type) {
+        i32 success = 0;
+        char infoLog[512] = {};
+
+        switch (type) {
+
+        // Check vertex shader compilation status
+        case ShaderCompType::VERT:
+            glGetShaderiv(object, GL_COMPILE_STATUS, &success);
+
+            if (!success) {
+                glGetShaderInfoLog(object, 512, NULL, infoLog);
+                std::cout << "\033[1;31mShader failed to compile VERT SHADER: " << infoLog << "\033[0m\n";
+                return false;
+            }
+            break;
+        
+        // Check fragment shader compilation status
+        case ShaderCompType::FRAG:
+            glGetShaderiv(object, GL_COMPILE_STATUS, &success);
+
+            if (!success) {
+                glGetShaderInfoLog(object, 512, NULL, infoLog);
+                std::cout << "\033[1;31mShader failed to compile FRAG SHADER: " << infoLog << "\033[0m\n";
+                return false;
+            }
+            break;
+
+        // Check shader program link status
+        case ShaderCompType::PROG:
+            glGetProgramiv(object, GL_LINK_STATUS, &success);
+
+            if (!success) {
+                glGetShaderInfoLog(object, 512, NULL, infoLog);
+                std::cout << "\033[1;31mShader failed to link SHADER PROGRAM: " << infoLog << "\033[0m\n";
+                return false;
+            }
+            break;
+        }
+
+        return true;
+    }
+
+
+    Shader::~Shader() {
+        reset();
+    }
+
+	void Shader::create_from_src(const char* vert_shader_src, const char* frag_shader_src) {
+
+        // Compile vert shader
+        GLuint vert_shader = 0;
+        vert_shader = glCreateShader(GL_VERTEX_SHADER);
+        glShaderSource(vert_shader, 1, &vert_shader_src, NULL);
+        glCompileShader(vert_shader);
+
+        if (!checkStatus(vert_shader, ShaderCompType::VERT)) {
+            glDeleteShader(vert_shader);
+            return;
+        }
+
+
+        // Compile frag shader
+        GLuint frag_shader = 0;
+        frag_shader = glCreateShader(GL_FRAGMENT_SHADER);
+        glShaderSource(frag_shader, 1, &frag_shader_src, NULL);
+        glCompileShader(frag_shader);
+
+        if (!checkStatus(frag_shader, ShaderCompType::FRAG)) {
+            glDeleteShader(vert_shader);
+            glDeleteShader(frag_shader);
+            return;
+        }
+
+
+        // Link shader program
+        m_id = glCreateProgram();
+        glAttachShader(m_id, vert_shader);
+        glAttachShader(m_id, frag_shader);
+        glLinkProgram(m_id);
+
+        if (!checkStatus(m_id, ShaderCompType::PROG)) {
+            glDeleteShader(vert_shader);
+            glDeleteShader(frag_shader);
+            return;
+        }
+
+
+        // Cleanup.
+        glDeleteShader(vert_shader);
+        glDeleteShader(frag_shader);
+
+    }
+	void Shader::create_from_file(const char* vert_shader_path, const char* frag_shader_path) {
+
+        // Get shader source code from disk.
+        str vert_src = readF(vert_shader_path);
+        str frag_src = readF(frag_shader_path);
+
+        // Create the shader
+        create_from_src(vert_src.c_str(), frag_src.c_str());
+    }
+
+	void Shader::bind() {
+        std::cout << "Current Shader ID: " << m_id << std::endl;
+		glUseProgram(m_id);
+	}
+	void Shader::reset() {
+		if (m_id != 0) {
+            std::cout << "Deleting program: " << m_id << "\n";
+			glDeleteProgram(m_id);
+			m_id = 0;
+		}
+	}
+
+
+
+    void Shader::SetTexture(const str& name, u32 texture_ID, u8 texture_unit) {
+        SetInt(name, texture_unit);
+        glActiveTexture(GL_TEXTURE0 + texture_unit);
+        glBindTexture(GL_TEXTURE_2D, texture_ID);
+    };
+    void Shader::SetBool(const str& name, bool value) const {
+        glUniform1i(glGetUniformLocation(m_id, name.c_str()), (int)value);
+    };
+    void Shader::SetInt(const str& name, i32 value) const {
+        glUniform1i(glGetUniformLocation(m_id, name.c_str()), value);
+    };
+    void Shader::SetInt(const str& name, u32 value) const {
+        glUniform1i(glGetUniformLocation(m_id, name.c_str()), value);
+    };
+    void Shader::SetFloat(const str& name, f32 value) const {
+        glUniform1f(glGetUniformLocation(m_id, name.c_str()), value);
+    };
+    void Shader::SetVec2(const str& name, f32 x, f32 y) const {
+        glUniform2f(glGetUniformLocation(m_id, name.c_str()), x, y);
+    };
+    void Shader::SetVec2(const str& name, vec2 vector) const {
+        glUniform2f(glGetUniformLocation(m_id, name.c_str()), vector.x, vector.y);
+    };
+    void Shader::SetVec3(const str& name, f32 x, f32 y, f32 z) const {
+        glUniform3f(glGetUniformLocation(m_id, name.c_str()), x, y, z);
+    };
+    void Shader::SetVec3(const str& name, vec3 vector) const {
+        glUniform3f(glGetUniformLocation(m_id, name.c_str()), vector.x, vector.y, vector.z);
+    };
+    void Shader::SetVec4(const str& name, f32 x, f32 y, f32 z, f32 w) const {
+        glUniform4f(glGetUniformLocation(m_id, name.c_str()), x, y, z, w);
+    }
+    void Shader::SetVec4(const str& name, vec4 vector) const {
+        glUniform4f(glGetUniformLocation(m_id, name.c_str()), vector.x, vector.y, vector.z, vector.w);
+    }
+    void Shader::SetMat4(const str& name, mat4 value) const {
+        glUniformMatrix4fv(glGetUniformLocation(m_id, name.c_str()), 1, GL_FALSE, glm::value_ptr(value));
+    }
+
+} // MK

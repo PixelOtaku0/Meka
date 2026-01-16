@@ -1,4 +1,3 @@
-
 #include <glad/glad.h>
 #include <objects.hpp>
 
@@ -6,7 +5,7 @@ namespace MK {
 
 	//====> Helpers
 
-	u32 GetAttribCnt(AttribType type) {
+	static u32 GetAttribCnt(AttribType type) {
 
 		// Return the number of components in the type, e.g. FLOAT2 (vec2/ivec2) has 2 components.
 		switch (type) {
@@ -25,7 +24,7 @@ namespace MK {
 		return 0;
 	};
 
-	u32 GetAttribSize(AttribType type) {
+	static u32 GetAttribSize(AttribType type) {
 
 		// Return the Attribute types size.
 		switch (type) {
@@ -44,7 +43,7 @@ namespace MK {
 		return 0;
 	};
 
-	GLenum GetAttribType(AttribType type) {
+	static GLenum GetAttribType(AttribType type) {
 
 		// Return the Attribute types size.
 		switch (type) {
@@ -63,7 +62,7 @@ namespace MK {
 		return 0;
 	};
 
-	bool IsInteger(AttribType type) {
+	static bool IsInteger(AttribType type) {
 
 		// Check if the attribute is an integer.
 		switch (type) {
@@ -83,12 +82,17 @@ namespace MK {
 
 	//====> Vertex Array
 	VertexArray::VertexArray() {
+		std::cout << "Creating Vertex Array! ";
 		glGenVertexArrays(1, &m_id);
+		std::cout << "ID = " << m_id << std::endl;
 		bind();
 	}
 	VertexArray::~VertexArray() {
-		if (m_id != 0) glDeleteVertexArrays(1, &m_id);
-		m_id = 0;
+		if (m_id != 0) {
+			std::cout << "Deleting Vertex Array!\n";
+			glDeleteVertexArrays(1, &m_id);
+			m_id = 0;
+		}
 	}
 
 	void VertexArray::bind() {
@@ -104,12 +108,16 @@ namespace MK {
 
 	//====> Vertex Buffer
 	VertexBuffer::VertexBuffer() {
+		std::cout << "Creating Vertex Buffer! ";
 		glGenBuffers(1, &m_id);
-		bind();
+		std::cout << "ID = " << m_id << std::endl;
 	}
 	VertexBuffer::~VertexBuffer() {
-		if (m_id != 0) glDeleteBuffers(1, &m_id);
-		m_id = 0;
+		if (m_id != 0) {
+			std::cout << "Deleting Vertex Buffer!\n";
+			glDeleteBuffers(1, &m_id);
+			m_id = 0;
+		}
 	}
 
 	void VertexBuffer::setData(f32* vertices, u64 size) {
@@ -169,33 +177,31 @@ namespace MK {
 	void VertexBuffer::bind() {
 		glBindBuffer(GL_ARRAY_BUFFER, m_id);
 	}
-	void VertexBuffer::unbind() {
-		glBindBuffer(GL_ARRAY_BUFFER, 0);
-	}
 
 
 
 
 
 	IndexBuffer::IndexBuffer() {
+		std::cout << "Creating Index Buffer! ";
 		glGenBuffers(1, &m_id);
+		std::cout << "ID = " << m_id << std::endl;
 		bind();
 	}
 	IndexBuffer::~IndexBuffer() {
-		if (m_id != 0) glDeleteBuffers(1, &m_id);
-		m_id = 0;
+		if (m_id != 0) {
+			std::cout << "Deleting Index Buffer!\n";
+			glDeleteBuffers(1, &m_id);
+			m_id = 0;
+		}
 	}
 
 	void IndexBuffer::setData(u32* indices, u64 size) {
 		bind();
 		glBufferData(GL_ELEMENT_ARRAY_BUFFER, size, indices, GL_STATIC_DRAW);
 	}
-
 	void IndexBuffer::bind() {
 		glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, m_id);
-	}
-	void IndexBuffer::unbind() {
-		glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, 0);
 	}
 
 } // MK

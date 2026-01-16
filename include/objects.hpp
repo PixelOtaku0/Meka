@@ -46,7 +46,6 @@ namespace MK {
         void setLayout(std::initializer_list<AttribType> attributes);
 
         void bind();
-        void unbind();
 
     private:
         u32 m_id;
@@ -62,7 +61,6 @@ namespace MK {
         void setData(u32* indices, u64 size);
 
         void bind();
-        void unbind();
 
     private:
         u32 m_id;

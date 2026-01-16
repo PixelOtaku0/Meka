@@ -3,37 +3,79 @@
 
 #include <scene.hpp>
 #include <Game/Components.hpp>
+#include <glad/glad.h>
+
+
+static u32 VAO = 0;
+static u32 VBO = 0;
+static u32 EBO = 0;
+
 
 namespace MK {
 
 	void GameLayer::OnAttach() {
-		std::cout << "Game layer attached!\n";
 
-		Entity a = scn.creatEntity();
-		Entity b = scn.creatEntity();
+		f32 vertices[] = {
+			-0.5f, -0.5f,  0.0f,
+			 0.5f, -0.5f,  0.0f,
+			 0.0f,  0.5f,  0.0f
+		};
 
-		a.AddComponent<TransformComponent>(
-			vec3(0.0f, 4.0f, 8.0f),
-			vec3(0.0f, 0.0f, 0.0f),
-			vec3(1.0f, 1.0f, 1.0f)
-		);
+		u32 indices[] = {
+			1, 2, 3
+		};
 
-		b.AddComponent<TransformComponent>(
-			vec3(0.0f, 3.0f, 6.0f),
-			vec3(0.0f, 0.0f, 0.0f),
-			vec3(1.0f, 1.0f, 1.0f)
-		);
+		glGenVertexArrays(1, &VAO);
+		glBindVertexArray(VAO);
+
+		glGenBuffers(1, &VBO);
+		glBindBuffer(GL_ARRAY_BUFFER, VBO);
+		glBufferData(GL_ARRAY_BUFFER, sizeof(vertices), vertices, GL_STATIC_DRAW);
+
+		glEnableVertexAttribArray(0);
+		glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 3 * sizeof(float), (void*)0);
+
+		const char* vert_src = R"(
+#version 430 core
+
+layout (location = 0) in vec3 aPos;
+
+void main() {
+	gl_Position = vec4(aPos, 1.0);
+}
+		)";
+
+		const char* frag_src = R"(
+#version 430 core
+
+layout (location = 0) out vec4 fragCol;
+
+void main() {
+	fragCol = vec4(1.0, 0.8, 0.2, 1.0);
+}
+		)";
+
+		m_shader.create_from_src(vert_src, frag_src);
 
 	}
 	void GameLayer::OnDetach() {
-		std::cout << "Game layer detached!\n";
+
 	}
 	void GameLayer::OnUpdate(f32 dt) {
-		std::cout << "Game layer updating ...\n";
 
-		for (auto [entity, transform] : scn.get().view<TransformComponent>().each()) {
-			std::cout << "Entity {" << (u32)entity << "} = " << "[" << transform.position.x << "," << transform.position.y << "," << transform.position.z << "]\n";
-		}
+		m_shader.bind();
+		glBindVertexArray(VAO);
+		glDrawArrays(GL_TRIANGLES, 0, 3);
+
+		/*
+		m_vao.bind();
+		m_shader.bind();
+
+		glDrawElements(GL_TRIANGLES, 3, GL_UNSIGNED_INT, (const void*)0);
+
+		m_vao.unbind();
+		*/
+
 	}
 
 } // MK

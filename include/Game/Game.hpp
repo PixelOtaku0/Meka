@@ -3,6 +3,8 @@
 #include <config.hpp>
 #include <layer.hpp>
 #include <scene.hpp>
+#include <objects.hpp>
+#include <shader.hpp>
 
 namespace MK {
 
@@ -16,6 +18,8 @@ namespace MK {
 
 	private:
 		Scene scn;
+
+		Shader m_shader;
 	};
 
 } // MK
