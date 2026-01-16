@@ -22,9 +22,20 @@ namespace MK {
 		};
 
 		u32 indices[] = {
-			1, 2, 3
+			0, 1, 2
 		};
 
+		m_vao.bind();
+
+		m_vbo.setData(vertices, sizeof(vertices));
+		m_vbo.setLayout({ AttribType::FLOAT3 });
+
+		m_ibo.setData(indices, sizeof(indices));
+
+		m_vao.unbind();
+
+
+		/*
 		glGenVertexArrays(1, &VAO);
 		glBindVertexArray(VAO);
 
@@ -34,6 +45,11 @@ namespace MK {
 
 		glEnableVertexAttribArray(0);
 		glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 3 * sizeof(float), (void*)0);
+
+		glGenBuffers(1, &EBO);
+		glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, EBO);
+		glBufferData(GL_ELEMENT_ARRAY_BUFFER, sizeof(indices), indices, GL_STATIC_DRAW);
+		*/
 
 		const char* vert_src = R"(
 #version 430 core
@@ -64,17 +80,19 @@ void main() {
 	void GameLayer::OnUpdate(f32 dt) {
 
 		m_shader.bind();
-		glBindVertexArray(VAO);
-		glDrawArrays(GL_TRIANGLES, 0, 3);
 
 		/*
-		m_vao.bind();
+		glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, EBO);
+		glDrawElements(GL_TRIANGLES, 3, GL_UNSIGNED_INT, 0);
+		*/
+
 		m_shader.bind();
 
+		m_vao.bind();
+		m_ibo.bind();
 		glDrawElements(GL_TRIANGLES, 3, GL_UNSIGNED_INT, (const void*)0);
 
 		m_vao.unbind();
-		*/
 
 	}
 

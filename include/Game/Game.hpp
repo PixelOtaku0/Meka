@@ -19,6 +19,10 @@ namespace MK {
 	private:
 		Scene scn;
 
+		VertexArray m_vao;
+		VertexBuffer m_vbo;
+		IndexBuffer m_ibo;
+
 		Shader m_shader;
 	};
 
