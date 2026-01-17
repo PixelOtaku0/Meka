@@ -5,6 +5,7 @@
 #include <scene.hpp>
 #include <objects.hpp>
 #include <shader.hpp>
+#include <camera.hpp>
 
 namespace MK {
 
@@ -24,6 +25,8 @@ namespace MK {
 		IndexBuffer m_ibo;
 
 		Shader m_shader;
+
+		Cam m_camera;
 	};
 
 } // MK

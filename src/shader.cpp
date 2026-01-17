@@ -114,12 +114,10 @@ namespace MK {
     }
 
 	void Shader::bind() {
-        std::cout << "Current Shader ID: " << m_id << std::endl;
 		glUseProgram(m_id);
 	}
 	void Shader::reset() {
 		if (m_id != 0) {
-            std::cout << "Deleting program: " << m_id << "\n";
 			glDeleteProgram(m_id);
 			m_id = 0;
 		}
