@@ -48,7 +48,8 @@ namespace MK {
         void bind();
 
     private:
-        u32 m_id;
+        u32 m_id = 0;
+        u64 m_size = 0;
     };
 
 
@@ -63,7 +64,7 @@ namespace MK {
         void bind();
 
     private:
-        u32 m_id;
+        u32 m_id = 0;
     };
 
 } // MK

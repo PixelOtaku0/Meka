@@ -30,10 +30,6 @@ namespace MK {
 				// update the input
 				Input::Update();
 
-				// clear screen
-				glClearColor(0.1, 0.1, 0.1, 1.0f);
-				glClear(GL_COLOR_BUFFER_BIT);
-
 				// calculate the delta time
 				f32 currentTime = glfwGetTime();
 				f32 dt = currentTime - m_instance->m_lastFrameTime;

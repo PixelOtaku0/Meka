@@ -9,10 +9,16 @@
 static constexpr f64 PI = 3.1415926536;
 static constexpr f64 Degree = (2.0f * PI) / 360;		// 1 degree in radians (0.01745329252)
 
-static i32 Frame = 0;
+static f32 Speed = 5.0f;
 
 static f64 Yaw   = -PI / 2.0;
-static f64 Pitch = -PI / 4.0;
+static f64 Pitch = 0.0;
+static vec3 CamPos = { 0.0f, 0.0f, 0.0f };
+
+static vec2 CurrentMousePos = { 0.0f, 0.0f };
+static vec2 OldMousePos = { 0.0f, 0.0f };
+
+static vec3 Pos = { 0.0f, 0.0f, 0.0f };
 
 
 
@@ -20,22 +26,67 @@ namespace MK {
 
 	void GameLayer::OnAttach() {
 
+		/*
 		f32 vertices[] = {
-			 0.0f,  0.0f, -2.0f,
-			 0.0f,  1.0f, -2.0f,
-			 1.0f,  1.0f, -2.0f,
-			 1.0f,  0.0f, -2.0f
+			//    vertices                normals                uv
+
+			// +X
+			 1.0f,  0.0f,  0.0f,     1.0f,  0.0f,  0.0f,     0.0f,  0.0f,
+			 1.0f,  1.0f,  0.0f,     1.0f,  0.0f,  0.0f,     0.0f,  1.0f,
+			 1.0f,  1.0f,  1.0f,     1.0f,  0.0f,  0.0f,     1.0f,  1.0f,
+			 1.0f,  0.0f,  1.0f,     1.0f,  0.0f,  0.0f,     1.0f,  0.0f,
+			
+			// -X
+			 0.0f,  0.0f,  1.0f,    -1.0f,  0.0f,  0.0f,     0.0f,  0.0f,
+			 0.0f,  1.0f,  1.0f,    -1.0f,  0.0f,  0.0f,     0.0f,  1.0f,
+			 0.0f,  1.0f,  0.0f,    -1.0f,  0.0f,  0.0f,     1.0f,  1.0f,
+			 0.0f,  0.0f,  0.0f,    -1.0f,  0.0f,  0.0f,     1.0f,  0.0f,
+			
+			// +Y
+			 0.0f,  1.0f,  1.0f,     0.0f,  1.0f,  0.0f,     0.0f,  0.0f,
+			 1.0f,  1.0f,  1.0f,     0.0f,  1.0f,  0.0f,     0.0f,  1.0f,
+			 1.0f,  1.0f,  0.0f,     0.0f,  1.0f,  0.0f,     1.0f,  1.0f,
+			 1.0f,  1.0f,  0.0f,     0.0f,  1.0f,  0.0f,     1.0f,  0.0f,
+			
+			// -Y
+			 1.0f,  0.0f,  0.0f,     0.0f, -1.0f,  0.0f,     0.0f,  0.0f,
+			 1.0f,  0.0f,  0.0f,     0.0f, -1.0f,  0.0f,     0.0f,  1.0f,
+			 0.0f,  0.0f,  1.0f,     0.0f, -1.0f,  0.0f,     1.0f,  1.0f,
+			 0.0f,  0.0f,  1.0f,     0.0f, -1.0f,  0.0f,     1.0f,  0.0f,
+			
+			// +Z
+			 0.0f,  0.0f,  1.0f,     0.0f,  0.0f,  1.0f,     0.0f,  0.0f,
+			 1.0f,  0.0f,  1.0f,     0.0f,  0.0f,  1.0f,     0.0f,  1.0f,
+			 1.0f,  1.0f,  1.0f,     0.0f,  0.0f,  1.0f,     1.0f,  1.0f,
+			 0.0f,  1.0f,  1.0f,     0.0f,  0.0f,  1.0f,     1.0f,  0.0f,
+			 
+			// -Z
+			 1.0f,  0.0f,  0.0f,     0.0f,  0.0f, -1.0f,     0.0f,  0.0f,
+			 0.0f,  0.0f,  0.0f,     0.0f,  0.0f, -1.0f,     0.0f,  1.0f,
+			 0.0f,  1.0f,  0.0f,     0.0f,  0.0f, -1.0f,     1.0f,  1.0f,
+			 1.0f,  1.0f,  0.0f,     0.0f,  0.0f, -1.0f,     1.0f,  0.0f,
+		};
+		*/
+
+		f32 vertices[] = {
+			 0.0f,  0.0f,  1.0f,		0.0f, 0.0f,
+			 1.0f,  0.0f,  1.0f,		0.0f, 1.0f,
+			 1.0f,  1.0f,  1.0f,		1.0f, 1.0f,
+			 0.0f,  1.0f,  1.0f,		1.0f, 0.0f,
 		};
 
 		u32 indices[] = {
 			0, 1, 2,
-			2, 3, 0
+			2, 3, 0,
 		};
 
 		m_vao.bind();
 
 		m_vbo.setData(vertices, sizeof(vertices));
-		m_vbo.setLayout({ AttribType::FLOAT3 });
+		m_vbo.setLayout({
+			AttribType::FLOAT3,
+			AttribType::FLOAT2,
+		});
 
 		m_ibo.setData(indices, sizeof(indices));
 
@@ -47,21 +98,27 @@ namespace MK {
 				#version 430 core
 
 				layout (location = 0) in vec3 aPos;
+				layout (location = 1) in vec2 aUV;
 
 				uniform mat4 u_MVP;
 				uniform float u_Time;
 
+				layout (location = 0) out vec2 uv;
+
 				void main() {
 					gl_Position = u_MVP * vec4(aPos, 1.0);
+					uv = aUV;
 				}
 			)",
 			R"(
 				#version 430 core
 
+				layout (location = 0) in vec2 uv;
+
 				layout (location = 0) out vec4 fragCol;
 
 				void main() {
-					fragCol = vec4(1.0, 0.0, 0.0, 1.0);
+					fragCol = vec4(uv, 0.25, 1.0);
 				}
 			)");
 
@@ -72,32 +129,48 @@ namespace MK {
 		m_camera.far_clip = 1000.0f;
 		m_camera.delta = true;
 
+		// Enable stuff
+		glEnable(GL_DEPTH_TEST);
+
+		// should be enabled when drawing terrain.
+		glEnable(GL_CULL_FACE);
+		glCullFace(GL_BACK);
+		glFrontFace(GL_CCW);
+
 	}
 	void GameLayer::OnDetach() {
 
 	}
 	void GameLayer::OnUpdate(f32 dt) {
 
-		// calculate VP matrix
+		glClearColor(0.1, 0.1, 0.1, 1.0f);
+		glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 
-		vec3 forward = glm::normalize(glm::vec3(cos(Pitch) * cos(Yaw), sin(Pitch), cos(Pitch) * sin(Yaw)));
+		// calucations
+		vec3 forward = glm::normalize(vec3(cos(Pitch) * cos(Yaw), sin(Pitch), cos(Pitch) * sin(Yaw)));
 		vec3 up = vec3(0.0f, 1.0f, 0.0f);
 		vec3 right = glm::normalize(glm::cross(forward, up));
 
-		vec3 position = vec3(0.0f, 2.0f, 0.0f);
+		// Input stuff
+		if (Input::IsKeyPressed(KEY_W)) CamPos += Speed * forward * dt;
+		if (Input::IsKeyPressed(KEY_S)) CamPos -= Speed * forward * dt;
+		if (Input::IsKeyPressed(KEY_D)) CamPos += Speed * right * dt;
+		if (Input::IsKeyPressed(KEY_A)) CamPos -= Speed * right * dt;
+		if (Input::IsKeyPressed(KEY_Q)) CamPos += Speed * up * dt;
+		if (Input::IsKeyPressed(KEY_E)) CamPos -= Speed * up * dt;
+
+		// calculate VP matrix
 
 		mat4 proj = m_camera.GetProj();
-		mat4 view = glm::lookAt(position, position + forward, up);
-		mat4 model = glm::translate(mat4(1.0f), vec3(-0.5f, 0.0f, 0.0f));
+		mat4 view = glm::lookAt(CamPos, CamPos + forward, up);
+		mat4 model = glm::translate(mat4(1.0f), Pos);
 		mat4 MVP = proj * view * model;
-
 
 		m_shader.bind();
 		m_shader.SetMat4("u_MVP", MVP);
 
 		m_vao.bind();
 		m_ibo.bind();
-		glPolygonMode(GL_FRONT, GL_LINE);
 		glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_INT, (const void*)0);
 
 		m_vao.unbind();

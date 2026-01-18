@@ -117,14 +117,17 @@ namespace MK {
 	void VertexBuffer::setData(f32* vertices, u64 size) {
 		bind();
 		glBufferData(GL_ARRAY_BUFFER, size, vertices, GL_STATIC_DRAW);
+		m_size = size;
 	}
-	void VertexBuffer::setData(u64 size) {
+	void VertexBuffer::setData(u64 size){
 		bind();
 		glBufferData(GL_ARRAY_BUFFER, size, nullptr, GL_DYNAMIC_DRAW);
+		m_size = size;
 	}
 
 	void VertexBuffer::updData(u64 size, const void* data) {
 		bind();
+		m_assert(size > m_size, "Vertex Buffer overflow");
 		glBufferSubData(GL_ARRAY_BUFFER, 0, size, data);
 	}
 
