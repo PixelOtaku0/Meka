@@ -83,10 +83,10 @@ namespace MK {
 		return m_instance->current_key_state[key - KEY_SPACE];
 	}
 	bool Input::IsKeyJustPressed(i32 key) {
-		return (m_instance->current_key_state[key] && !m_instance->previous_key_state[key]);
+		return (m_instance->current_key_state[key - KEY_SPACE] && !m_instance->previous_key_state[key - KEY_SPACE]);
 	}
 	bool Input::IsKeyJustReleased(i32 key) {
-		return (!m_instance->current_key_state[key] && m_instance->previous_key_state[key]);
+		return (!m_instance->current_key_state[key - KEY_SPACE] && m_instance->previous_key_state[key - KEY_SPACE]);
 	}
 
 	bool Input::IsMousePressed(i32 btn) {

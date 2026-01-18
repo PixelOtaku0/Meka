@@ -8,6 +8,7 @@
 
 static constexpr f64 PI = 3.1415926536;
 static constexpr f64 Degree = (2.0f * PI) / 360;		// 1 degree in radians (0.01745329252)
+static constexpr f64 CamSensitivity = 0.5;
 
 static f32 Speed = 5.0f;
 
@@ -15,10 +16,12 @@ static f64 Yaw   = -PI / 2.0;
 static f64 Pitch = 0.0;
 static vec3 CamPos = { 0.0f, 0.0f, 0.0f };
 
-static vec2 CurrentMousePos = { 0.0f, 0.0f };
 static vec2 OldMousePos = { 0.0f, 0.0f };
+static vec2 MouseDelta = { 0.0f, 0.0f };
 
 static vec3 Pos = { 0.0f, 0.0f, 0.0f };
+
+static bool ShiftLockEnabled = false;
 
 
 
@@ -124,7 +127,7 @@ namespace MK {
 
 		// Set up camera
 		m_camera.asp = 1280.0f / 720.0f;
-		m_camera.fov = PI / 6.0;
+		m_camera.fov = PI / 3.0;
 		m_camera.near_clip = 0.1f;
 		m_camera.far_clip = 1000.0f;
 		m_camera.delta = true;
@@ -143,6 +146,7 @@ namespace MK {
 	}
 	void GameLayer::OnUpdate(f32 dt) {
 
+		// Clear screen
 		glClearColor(0.1, 0.1, 0.1, 1.0f);
 		glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 
@@ -152,12 +156,25 @@ namespace MK {
 		vec3 right = glm::normalize(glm::cross(forward, up));
 
 		// Input stuff
+		vec2 CurrentMousePos = Input::GetMousePos();
+		MouseDelta = CurrentMousePos - OldMousePos;
+		OldMousePos = CurrentMousePos;					// TODO: Add this to the actual 'Input' class.
+
+		// Input
 		if (Input::IsKeyPressed(KEY_W)) CamPos += Speed * forward * dt;
 		if (Input::IsKeyPressed(KEY_S)) CamPos -= Speed * forward * dt;
 		if (Input::IsKeyPressed(KEY_D)) CamPos += Speed * right * dt;
 		if (Input::IsKeyPressed(KEY_A)) CamPos -= Speed * right * dt;
 		if (Input::IsKeyPressed(KEY_Q)) CamPos += Speed * up * dt;
 		if (Input::IsKeyPressed(KEY_E)) CamPos -= Speed * up * dt;
+
+		if (Input::IsKeyJustPressed(KEY_LEFT_SHIFT) || Input::IsKeyJustPressed(KEY_RIGHT_SHIFT)) {
+			ShiftLockEnabled = !ShiftLockEnabled;		// Toggle Shift lock (kinda like in Roblox);
+		}
+		if (ShiftLockEnabled) {
+			Yaw += MouseDelta.x * Degree * CamSensitivity;
+			Pitch -= MouseDelta.y * Degree * CamSensitivity;
+		}
 
 		// calculate VP matrix
 
