@@ -5,172 +5,177 @@
 namespace MK {
 
     //=============== KEYCODES ==============
+	constexpr i32 KEY_SPACE						= 32;
+	constexpr i32 KEY_APOSTROPHE				= 39;
+	constexpr i32 KEY_COMMA						= 44;
+	constexpr i32 KEY_MINUS						= 45;
+	constexpr i32 KEY_PERIOD					= 46;
+	constexpr i32 KEY_SLASH						= 47;
+	constexpr i32 KEY_0							= 48;
+	constexpr i32 KEY_1							= 49;
+	constexpr i32 KEY_2							= 50;
+	constexpr i32 KEY_3							= 51;
+	constexpr i32 KEY_4							= 52;
+	constexpr i32 KEY_5							= 53;
+	constexpr i32 KEY_6							= 54;
+	constexpr i32 KEY_7							= 55;
+	constexpr i32 KEY_8							= 56;
+	constexpr i32 KEY_9							= 57;
+	constexpr i32 KEY_SEMICOLON					= 59;
+	constexpr i32 KEY_EQUAL						= 61;
+	constexpr i32 KEY_A							= 65;
+	constexpr i32 KEY_B							= 66;
+	constexpr i32 KEY_C							= 67;
+	constexpr i32 KEY_D							= 68;
+	constexpr i32 KEY_E							= 69;
+	constexpr i32 KEY_F							= 70;
+	constexpr i32 KEY_G							= 71;
+	constexpr i32 KEY_H							= 72;
+	constexpr i32 KEY_I							= 73;
+	constexpr i32 KEY_J							= 74;
+	constexpr i32 KEY_K							= 75;
+	constexpr i32 KEY_L							= 76;
+	constexpr i32 KEY_M							= 77;
+	constexpr i32 KEY_N							= 78;
+	constexpr i32 KEY_O							= 79;
+	constexpr i32 KEY_P							= 80;
+	constexpr i32 KEY_Q							= 81;
+	constexpr i32 KEY_R							= 82;
+	constexpr i32 KEY_S							= 83;
+	constexpr i32 KEY_T							= 84;
+	constexpr i32 KEY_U							= 85;
+	constexpr i32 KEY_V							= 86;
+	constexpr i32 KEY_W							= 87;
+	constexpr i32 KEY_X							= 88;
+	constexpr i32 KEY_Y							= 89;
+	constexpr i32 KEY_Z							= 90;
+	constexpr i32 KEY_LEFT_BRACKET				= 91;
+	constexpr i32 KEY_BACKSLASH					= 92;
+	constexpr i32 KEY_RIGHT_BRACKET				= 93;
+	constexpr i32 KEY_GRAVE_ACCENT				= 96;
+	constexpr i32 KEY_WORLD_1					= 161;
+	constexpr i32 KEY_WORLD_2					= 162;
 
-	#define KEY_SPACE              32
-	#define KEY_APOSTROPHE         39
-	#define KEY_COMMA              44
-	#define KEY_MINUS              45
-	#define KEY_PERIOD             46
-	#define KEY_SLASH              47
-	#define KEY_0                  48
-	#define KEY_1                  49
-	#define KEY_2                  50
-	#define KEY_3                  51
-	#define KEY_4                  52
-	#define KEY_5                  53
-	#define KEY_6                  54
-	#define KEY_7                  55
-	#define KEY_8                  56
-	#define KEY_9                  57
-	#define KEY_SEMICOLON          59
-	#define KEY_EQUAL              61
-	#define KEY_A                  65
-	#define KEY_B                  66
-	#define KEY_C                  67
-	#define KEY_D                  68
-	#define KEY_E                  69
-	#define KEY_F                  70
-	#define KEY_G                  71
-	#define KEY_H                  72
-	#define KEY_I                  73
-	#define KEY_J                  74
-	#define KEY_K                  75
-	#define KEY_L                  76
-	#define KEY_M                  77
-	#define KEY_N                  78
-	#define KEY_O                  79
-	#define KEY_P                  80
-	#define KEY_Q                  81
-	#define KEY_R                  82
-	#define KEY_S                  83
-	#define KEY_T                  84
-	#define KEY_U                  85
-	#define KEY_V                  86
-	#define KEY_W                  87
-	#define KEY_X                  88
-	#define KEY_Y                  89
-	#define KEY_Z                  90
-	#define KEY_LEFT_BRACKET       91
-	#define KEY_BACKSLASH          92
-	#define KEY_RIGHT_BRACKET      93
-	#define KEY_GRAVE_ACCENT       96
-	#define KEY_WORLD_1            161
-	#define KEY_WORLD_2            162
+	constexpr i32 KEY_ESCAPE					= 256;
+	constexpr i32 KEY_ENTER						= 257;
+	constexpr i32 KEY_TAB						= 258;
+	constexpr i32 KEY_BACKSPACE					= 259;
+	constexpr i32 KEY_INSERT					= 260;
+	constexpr i32 KEY_DELETE					= 261;
+	constexpr i32 KEY_RIGHT						= 262;
+	constexpr i32 KEY_LEFT						= 263;
+	constexpr i32 KEY_DOWN						= 264;
+	constexpr i32 KEY_UP						= 265;
+	constexpr i32 KEY_PAGE_UP					= 266;
+	constexpr i32 KEY_PAGE_DOWN					= 267;
+	constexpr i32 KEY_HOME						= 268;
+	constexpr i32 KEY_END						= 269;
+	constexpr i32 KEY_CAPS_LOCK					= 280;
+	constexpr i32 KEY_SCROLL_LOCK				= 281;
+	constexpr i32 KEY_NUM_LOCK					= 282;
+	constexpr i32 KEY_PRINT_SCREEN				= 283;
+	constexpr i32 KEY_PAUSE						= 284;
+	constexpr i32 KEY_F1						= 290;
+	constexpr i32 KEY_F2						= 291;
+	constexpr i32 KEY_F3						= 292;
+	constexpr i32 KEY_F4						= 293;
+	constexpr i32 KEY_F5						= 294;
+	constexpr i32 KEY_F6						= 295;
+	constexpr i32 KEY_F7						= 296;
+	constexpr i32 KEY_F8						= 297;
+	constexpr i32 KEY_F9						= 298;
+	constexpr i32 KEY_F10						= 299;
+	constexpr i32 KEY_F11						= 300;
+	constexpr i32 KEY_F12						= 301;
+	constexpr i32 KEY_F13						= 302;
+	constexpr i32 KEY_F14						= 303;
+	constexpr i32 KEY_F15						= 304;
+	constexpr i32 KEY_F16						= 305;
+	constexpr i32 KEY_F17						= 306;
+	constexpr i32 KEY_F18						= 307;
+	constexpr i32 KEY_F19						= 308;
+	constexpr i32 KEY_F20						= 309;
+	constexpr i32 KEY_F21						= 310;
+	constexpr i32 KEY_F22						= 311;
+	constexpr i32 KEY_F23						= 312;
+	constexpr i32 KEY_F24						= 313;
+	constexpr i32 KEY_F25						= 314;
+	constexpr i32 KEY_KP_0						= 320;
+	constexpr i32 KEY_KP_1						= 321;
+	constexpr i32 KEY_KP_2						= 322;
+	constexpr i32 KEY_KP_3						= 323;
+	constexpr i32 KEY_KP_4						= 324;
+	constexpr i32 KEY_KP_5						= 325;
+	constexpr i32 KEY_KP_6						= 326;
+	constexpr i32 KEY_KP_7						= 327;
+	constexpr i32 KEY_KP_8						= 328;
+	constexpr i32 KEY_KP_9						= 329;
+	constexpr i32 KEY_KP_DECIMAL				= 330;
+	constexpr i32 KEY_KP_DIVIDE					= 331;
+	constexpr i32 KEY_KP_MULTIPLY				= 332;
+	constexpr i32 KEY_KP_SUBTRACT				= 333;
+	constexpr i32 KEY_KP_ADD					= 334;
+	constexpr i32 KEY_KP_ENTER					= 335;
+	constexpr i32 KEY_KP_EQUAL					= 336;
+	constexpr i32 KEY_LEFT_SHIFT				= 340;
+	constexpr i32 KEY_LEFT_CTRL					= 341;
+	constexpr i32 KEY_LEFT_ALT					= 342;
+	constexpr i32 KEY_LEFT_CMD					= 343;
+	constexpr i32 KEY_RIGHT_SHIFT				= 344;
+	constexpr i32 KEY_RIGHT_CTRL				= 345;
+	constexpr i32 KEY_RIGHT_ALT					= 346;
+	constexpr i32 KEY_RIGHT_CMD					= 347;
+	constexpr i32 KEY_MENU						= 348;
 
-	#define KEY_ESCAPE             256
-	#define KEY_ENTER              257
-	#define KEY_TAB                258
-	#define KEY_BACKSPACE          259
-	#define KEY_INSERT             260
-	#define KEY_DELETE             261
-	#define KEY_RIGHT              262
-	#define KEY_LEFT               263
-	#define KEY_DOWN               264
-	#define KEY_UP                 265
-	#define KEY_PAGE_UP            266
-	#define KEY_PAGE_DOWN          267
-	#define KEY_HOME               268
-	#define KEY_END                269
-	#define KEY_CAPS_LOCK          280
-	#define KEY_SCROLL_LOCK        281
-	#define KEY_NUM_LOCK           282
-	#define KEY_PRINT_SCREEN       283
-	#define KEY_PAUSE              284
-	#define KEY_F1                 290
-	#define KEY_F2                 291
-	#define KEY_F3                 292
-	#define KEY_F4                 293
-	#define KEY_F5                 294
-	#define KEY_F6                 295
-	#define KEY_F7                 296
-	#define KEY_F8                 297
-	#define KEY_F9                 298
-	#define KEY_F10                299
-	#define KEY_F11                300
-	#define KEY_F12                301
-	#define KEY_F13                302
-	#define KEY_F14                303
-	#define KEY_F15                304
-	#define KEY_F16                305
-	#define KEY_F17                306
-	#define KEY_F18                307
-	#define KEY_F19                308
-	#define KEY_F20                309
-	#define KEY_F21                310
-	#define KEY_F22                311
-	#define KEY_F23                312
-	#define KEY_F24                313
-	#define KEY_F25                314
-	#define KEY_KP_0               320
-	#define KEY_KP_1               321
-	#define KEY_KP_2               322
-	#define KEY_KP_3               323
-	#define KEY_KP_4               324
-	#define KEY_KP_5               325
-	#define KEY_KP_6               326
-	#define KEY_KP_7               327
-	#define KEY_KP_8               328
-	#define KEY_KP_9               329
-	#define KEY_KP_DECIMAL         330
-	#define KEY_KP_DIVIDE          331
-	#define KEY_KP_MULTIPLY        332
-	#define KEY_KP_SUBTRACT        333
-	#define KEY_KP_ADD             334
-	#define KEY_KP_ENTER           335
-	#define KEY_KP_EQUAL           336
-	#define KEY_LEFT_SHIFT         340
-	#define KEY_LEFT_CTRL          341
-	#define KEY_LEFT_ALT           342
-	#define KEY_LEFT_CMD           343
-	#define KEY_RIGHT_SHIFT        344
-	#define KEY_RIGHT_CTRL         345
-	#define KEY_RIGHT_ALT          346
-	#define KEY_RIGHT_CMD          347
-	#define KEY_MENU               348
-
-	#define KEY_LAST               KEY_MENU
+	constexpr i32 KEY_LAST						= 348;  // KEY_MENU;
 
 
 	//=============== MOUSESCODES ==============
-
-	#define MOUSE_BUTTON_1         0
-	#define MOUSE_BUTTON_2         1
-	#define MOUSE_BUTTON_3         2
-	#define MOUSE_BUTTON_4         3
-	#define MOUSE_BUTTON_5         4
-	#define MOUSE_BUTTON_6         5
-	#define MOUSE_BUTTON_7         6
-	#define MOUSE_BUTTON_8         7
-	#define MOUSE_BUTTON_LAST      MOUSE_BUTTON_8
-	#define MOUSE_BUTTON_LEFT      MOUSE_BUTTON_1
-	#define MOUSE_BUTTON_RIGHT     MOUSE_BUTTON_2
-	#define MOUSE_BUTTON_MIDDLE    MOUSE_BUTTON_3
+	constexpr i32 MOUSE_BUTTON_1				= 0;
+	constexpr i32 MOUSE_BUTTON_2				= 1;
+	constexpr i32 MOUSE_BUTTON_3				= 2;
+	constexpr i32 MOUSE_BUTTON_4				= 3;
+	constexpr i32 MOUSE_BUTTON_5				= 4;
+	constexpr i32 MOUSE_BUTTON_6				= 5;
+	constexpr i32 MOUSE_BUTTON_7				= 6;
+	constexpr i32 MOUSE_BUTTON_8				= 7;
+	constexpr i32 MOUSE_BUTTON_LAST				= 7;	// MOUSE_BUTTON_8;
+	constexpr i32 MOUSE_BUTTON_LEFT				= 0;	// MOUSE_BUTTON_1;
+	constexpr i32 MOUSE_BUTTON_RIGHT			= 1;	// MOUSE_BUTTON_2;
+	constexpr i32 MOUSE_BUTTON_MIDDLE			= 2;	// MOUSE_BUTTON_3;
 
 
 	//============ JOYSTICKCODES ===========
-
-	#define JOYSTICK_1             0
-	#define JOYSTICK_2             1
-	#define JOYSTICK_3             2
-	#define JOYSTICK_4             3
-	#define JOYSTICK_5             4
-	#define JOYSTICK_6             5
-	#define JOYSTICK_7             6
-	#define JOYSTICK_8             7
-	#define JOYSTICK_9             8
-	#define JOYSTICK_10            9
-	#define JOYSTICK_11            10
-	#define JOYSTICK_12            11
-	#define JOYSTICK_13            12
-	#define JOYSTICK_14            13
-	#define JOYSTICK_15            14
-	#define JOYSTICK_16            15
-	#define JOYSTICK_LAST          JOYSTICK_16
+	constexpr i32 JOYSTICK_1					= 0;
+	constexpr i32 JOYSTICK_2					= 1;
+	constexpr i32 JOYSTICK_3					= 2;
+	constexpr i32 JOYSTICK_4					= 3;
+	constexpr i32 JOYSTICK_5					= 4;
+	constexpr i32 JOYSTICK_6					= 5;
+	constexpr i32 JOYSTICK_7					= 6;
+	constexpr i32 JOYSTICK_8					= 7;
+	constexpr i32 JOYSTICK_9					= 8;
+	constexpr i32 JOYSTICK_10					= 9;
+	constexpr i32 JOYSTICK_11					= 10;
+	constexpr i32 JOYSTICK_12					= 11;
+	constexpr i32 JOYSTICK_13					= 12;
+	constexpr i32 JOYSTICK_14					= 13;
+	constexpr i32 JOYSTICK_15					= 14;
+	constexpr i32 JOYSTICK_16					= 15;
+	constexpr i32 JOYSTICK_LAST					= 15;	// JOYSTICK_16;
 
 
 
 	
 	// ============ INPUT INTERFACE ============
+
+	static constexpr f64 DoubleClickTime = 0.15;		// The largest time interval between a double-click.
+
+	enum class MouseMode : u8 {
+		NORMAL,
+		HIDDEN,
+		CAPTURED
+	};
 
 	class Input {
 	public:
@@ -188,6 +193,8 @@ namespace MK {
 
 		static bool IsMouseDoubleClicked(i32 btn);
 		static vec2 GetMousePos();
+		static vec2 GetMouseDelta();
+		static void SetMouseMode(MouseMode mode);
 
 	private:
 		Input() = default;
@@ -202,6 +209,9 @@ namespace MK {
 		std::array<bool, (MOUSE_BUTTON_LAST)> previous_mouse_state;
 		std::array<f64, (MOUSE_BUTTON_LAST)> time_since_mouse_just_pressed;
 		std::array<f64, (MOUSE_BUTTON_LAST)> time_since_mouse_just_released;
+
+		vec2 oldMousePos = { 0.0f, 0.0f };
+		vec2 deltaMousePos = { 0.0f, 0.0f };
 
 	};
 

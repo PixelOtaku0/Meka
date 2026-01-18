@@ -114,7 +114,7 @@ namespace MK {
 		}
 	}
 
-	void VertexBuffer::setData(f32* vertices, u64 size) {
+	void VertexBuffer::setData(const void* vertices, u64 size) {
 		bind();
 		glBufferData(GL_ARRAY_BUFFER, size, vertices, GL_STATIC_DRAW);
 		m_size = size;

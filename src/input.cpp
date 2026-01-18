@@ -1,10 +1,6 @@
 #include <input.hpp>
 #include <window.hpp>
 
-
-static constexpr f64 DoubleClickTime = 0.15;
-
-
 namespace MK {
 
 	// initialize global instance
@@ -42,6 +38,12 @@ namespace MK {
 
 			// poll events
 			glfwPollEvents();
+
+
+			// update mouse position data.
+			vec2 newMousePos = GetMousePos();
+			m_instance->deltaMousePos = newMousePos - m_instance->oldMousePos;
+			m_instance->oldMousePos = newMousePos;
 
 
 			// update the keyboard states.
@@ -106,11 +108,30 @@ namespace MK {
 		}
 		return false;
 	}
-
 	vec2 Input::GetMousePos() {
 		f64 x, y;
 		glfwGetCursorPos(Window::GetNative(), &x, &y);
 		return vec2(x, y);
+	}
+	vec2 Input::GetMouseDelta() {
+		if (m_instance) {
+			return m_instance->deltaMousePos;
+		}
+		return vec2(0.0f);
+	}
+	void Input::SetMouseMode(MouseMode mode) {
+		if (m_instance) {
+			GLFWwindow* window = Window::GetNative();
+			m_assert(window, "Window pointer is null!");
+
+			switch (mode) {
+			case MouseMode::NORMAL:		glfwSetInputMode(window, GLFW_CURSOR, GLFW_CURSOR_NORMAL);	break;
+			case MouseMode::HIDDEN:		glfwSetInputMode(window, GLFW_CURSOR, GLFW_CURSOR_HIDDEN);	break;
+			case MouseMode::CAPTURED:	glfwSetInputMode(window, GLFW_CURSOR, GLFW_CURSOR_DISABLED); break;
+
+			default: break;
+			}
+		}
 	}
 
 } // MK

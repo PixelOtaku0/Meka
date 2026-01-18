@@ -36,7 +36,7 @@ namespace MK {
         VertexBuffer();
         ~VertexBuffer();
 
-        void setData(f32* vertices, u64 size);
+        void setData(const void* vertices, u64 size);
         void setData(u64 size);
 
         // update the buffer data
