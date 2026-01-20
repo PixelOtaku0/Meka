@@ -20,8 +20,6 @@ namespace MK {
 		// All the blocks in the chunk are gonna be air
 		m_blocks.fill(BlockType::AIR);
 	}
-	Chunk::Chunk(std::array<BlockType, ChuckSize* ChuckSize* ChuckSize> blocks)
-		:m_blocks(blocks) {}
 
 	void Chunk::AddBlock(ivec3 pos, BlockType block) {
 		m_blocks[IndexFrom3D(pos)] = block;

@@ -25,13 +25,11 @@ namespace MK {
 
 	struct Chunk {
 		Chunk();
-		Chunk(std::array<BlockType, ChuckSize* ChuckSize* ChuckSize> blocks);
 
 		void AddBlock(ivec3 pos, BlockType block);		// Add a block to the chunk.
 		void RemoveBlock(ivec3 pos);					// Remove a block from the chunk.
 
 	private:
-		ivec2 m_chunkPosition = { 0, 0 };
 		std::array<BlockType, ChuckSize * ChuckSize * ChuckSize> m_blocks;
 	};
 
