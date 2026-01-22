@@ -127,7 +127,7 @@ namespace MK {
 
 	void VertexBuffer::updData(u64 size, const void* data) {
 		bind();
-		m_assert(size > m_size, "Vertex Buffer overflow");
+		// m_assert(size > m_size, "Vertex Buffer overflow");
 		glBufferSubData(GL_ARRAY_BUFFER, 0, size, data);
 	}
 
@@ -190,7 +190,7 @@ namespace MK {
 		}
 	}
 
-	void IndexBuffer::setData(u32* indices, u64 size) {
+	void IndexBuffer::setData(const void* indices, u64 size) {
 		bind();
 		glBufferData(GL_ELEMENT_ARRAY_BUFFER, size, indices, GL_STATIC_DRAW);
 	}

@@ -32,76 +32,9 @@ namespace MK {
 
 	void GameLayer::OnAttach() {
 
-		Vertex vertices[]{
-
-			// +X
-			{{ 1.0f,  0.0f,  0.0f}, {0.0f,  0.0f}},
-			{{ 1.0f,  1.0f,  0.0f}, {0.0f,  1.0f}},
-			{{ 1.0f,  1.0f,  1.0f}, {1.0f,  1.0f}},
-			{{ 1.0f,  0.0f,  1.0f}, {1.0f,  0.0f}},
-
-			// -X
-			{{ 0.0f,  0.0f,  1.0f}, {0.0f,  0.0f}},
-			{{ 0.0f,  1.0f,  1.0f}, {0.0f,  1.0f}},
-			{{ 0.0f,  1.0f,  0.0f}, {1.0f,  1.0f}},
-			{{ 0.0f,  0.0f,  0.0f}, {1.0f,  0.0f}},
-
-			// +Y
-			{{ 0.0f,  1.0f,  0.0f}, {0.0f,  0.0f}},
-			{{ 1.0f,  1.0f,  0.0f}, {0.0f,  1.0f}},
-			{{ 1.0f,  1.0f,  1.0f}, {1.0f,  1.0f}},
-			{{ 0.0f,  1.0f,  1.0f}, {1.0f,  0.0f}},
-
-			// -Y
-			{{ 0.0f,  0.0f,  1.0f}, {0.0f,  0.0f}},
-			{{ 1.0f,  0.0f,  1.0f}, {0.0f,  1.0f}},
-			{{ 1.0f,  0.0f,  0.0f}, {1.0f,  1.0f}},
-			{{ 0.0f,  0.0f,  0.0f}, {1.0f,  0.0f}},
-
-			// +Z
-			{{ 0.0f,  0.0f,  1.0f}, {0.0f,  0.0f}},
-			{{ 1.0f,  0.0f,  1.0f}, {0.0f,  1.0f}},
-			{{ 1.0f,  1.0f,  1.0f}, {1.0f,  1.0f}},
-			{{ 0.0f,  1.0f,  1.0f}, {1.0f,  0.0f}},
-
-			// -Z
-			{{ 1.0f,  0.0f,  0.0f}, {0.0f,  0.0f}},
-			{{ 0.0f,  0.0f,  0.0f}, {0.0f,  1.0f}},
-			{{ 0.0f,  1.0f,  0.0f}, {1.0f,  1.0f}},
-			{{ 1.0f,  1.0f,  0.0f}, {1.0f,  0.0f}},
-		};
-
-		u32 indices[] = {			// [0, 1, 2, 2, 3, 0][ index % 6 ] + quad_index. Thats the formula basically :D
-			0,  1,  2,
-			2,  3,  0,
-
-			4,  5,  6,
-			6,  7,  4,
-
-			8,  9,  10,
-			10, 11, 8,
-
-			12, 13, 14,
-			14, 15, 12,
-
-			16, 17, 18,
-			18, 19, 16,
-
-			20, 21, 22,
-			22, 23, 20,
-		};
-
-		m_vao.bind();
-
-		m_vbo.setData(vertices, sizeof(vertices));
-		m_vbo.setLayout({
-			AttribType::FLOAT3,
-			AttribType::FLOAT2,
-			});
-
-		m_ibo.setData(indices, sizeof(indices));
-
-		m_vao.unbind();
+		m_blocks.emplace_back(
+			vec3(0.0f, 0.0f, 0.0f)
+		);
 
 		// Create shader.
 		m_shader.create_from_src(
@@ -109,29 +42,26 @@ namespace MK {
 				#version 430 core
 
 				layout (location = 0) in vec3 aPos;
-				layout (location = 1) in vec2 aUV;
+				layout (location = 1) in vec3 aNorm;
+				layout (location = 2) in vec2 aUV;
+				layout (location = 0) out vec3 normal;
 
-				uniform	mat4 u_VP;	
-				uniform mat4 u_M;
-
-				layout (location = 0) out vec2 uv;
+				uniform	mat4 u_VP;
 
 				void main() {
-					gl_Position = u_VP * u_M * vec4(aPos, 1.0);
-					uv = aUV;
+					gl_Position = u_VP * vec4(aPos, 1.0);
+					normal = aNorm;
 				}
 			)",
 			R"(
 				#version 430 core
-
-				layout (location = 0) in vec2 uv;
-
-				uniform vec3 u_Col;
-
+				
+				
+				layout (location = 0) in vec3 normal;
 				layout (location = 0) out vec4 fragCol;
 
 				void main() {
-					fragCol = vec4(u_Col, 1.0);
+					fragCol = vec4(abs(normal), 1.0);
 				}
 			)");
 
@@ -170,7 +100,7 @@ namespace MK {
 		vec3 up = vec3(0.0f, 1.0f, 0.0f);										// I won't be doing roll yet. Maybe in the future, not right now.
 		vec3 right = glm::normalize(glm::cross(forward, up));
 
-		// Input										// TODO: Make a simple camera controller.
+		// Input										// TODO: Make the camera controller and integrate it with the scene system.
 		if (Input::IsKeyPressed(KEY_W)) CamPos += Speed * forward * dt;
 		if (Input::IsKeyPressed(KEY_S)) CamPos -= Speed * forward * dt;
 		if (Input::IsKeyPressed(KEY_D)) CamPos += Speed * right * dt;
@@ -192,6 +122,9 @@ namespace MK {
 
 
 		}
+		if (Input::IsKeyPressed(KEY_F)) {
+			std::cout << "forward = [" << forward.x << "," << forward.y << "," << forward.z << "]" << std::endl;
+		}
 
 		// calculate VP matrix
 
@@ -199,24 +132,9 @@ namespace MK {
 		mat4 view = glm::lookAt(CamPos, CamPos + forward, up);
 		mat4 VP = proj * view;
 
-		m_shader.bind();
-		m_shader.SetMat4("u_VP", VP);
-
-		for (f32 z = 0.0f; z < 6; z += 1.0f) {
-			for (f32 y = 0.0f; y < 6; y += 1.0f) {
-				for (f32 x = 0.0f; x < 6; x += 1.0f) {
-
-					mat4 model = glm::translate(mat4(1.0f), {x, y, z});
-					m_shader.SetMat4("u_M", model);
-					m_shader.SetVec3("u_Col", vec3( x, y, z ) / 6.0f);
-
-					m_vao.bind();
-					m_ibo.bind();
-					glDrawElements(GL_TRIANGLES, 36, GL_UNSIGNED_INT, (const void*)0);
-
-					m_vao.unbind();
-				}
-			}
+		for (auto& block : m_blocks) {
+			block.draw(VP, m_shader);
 		}
+
 	}
 } // MK

@@ -59,7 +59,7 @@ namespace MK {
         IndexBuffer();
         ~IndexBuffer();
 
-        void setData(u32* indices, u64 size);
+        void setData(const void* indices, u64 size);
 
         void bind();
 
