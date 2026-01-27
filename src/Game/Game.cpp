@@ -32,9 +32,9 @@ namespace MK {
 
 	void GameLayer::OnAttach() {
 
-		m_blocks.emplace_back(
-			vec3(0.0f, 0.0f, 0.0f)
-		);
+		m_blocks.emplace_back(vec3( 0.0f,  0.0f,  0.0f));
+		m_blocks.emplace_back(vec3( 1.0f,  1.0f,  1.0f));
+		// m_blocks.emplace_back(vec3( 2.0f,  2.0f,  2.0f));
 
 		// Create shader.
 		m_shader.create_from_src(
@@ -47,9 +47,10 @@ namespace MK {
 				layout (location = 0) out vec3 normal;
 
 				uniform	mat4 u_VP;
+				uniform	mat4 u_M;
 
 				void main() {
-					gl_Position = u_VP * vec4(aPos, 1.0);
+					gl_Position = u_VP * u_M * vec4(aPos, 1.0);
 					normal = aNorm;
 				}
 			)",
@@ -84,7 +85,9 @@ namespace MK {
 
 	}
 	void GameLayer::OnDetach() {
-
+		for (auto& block : m_blocks) {
+			block.del();
+		}
 	}
 	void GameLayer::OnUpdate(f32 dt) {
 
@@ -132,9 +135,13 @@ namespace MK {
 		mat4 view = glm::lookAt(CamPos, CamPos + forward, up);
 		mat4 VP = proj * view;
 
+		m_shader.bind();
+		m_shader.SetMat4("u_VP", VP);
+
 		for (auto& block : m_blocks) {
 			block.draw(VP, m_shader);
 		}
 
 	}
+
 } // MK

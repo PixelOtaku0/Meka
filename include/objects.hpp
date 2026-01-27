@@ -20,13 +20,13 @@ namespace MK {
     class VertexArray {
 	public:
 		VertexArray();
-		~VertexArray();
 
 		void bind();
 		void unbind();
+        void del();
 
 	private:
-		u32 m_id = 0;
+		u32 m_id;
 	};
 
 
@@ -34,7 +34,6 @@ namespace MK {
     class VertexBuffer {
     public:
         VertexBuffer();
-        ~VertexBuffer();
 
         void setData(const void* vertices, u64 size);
         void setData(u64 size);
@@ -46,9 +45,10 @@ namespace MK {
         void setLayout(std::initializer_list<AttribType> attributes);
 
         void bind();
+        void del();
 
     private:
-        u32 m_id = 0;
+        u32 m_id;
         u64 m_size = 0;
     };
 
@@ -57,14 +57,14 @@ namespace MK {
     class IndexBuffer {
     public:
         IndexBuffer();
-        ~IndexBuffer();
 
         void setData(const void* indices, u64 size);
 
         void bind();
+        void del();
 
     private:
-        u32 m_id = 0;
+        u32 m_id;
     };
 
 } // MK

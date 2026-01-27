@@ -67,11 +67,19 @@ namespace MK {
 	public:
 		Block(vec3 p);
 
+		// Move semantic stuff
+		Block(const Block&) = delete;
+		Block(Block&& other) noexcept
+			: m_position(other.m_position), m_vao(other.m_vao), m_vbo(other.m_vbo), m_ibo(other.m_ibo) {}
+
+		Block& operator=(const Block&) = delete;
+		Block& operator=(Block&&) noexcept = default;
+
+		void del();
 		void draw(const mat4& VP, Shader& shader);
 
 	private:
 		vec3 m_position;
-
 		VertexArray m_vao;
 		VertexBuffer m_vbo;
 		IndexBuffer m_ibo;
