@@ -32,9 +32,7 @@ namespace MK {
 
 	void GameLayer::OnAttach() {
 
-		m_blocks.emplace_back(vec3( 0.0f,  0.0f,  0.0f));
-		m_blocks.emplace_back(vec3( 1.0f,  1.0f,  1.0f));
-		// m_blocks.emplace_back(vec3( 2.0f,  2.0f,  2.0f));
+		m_chunks.emplace_back(vec3(0.0f, 0.0f, 0.0f));
 
 		// Create shader.
 		m_shader.create_from_src(
@@ -77,7 +75,7 @@ namespace MK {
 		glEnable(GL_DEPTH_TEST);
 
 		// should be enabled when drawing terrain.
-		// glEnable(GL_CULL_FACE);
+		glEnable(GL_CULL_FACE);
 		glCullFace(GL_BACK);
 		glFrontFace(GL_CCW);
 
@@ -85,7 +83,7 @@ namespace MK {
 
 	}
 	void GameLayer::OnDetach() {
-		for (auto& block : m_blocks) {
+		for (auto& block : m_chunks) {
 			block.del();
 		}
 	}
@@ -128,6 +126,10 @@ namespace MK {
 		if (Input::IsKeyPressed(KEY_F)) {
 			std::cout << "forward = [" << forward.x << "," << forward.y << "," << forward.z << "]" << std::endl;
 		}
+		if (Input::IsKeyPressed(KEY_P)) {
+			f64 fps = (dt != 0.0f) ? 1.0 / dt : 60.0;
+			std::cout << "fps = " << fps << std::endl;
+		}
 
 		// calculate VP matrix
 
@@ -138,8 +140,8 @@ namespace MK {
 		m_shader.bind();
 		m_shader.SetMat4("u_VP", VP);
 
-		for (auto& block : m_blocks) {
-			block.draw(VP, m_shader);
+		for (auto& chunk : m_chunks) {
+			chunk.draw(VP, m_shader);
 		}
 
 	}

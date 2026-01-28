@@ -24,7 +24,7 @@ namespace MK {
 		Shader m_shader;
 		Cam m_camera;
 
-		std::vector<Block> m_blocks;
+		std::vector<Chunk> m_chunks;
 	};
 
 } // MK
