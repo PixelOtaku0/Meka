@@ -51,16 +51,37 @@ namespace MK {
 
 	private:
 
+		enum class BlockFace : u8 {
+			POSITIVE_Z,						// Front
+			NEGATIVE_Z,						// Back
+			POSITIVE_X,						// Left
+			NEGATIVE_X,						// Right
+			POSITIVE_Y,						// Up
+			NEGATIVE_Y						// Down
+		};
+
+		// emit face
+		void emitFace(ivec3 pos, BlockFace face);
+
 	private:
 		vec3 m_position;
 
+		// OpenGL object wrappers
 		VertexArray m_vao;
 		VertexBuffer m_vbo;
 		IndexBuffer m_ibo;
 
-		u32 vertCnt = 24;
-		u32 indexCnt = 36;
+		// Chunk vertex and index data
+		std::array<Vertex, MaxChunkVertices> m_vertices;
+		std::array<u32, MaxChunkIndices> m_indices;
 
+		u32 m_quadCnt = 0;
+		u32 m_vertCnt = 0;
+		u32 m_indexCnt = 0;
+
+		bool m_dirty = true;
+
+		// Chunk block data
 		std::array<BlockType, ChunkBlockCnt> m_blocks;
 	};
 
