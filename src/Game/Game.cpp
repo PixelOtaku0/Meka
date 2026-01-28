@@ -42,7 +42,9 @@ namespace MK {
 				layout (location = 0) in vec3 aPos;
 				layout (location = 1) in vec3 aNorm;
 				layout (location = 2) in vec2 aUV;
+
 				layout (location = 0) out vec3 normal;
+				layout (location = 1) out vec2 uv;
 
 				uniform	mat4 u_VP;
 				uniform	mat4 u_M;
@@ -50,17 +52,43 @@ namespace MK {
 				void main() {
 					gl_Position = u_VP * u_M * vec4(aPos, 1.0);
 					normal = aNorm;
+					uv = aUV;
 				}
 			)",
 			R"(
 				#version 430 core
 				
-				
 				layout (location = 0) in vec3 normal;
+				layout (location = 1) in vec2 uv;
+
 				layout (location = 0) out vec4 fragCol;
 
+				uniform sampler2D u_tex;
+				uniform vec3 u_ViewPos;
+
 				void main() {
-					fragCol = vec4(abs(normal), 1.0);
+					vec3 objCol = texture(u_tex, uv).rgb;
+					vec3 N = normalize(normal);
+
+					vec3 lightDir = vec3(-0.3, -1.0, -0.5);
+					vec3 lightCol = vec3(1.0);
+
+					float ambientStrength = 0.15;
+					vec3 ambient = ambientStrength * objCol;
+
+					float diff = max(dot(N, -lightDir), 0.0);
+					vec3 diffuse = diff * objCol;
+
+					vec3 viewDir = normalize(u_ViewPos);
+					vec3 reflectDir = reflect(lightDir, N);
+
+					float specStrength = 0.4;
+					float shininess = 32.0;
+					float spec = pow(max(dot(viewDir, reflectDir), 0.0), shininess);
+					vec3 specular = specStrength * spec * lightCol;
+
+					vec3 outCol = (ambient + diffuse + specular) * objCol;
+					fragCol = vec4(outCol, 1.0);
 				}
 			)");
 
@@ -141,7 +169,7 @@ namespace MK {
 		m_shader.SetMat4("u_VP", VP);
 
 		for (auto& chunk : m_chunks) {
-			chunk.draw(VP, m_shader);
+			chunk.draw(CamPos, VP, m_shader);
 		}
 
 	}

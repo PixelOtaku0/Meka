@@ -4,6 +4,8 @@
 #include <objects.hpp>
 #include <shader.hpp>
 
+#include <texture.hpp>
+
 namespace MK {
 
 	static constexpr u64 ChuckSize = 16;
@@ -44,7 +46,7 @@ namespace MK {
 		Chunk& operator=(Chunk&&) noexcept = default;
 
 		void del();
-		void draw(const mat4& VP, Shader& shader);
+		void draw(vec3 viewPos, const mat4& VP, Shader& shader);
 
 		void add(ivec3 pos, BlockType block);
 		void remove(ivec3 pos);
@@ -83,6 +85,8 @@ namespace MK {
 
 		// Chunk block data
 		std::array<BlockType, ChunkBlockCnt> m_blocks;
+
+		Ref<Texture> m_tex;
 	};
 
 } // MK
