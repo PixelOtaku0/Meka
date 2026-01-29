@@ -11,7 +11,7 @@ namespace MK {
 
 	// Flattened 3D Access.
 	static u32 IndexFrom3D(ivec3 _3DPosition) {
-		return _3DPosition.x + (ChuckSize * _3DPosition.y) + (ChuckSize * ChuckSize * _3DPosition.z);
+		return _3DPosition.x + (ChunckSize * _3DPosition.y) + (ChunckSize * ChunckSize * _3DPosition.z);
 	}
 
 	// Vertex
@@ -20,14 +20,15 @@ namespace MK {
 
 	Chunk::Chunk(vec3 p) : m_position(p) {
 
+		// initialize the m_blocks array to be filled with air.
 		m_blocks.fill(BlockType::AIR);
 		m_blocks[IndexFrom3D({ 0, 0, 0 })] = BlockType::DIRT;
 
 		// this should only happen once per program excecution.
 		if (!chunkIndicesInitialized) {
-			std::cout << "Initlializing chunk indicies ... \n";
-
 			u32 bakedIndices = 0;
+
+			// set the chunk indices.
 			for (u32 q = 0; q < MaxVisibleQuads; q++) {
 
 				// triangle 1
@@ -41,48 +42,26 @@ namespace MK {
 				chunkIndices[bakedIndices++] = (q * 4) + 0;
 			}
 
-			if (bakedIndices != MaxChunkIndices) {
-				std::cout << "failed to bake indices! current index count: " << bakedIndices;
-			}
-
 			// set chunk initialized flag
 			chunkIndicesInitialized = true;
 		}
 
-		// emit cube, NB: this 
-		emitFace(ivec3(0), BlockFace::POSITIVE_Z);
-		emitFace(ivec3(0), BlockFace::NEGATIVE_Z);
-		emitFace(ivec3(0), BlockFace::POSITIVE_Y);
-		emitFace(ivec3(0), BlockFace::NEGATIVE_Y);
-		emitFace(ivec3(0), BlockFace::POSITIVE_X);
-		emitFace(ivec3(0), BlockFace::NEGATIVE_X);
-
-		emitFace(ivec3(1), BlockFace::POSITIVE_Z);
-		emitFace(ivec3(1), BlockFace::NEGATIVE_Z);
-		emitFace(ivec3(1), BlockFace::POSITIVE_Y);
-		emitFace(ivec3(1), BlockFace::NEGATIVE_Y);
-		emitFace(ivec3(1), BlockFace::POSITIVE_X);
-		emitFace(ivec3(1), BlockFace::NEGATIVE_X);
-
-		emitFace(ivec3(2), BlockFace::POSITIVE_Z);
-		emitFace(ivec3(2), BlockFace::NEGATIVE_Z);
-		emitFace(ivec3(2), BlockFace::POSITIVE_Y);
-		emitFace(ivec3(2), BlockFace::NEGATIVE_Y);
-		emitFace(ivec3(2), BlockFace::POSITIVE_X);
-		emitFace(ivec3(2), BlockFace::NEGATIVE_X);
-
+		// Set up OpenGL object wrappers.
 		m_vao.bind();
 
-		m_vbo.setData(m_vertices.data(), m_vertCnt * sizeof(Vertex));
+		m_vbo.setData(MaxChunkVertices * sizeof(Vertex));
 		m_vbo.setLayout({
 			AttribType::FLOAT3,			// Position
 			AttribType::FLOAT3,			// Normal
 			AttribType::FLOAT2			// UV
 		});
 
-		m_ibo.setData(m_indices.data(), m_indexCnt * sizeof(u32));
+		m_ibo.setData(chunkIndices.data(), sizeof(chunkIndices));
 
 		m_vao.unbind();
+
+		m_dirty = true;
+		reconstruct();
 
 		m_tex = createTexture("C:/Users/ncube/Other_projects/MineKraft/assets/images/block.png");
 
@@ -133,14 +112,55 @@ namespace MK {
 
 
 	void Chunk::reconstruct() {
-		std::cout << "Reconstructing ...\n";
-		m_dirty = false;
+		if (m_dirty) {
+
+			std::cout << "reconstructing chunk ...\n";
+			
+			// go through every block in the m_blocks array
+			for (i32 z = 0; z < ChunckSize; z++) {
+				for (i32 y = 0; y < ChunckSize; y++) {
+					for (i32 x = 0; x < ChunckSize; x++) {
+
+						// if the current block isn't air, emit the faces.
+						if (m_blocks[IndexFrom3D(vec3(x, y, z))] != BlockType::AIR) {
+
+							std::cout << "found solid block at: [" << x << "," << y << "," << z << "]\n";
+
+							// emit block faces. TODO: check neighbors.
+							emitFace(ivec3(x, y, z), BlockFace::POSITIVE_Z);
+							emitFace(ivec3(x, y, z), BlockFace::NEGATIVE_Z);
+							emitFace(ivec3(x, y, z), BlockFace::POSITIVE_Y);
+							emitFace(ivec3(x, y, z), BlockFace::NEGATIVE_Y);
+							emitFace(ivec3(x, y, z), BlockFace::POSITIVE_X);
+							emitFace(ivec3(x, y, z), BlockFace::NEGATIVE_X);
+						}
+					}
+				}
+			}
+
+			std::cout << "quad count  : " << m_vertCnt / 4 << std::endl;
+			std::cout << "vert count  : " << m_vertCnt << std::endl;
+			std::cout << "index count : " << m_indexCnt << std::endl;
+
+			// upload the vertices to the dynamic vertex buffer.
+			m_vao.bind();
+			m_vbo.updData(
+				m_vertCnt * sizeof(Vertex),
+				m_vertices.data()
+			);
+			m_vao.unbind();
+
+			// toggle dirty flag
+			m_dirty = false;
+		}
 	}
 
 	void Chunk::emitFace(ivec3 pos, BlockFace face) {
 
 		// bounds check
 		if ((0 <= pos.x && pos.x <= 15 && 0 <= pos.y && pos.y <= 15 && 0 <= pos.z && pos.z <= 15) != true) return;
+
+		// TODO: other checks.
 
 		// TODO: implement a UV thingy for texture atlases
 		// ...
@@ -185,23 +205,12 @@ namespace MK {
 			break;
 
 		default: break;
+
 		}
 
-		// Push indices and increment index count
+		// increment index count
+		m_indexCnt += 6;
 
-		// triangle 1
-		m_indices[m_indexCnt++] = (m_quadCnt * 4) + 0;
-		m_indices[m_indexCnt++] = (m_quadCnt * 4) + 1;
-		m_indices[m_indexCnt++] = (m_quadCnt * 4) + 2;
-
-		// triangle 2
-		m_indices[m_indexCnt++] = (m_quadCnt * 4) + 2;
-		m_indices[m_indexCnt++] = (m_quadCnt * 4) + 3;
-		m_indices[m_indexCnt++] = (m_quadCnt * 4) + 0;
-
-		m_quadCnt++;
-
-		return;
 	}
 
 } // MK
