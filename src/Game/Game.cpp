@@ -168,10 +168,15 @@ namespace MK {
 		m_shader.bind();
 		m_shader.SetMat4("u_VP", VP);
 
+		// go through every chunk mesh.
 		for (auto& chunk : m_chunks) {
-			chunk.draw(CamPos, VP, m_shader);
-		}
 
+			// draw the chunk mesh.
+			chunk.draw(CamPos, VP, m_shader);
+
+			// reconstruct if dirty.
+			if (chunk.dirty()) chunk.reconstruct();
+		}
 	}
 
 } // MK

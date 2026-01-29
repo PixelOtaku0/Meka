@@ -51,6 +51,9 @@ namespace MK {
 		void add(ivec3 pos, BlockType block);
 		void remove(ivec3 pos);
 
+		void reconstruct();
+		bool dirty() const;
+
 	private:
 
 		enum class BlockFace : u8 {
@@ -81,7 +84,7 @@ namespace MK {
 		u32 m_vertCnt = 0;
 		u32 m_indexCnt = 0;
 
-		bool m_dirty = true;
+		bool m_dirty = false;
 
 		// Chunk block data
 		std::array<BlockType, ChunkBlockCnt> m_blocks;
