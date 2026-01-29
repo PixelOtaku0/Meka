@@ -3,6 +3,7 @@
 #include <window.hpp>
 #include <input.hpp>
 #include <layer.hpp>
+#include <assets.hpp>
 
 namespace MK {
 

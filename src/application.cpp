@@ -20,6 +20,9 @@ namespace MK {
 
 			// init input
 			Input::Init();
+
+			// init asset manager
+			AssetManager::Init();
 		}
 	}
 
@@ -52,6 +55,7 @@ namespace MK {
 			m_instance->m_layerStack.clear();
 
 			//====> Shutdown Subsystems
+			AssetManager::Shutdown();
 			Input::Shutdown();
 			Window::Shutdown();
 

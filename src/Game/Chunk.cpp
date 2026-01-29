@@ -127,13 +127,54 @@ namespace MK {
 						// if the current block isn't air, emit the faces.
 						if (m_blocks[IndexFrom3D(vec3(x, y, z))] != BlockType::AIR) {
 
-							// emit block faces. TODO: check neighbors.
-							emitFace(ivec3(x, y, z), BlockFace::POSITIVE_Z);
-							emitFace(ivec3(x, y, z), BlockFace::NEGATIVE_Z);
-							emitFace(ivec3(x, y, z), BlockFace::POSITIVE_Y);
-							emitFace(ivec3(x, y, z), BlockFace::NEGATIVE_Y);
-							emitFace(ivec3(x, y, z), BlockFace::POSITIVE_X);
-							emitFace(ivec3(x, y, z), BlockFace::NEGATIVE_X);
+							// emit block faces. TODO: think of a way to get the neighboring chunks, for now the faces between chunks will be filled
+
+							// Z axis
+							if (0 <= (x) && (x) <= 15 && 0 <= (y) && (y) <= 15 && 0 <= (z + 1) && (z + 1) <= 15) {
+								if (m_blocks[IndexFrom3D(vec3(x, y, z + 1))] == BlockType::AIR) {
+									emitFace(ivec3(x, y, z), BlockFace::POSITIVE_Z);
+								}
+							}
+							else emitFace(ivec3(x, y, z), BlockFace::POSITIVE_Z);
+
+							if (0 <= (x) && (x) <= 15 && 0 <= (y) && (y) <= 15 && 0 <= (z - 1) && (z - 1) <= 15) {
+								if (m_blocks[IndexFrom3D(vec3(x, y, z - 1))] == BlockType::AIR) {
+									emitFace(ivec3(x, y, z), BlockFace::NEGATIVE_Z);
+								}
+							}
+							else emitFace(ivec3(x, y, z), BlockFace::NEGATIVE_Z);
+
+
+							// Y axis
+							if (0 <= (x) && (x) <= 15 && 0 <= (y + 1) && (y + 1) <= 15 && 0 <= (z) && (z) <= 15) {
+								if (m_blocks[IndexFrom3D(vec3(x, y + 1, z))] == BlockType::AIR) {
+									emitFace(ivec3(x, y, z), BlockFace::POSITIVE_Y);
+								}
+							}
+							else emitFace(ivec3(x, y, z), BlockFace::POSITIVE_Y);
+
+							if (0 <= (x) && (x) <= 15 && 0 <= (y - 1) && (y - 1) <= 15 && 0 <= (z) && (z) <= 15) {
+								if (m_blocks[IndexFrom3D(vec3(x, y - 1, z))] == BlockType::AIR) {
+									emitFace(ivec3(x, y, z), BlockFace::NEGATIVE_Y);
+								}
+							}
+							else emitFace(ivec3(x, y, z), BlockFace::NEGATIVE_Y);
+
+
+							// X axis
+							if (0 <= (x + 1) && (x + 1) <= 15 && 0 <= (y) && (y) <= 15 && 0 <= (z) && (z) <= 15) {
+								if (m_blocks[IndexFrom3D(vec3(x + 1, y, z))] == BlockType::AIR) {
+									emitFace(ivec3(x, y, z), BlockFace::POSITIVE_X);
+								}
+							}
+							else emitFace(ivec3(x, y, z), BlockFace::POSITIVE_X);
+
+							if (0 <= (x - 1) && (x - 1) <= 15 && 0 <= (y) && (y) <= 15 && 0 <= (z) && (z) <= 15) {
+								if (m_blocks[IndexFrom3D(vec3(x - 1, y, z))] == BlockType::AIR) {
+									emitFace(ivec3(x, y, z), BlockFace::NEGATIVE_X);
+								}
+							}
+							else emitFace(ivec3(x, y, z), BlockFace::NEGATIVE_X);
 						}
 					}
 				}
