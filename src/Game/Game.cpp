@@ -154,6 +154,16 @@ namespace MK {
 		if (Input::IsKeyPressed(KEY_F)) {
 			std::cout << "forward = [" << forward.x << "," << forward.y << "," << forward.z << "]" << std::endl;
 		}
+		if (Input::IsKeyPressed(KEY_J)) {
+
+			m_chunks[0].add(
+				ivec3(
+					(i32)CamPos.x,
+					(i32)CamPos.y,
+					(i32)CamPos.z
+				),
+				BlockType::DIRT);
+		}
 		if (Input::IsKeyPressed(KEY_P)) {
 			f64 fps = (dt != 0.0f) ? 1.0 / dt : 60.0;
 			std::cout << "fps = " << fps << std::endl;

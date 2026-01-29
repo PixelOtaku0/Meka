@@ -70,9 +70,11 @@ namespace MK {
 	void Chunk::add(ivec3 pos, BlockType block) {
 
 		// bounds check
-		if (0 <= pos.x && pos.x <= 15 && 0 <= pos.y && pos.y <= 15 && 0 <= pos.z && pos.z <= 15) {
-			m_blocks[IndexFrom3D(pos)] = BlockType::DIRT;
-		}
+		if ((0 <= pos.x && pos.x <= 15 && 0 <= pos.y && pos.y <= 15 && 0 <= pos.z && pos.z <= 15) != true) return;
+
+		// add block and set dirty flag.
+		m_blocks[IndexFrom3D(pos)] = BlockType::DIRT;
+		m_dirty = true;
 	}
 	void Chunk::remove(ivec3 pos) {
 
@@ -114,7 +116,8 @@ namespace MK {
 	void Chunk::reconstruct() {
 		if (m_dirty) {
 
-			std::cout << "reconstructing chunk ...\n";
+			// reset everything.
+			m_vertCnt = m_indexCnt = 0;
 			
 			// go through every block in the m_blocks array
 			for (i32 z = 0; z < ChunckSize; z++) {
@@ -123,8 +126,6 @@ namespace MK {
 
 						// if the current block isn't air, emit the faces.
 						if (m_blocks[IndexFrom3D(vec3(x, y, z))] != BlockType::AIR) {
-
-							std::cout << "found solid block at: [" << x << "," << y << "," << z << "]\n";
 
 							// emit block faces. TODO: check neighbors.
 							emitFace(ivec3(x, y, z), BlockFace::POSITIVE_Z);
@@ -137,10 +138,6 @@ namespace MK {
 					}
 				}
 			}
-
-			std::cout << "quad count  : " << m_vertCnt / 4 << std::endl;
-			std::cout << "vert count  : " << m_vertCnt << std::endl;
-			std::cout << "index count : " << m_indexCnt << std::endl;
 
 			// upload the vertices to the dynamic vertex buffer.
 			m_vao.bind();
