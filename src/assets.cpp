@@ -14,10 +14,53 @@ namespace MK {
 	void AssetManager::Shutdown() {
 		if (m_instance != nullptr) {
 
+			// delete all the textures
+			for (auto& [k, v] : m_instance->m_textures) {
+				freeTexture(v);
+			}
+
 			// delete instance
 			delete m_instance;
 			m_instance = nullptr;
 		}
+	}
+
+
+	// Textures
+	Ref<Texture> AssetManager::loadTexture(str id, str imagePath) {
+		if (m_instance != nullptr) {
+			m_instance->m_textures[id] = createTexture(imagePath.c_str());
+
+			// checks
+			if (m_instance->m_textures.find(id) == m_instance->m_textures.end()) return nullptr;
+
+			// return the texture
+			return m_instance->m_textures.at(id);
+		}
+		return nullptr;
+	}
+	Ref<Texture> AssetManager::makeTexture(str id, i32 width, i32 height, i32 nrChannels) {
+		if (m_instance != nullptr) {
+			m_instance->m_textures[id] = createTexture(width, height, nrChannels);
+
+			// checks
+			if (m_instance->m_textures.find(id) == m_instance->m_textures.end()) return nullptr;
+
+			// return the texture
+			return m_instance->m_textures.at(id);
+		}
+		return nullptr;
+	}
+	Ref<Texture> AssetManager::getTexture(str id) {
+		if (m_instance != nullptr) {
+
+			// checks
+			if (m_instance->m_textures.find(id) == m_instance->m_textures.end()) return nullptr;
+
+			// return the texture
+			return m_instance->m_textures.at(id);
+		}
+		return nullptr;
 	}
 
 } // MK

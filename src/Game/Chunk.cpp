@@ -2,6 +2,8 @@
 #include <glad/glad.h>
 #include <cstring>
 
+#include <assets.hpp>
+
 
 namespace MK {
 
@@ -11,7 +13,10 @@ namespace MK {
 
 	// Flattened 3D Access.
 	static u32 IndexFrom3D(ivec3 _3DPosition) {
-		return _3DPosition.x + (ChunckSize * _3DPosition.y) + (ChunckSize * ChunckSize * _3DPosition.z);
+		return _3DPosition.x + (ChunkSize * _3DPosition.y) + (ChunkSize * ChunkSize * _3DPosition.z);
+	}
+	static u32 IndexFrom3D(i32 x, i32 y, i32 z) {
+		return static_cast<i32>(x + (ChunkSize * y) + (ChunkSize * ChunkSize * z));
 	}
 
 	// Vertex
@@ -22,13 +27,12 @@ namespace MK {
 
 		// initialize the m_blocks array to be filled with air.
 		m_blocks.fill(BlockType::AIR);
-		m_blocks[IndexFrom3D({ 0, 0, 0 })] = BlockType::DIRT;
 
 		// this should only happen once per program excecution.
 		if (!chunkIndicesInitialized) {
 			u32 bakedIndices = 0;
 
-			// set the chunk indices.
+			// bake chunk indices.
 			for (u32 q = 0; q < MaxVisibleQuads; q++) {
 
 				// triangle 1
@@ -60,10 +64,9 @@ namespace MK {
 
 		m_vao.unbind();
 
-		m_dirty = true;
-		reconstruct();
-
-		m_tex = createTexture("C:/Users/ncube/Other_projects/MineKraft/assets/images/block.png");
+		add(ivec3(0), BlockType::DIRT);
+		add(ivec3(1), BlockType::DIRT);
+		add(ivec3(2), BlockType::DIRT);
 
 	}
 
@@ -86,9 +89,14 @@ namespace MK {
 
 	void Chunk::draw(vec3 viewPos, const mat4& VP, Shader& shader) {
 
-		mat4 model = glm::translate(mat4(1.0f), (m_position * 16.0f));
+		vec3 chunkPos = {
+			ChunkSize * m_position.x,
+			ChunkSize * m_position.y,
+			ChunkSize * m_position.z
+		};
+		mat4 model = glm::translate(mat4(1.0f), chunkPos);
+
 		shader.SetMat4("u_M", model);
-		shader.SetTexture("u_tex", m_tex->id, 0);
 		shader.SetVec3("u_ViewPos", viewPos);
 
 		m_vao.bind();
@@ -107,9 +115,6 @@ namespace MK {
 		m_ibo.del();
 		m_vbo.del();
 		m_vao.del();
-
-		// Free texture
-		freeTexture(m_tex);
 	}
 
 
@@ -120,25 +125,25 @@ namespace MK {
 			m_vertCnt = m_indexCnt = 0;
 			
 			// go through every block in the m_blocks array
-			for (i32 z = 0; z < ChunckSize; z++) {
-				for (i32 y = 0; y < ChunckSize; y++) {
-					for (i32 x = 0; x < ChunckSize; x++) {
+			for (i32 z = 0; z < ChunkSize; z++) {
+				for (i32 y = 0; y < ChunkSize; y++) {
+					for (i32 x = 0; x < ChunkSize; x++) {
 
 						// if the current block isn't air, emit the faces.
-						if (m_blocks[IndexFrom3D(vec3(x, y, z))] != BlockType::AIR) {
+						if (m_blocks[IndexFrom3D(x, y, z)] != BlockType::AIR) {
 
 							// emit block faces. TODO: think of a way to get the neighboring chunks, for now the faces between chunks will be filled
 
 							// Z axis
 							if (0 <= (x) && (x) <= 15 && 0 <= (y) && (y) <= 15 && 0 <= (z + 1) && (z + 1) <= 15) {
-								if (m_blocks[IndexFrom3D(vec3(x, y, z + 1))] == BlockType::AIR) {
+								if (m_blocks[IndexFrom3D(x, y, z + 1)] == BlockType::AIR) {
 									emitFace(ivec3(x, y, z), BlockFace::POSITIVE_Z);
 								}
 							}
 							else emitFace(ivec3(x, y, z), BlockFace::POSITIVE_Z);
 
 							if (0 <= (x) && (x) <= 15 && 0 <= (y) && (y) <= 15 && 0 <= (z - 1) && (z - 1) <= 15) {
-								if (m_blocks[IndexFrom3D(vec3(x, y, z - 1))] == BlockType::AIR) {
+								if (m_blocks[IndexFrom3D(x, y, z - 1)] == BlockType::AIR) {
 									emitFace(ivec3(x, y, z), BlockFace::NEGATIVE_Z);
 								}
 							}
@@ -147,14 +152,14 @@ namespace MK {
 
 							// Y axis
 							if (0 <= (x) && (x) <= 15 && 0 <= (y + 1) && (y + 1) <= 15 && 0 <= (z) && (z) <= 15) {
-								if (m_blocks[IndexFrom3D(vec3(x, y + 1, z))] == BlockType::AIR) {
+								if (m_blocks[IndexFrom3D(x, y + 1, z)] == BlockType::AIR) {
 									emitFace(ivec3(x, y, z), BlockFace::POSITIVE_Y);
 								}
 							}
 							else emitFace(ivec3(x, y, z), BlockFace::POSITIVE_Y);
 
 							if (0 <= (x) && (x) <= 15 && 0 <= (y - 1) && (y - 1) <= 15 && 0 <= (z) && (z) <= 15) {
-								if (m_blocks[IndexFrom3D(vec3(x, y - 1, z))] == BlockType::AIR) {
+								if (m_blocks[IndexFrom3D(x, y - 1, z)] == BlockType::AIR) {
 									emitFace(ivec3(x, y, z), BlockFace::NEGATIVE_Y);
 								}
 							}
@@ -163,14 +168,14 @@ namespace MK {
 
 							// X axis
 							if (0 <= (x + 1) && (x + 1) <= 15 && 0 <= (y) && (y) <= 15 && 0 <= (z) && (z) <= 15) {
-								if (m_blocks[IndexFrom3D(vec3(x + 1, y, z))] == BlockType::AIR) {
+								if (m_blocks[IndexFrom3D(x + 1, y, z)] == BlockType::AIR) {
 									emitFace(ivec3(x, y, z), BlockFace::POSITIVE_X);
 								}
 							}
 							else emitFace(ivec3(x, y, z), BlockFace::POSITIVE_X);
 
 							if (0 <= (x - 1) && (x - 1) <= 15 && 0 <= (y) && (y) <= 15 && 0 <= (z) && (z) <= 15) {
-								if (m_blocks[IndexFrom3D(vec3(x - 1, y, z))] == BlockType::AIR) {
+								if (m_blocks[IndexFrom3D(x - 1, y, z)] == BlockType::AIR) {
 									emitFace(ivec3(x, y, z), BlockFace::NEGATIVE_X);
 								}
 							}
@@ -195,10 +200,9 @@ namespace MK {
 
 	void Chunk::emitFace(ivec3 pos, BlockFace face) {
 
-		// bounds check
+		// checks
 		if ((0 <= pos.x && pos.x <= 15 && 0 <= pos.y && pos.y <= 15 && 0 <= pos.z && pos.z <= 15) != true) return;
-
-		// TODO: other checks.
+		if ((m_vertCnt + 4) >= MaxChunkVertices || (m_indexCnt + 6) >= MaxChunkIndices) return;
 
 		// TODO: implement a UV thingy for texture atlases
 		// ...

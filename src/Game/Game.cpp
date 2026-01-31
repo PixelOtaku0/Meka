@@ -33,6 +33,7 @@ namespace MK {
 	void GameLayer::OnAttach() {
 
 		m_chunks.emplace_back(vec3(0.0f, 0.0f, 0.0f));
+		m_chunks.emplace_back(vec3(1.0f, 0.0f, 0.0f));
 
 		// Create shader.
 		m_shader.create_from_src(
@@ -63,15 +64,14 @@ namespace MK {
 
 				layout (location = 0) out vec4 fragCol;
 
-				uniform sampler2D u_tex;
 				uniform vec3 u_ViewPos;
 
 				void main() {
-					vec3 objCol = texture(u_tex, uv).rgb;
+					vec3 objCol = vec3(0.1, 0.6, 0.4);
 					vec3 N = normalize(normal);
 
 					vec3 lightDir = vec3(-0.3, -1.0, -0.5);
-					vec3 lightCol = vec3(1.0);
+					vec3 lightCol = vec3(0.8, 0.9, 0.7);
 
 					float ambientStrength = 0.15;
 					vec3 ambient = ambientStrength * objCol;

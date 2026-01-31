@@ -8,7 +8,7 @@
 
 namespace MK {
 
-	static constexpr u64 ChunckSize = 16;
+	static constexpr u64 ChunkSize = 16;
 	static constexpr u64 ChunkBlockCnt = 4096;									// ChunkSize ^ 3 = 4096 blocks
 
 	static constexpr u64 MaxVisibleQuads  = 1536;								// The maximum number of visible quads, 6 * (16 * 16)
@@ -78,17 +78,12 @@ namespace MK {
 
 		// Chunk vertex and index data
 		std::array<Vertex, MaxChunkVertices> m_vertices;
-
-		u32 m_quadCnt = 0;
 		u32 m_vertCnt = 0;
 		u32 m_indexCnt = 0;
-
 		bool m_dirty = false;
 
 		// Chunk block data
 		std::array<BlockType, ChunkBlockCnt> m_blocks;
-
-		Ref<Texture> m_tex;
 	};
 
 } // MK

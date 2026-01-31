@@ -15,6 +15,10 @@ int main() {
 	// Init Application
 	MK::Application::Init(spec);
 
+	// Load Assets
+	MK::AssetManager::loadTexture("block", "C:/Users/ncube/Other_projects/MineKraft/assets/images/block.png");
+
+	// Push Layers
 	MK::Application::pushLayer(
 		MakeRef<MK::GameLayer>()
 	);
