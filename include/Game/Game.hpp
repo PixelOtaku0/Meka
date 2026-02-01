@@ -21,11 +21,10 @@ namespace MK {
 
 	private:
 		Scene scn;
-
-		Shader m_shader;
 		Cam m_camera;
 
 		std::unordered_map<u64, Chunk> m_chunks;
+		Terrain terrain;
 	};
 
 } // MK

@@ -8,6 +8,8 @@
 
 namespace MK {
 
+	// Constants
+
 	static constexpr u64 ChunkSize = 16;
 	static constexpr u64 ChunkBlockCnt = 4096;									// ChunkSize ^ 3 = 4096 blocks
 
@@ -15,13 +17,14 @@ namespace MK {
 	static constexpr u64 MaxChunkIndices  = 9216;								// The maximum number of visible indices, MaxVisibleQuads * 6
 	static constexpr u64 MaxChunkVertices = 6144;								// The maximum number of visible indices, MaxVisibleQuads * 4
 
-
+	// The block type. TODO: Implement a Block struct to encompass the BlockType as well as a few additional flags like facing direction and all that.
 	enum class BlockType : u8 {
 		AIR = 0,
 		DIRT,
 	};
 
 
+	// A single point in space, use three to represent a triangle. This goes directly to the GPU carrying additional information like the UVs and Normals.
 	struct Vertex {
 		std::array<f32, 3> position		= { 0.0f, 0.0f, 0.0f };
 		std::array<f32, 3> normal		= { 0.0f, 0.0f, 0.0f };
@@ -32,6 +35,7 @@ namespace MK {
 	};
 
 
+	// A struct containing the block data of a 16x16x16 region of the world + it's optimized mesh representation for drawing.
 	class Chunk {
 	public:
 		Chunk() = default;
@@ -46,10 +50,12 @@ namespace MK {
 		Chunk& operator=(Chunk&&) noexcept = default;
 
 		void del();
-		void draw(vec3 viewPos, const mat4& VP, Shader& shader);
+		void draw(vec3 viewPos, const mat4& VP, Ref<Shader> shader);
 
 		void add(ivec3 pos, BlockType block);
+		void add(i32 x, i32 y, i32 z, BlockType block);
 		void remove(ivec3 pos);
+		void remove(i32 x, i32 y, i32 z);
 
 		void reconstruct();
 		bool dirty() const;
@@ -87,9 +93,16 @@ namespace MK {
 	};
 
 
+	// The object that'll contain and manage all the terrain related stuff, like all the chunks, loading and serialization of chunks, etc.
 	class Terrain {
 	public:
 		Terrain() = default;
+
+		void init();
+
+		void add(f32 x, f32 y, f32 z, BlockType type);
+		void remove(f32 x, f32 y, f32 z, BlockType type);
+		void draw(vec3 viewPos, const mat4& VP);
 
 	private:
 		std::unordered_map<u64, Chunk> m_chunks;

@@ -31,64 +31,7 @@ namespace MK {
 
 	void GameLayer::OnAttach() {
 
-		m_chunks[hashVec3(0, 0, 0)] = Chunk({0, 0, 0});
-
-		// Create shader.
-		m_shader.create_from_src(
-			R"(
-				#version 430 core
-
-				layout (location = 0) in vec3 aPos;
-				layout (location = 1) in vec3 aNorm;
-				layout (location = 2) in vec2 aUV;
-
-				layout (location = 0) out vec3 normal;
-				layout (location = 1) out vec2 uv;
-
-				uniform	mat4 u_VP;
-				uniform	mat4 u_M;
-
-				void main() {
-					gl_Position = u_VP * u_M * vec4(aPos, 1.0);
-					normal = aNorm;
-					uv = aUV;
-				}
-			)",
-			R"(
-				#version 430 core
-				
-				layout (location = 0) in vec3 normal;
-				layout (location = 1) in vec2 uv;
-
-				layout (location = 0) out vec4 fragCol;
-
-				uniform vec3 u_ViewPos;
-
-				void main() {
-					vec3 objCol = vec3(0.1, 0.6, 0.4);
-					vec3 N = normalize(normal);
-
-					vec3 lightDir = vec3(-0.3, -1.0, -0.5);
-					vec3 lightCol = vec3(0.8, 0.9, 0.7);
-
-					float ambientStrength = 0.15;
-					vec3 ambient = ambientStrength * objCol;
-
-					float diff = max(dot(N, -lightDir), 0.0);
-					vec3 diffuse = diff * objCol;
-
-					vec3 viewDir = normalize(u_ViewPos);
-					vec3 reflectDir = reflect(lightDir, N);
-
-					float specStrength = 0.4;
-					float shininess = 32.0;
-					float spec = pow(max(dot(viewDir, reflectDir), 0.0), shininess);
-					vec3 specular = specStrength * spec * lightCol;
-
-					vec3 outCol = (ambient + diffuse + specular) * objCol;
-					fragCol = vec4(outCol, 1.0);
-				}
-			)");
+		terrain.init();
 
 		// Set up camera
 		m_camera.asp = 1280.0f / 720.0f;
@@ -153,7 +96,7 @@ namespace MK {
 			std::cout << "forward = [" << forward.x << "," << forward.y << "," << forward.z << "]" << std::endl;
 		}
 		if (Input::IsKeyPressed(KEY_J)) {
-
+			terrain.add(CamPos.x, CamPos.y, CamPos.z, BlockType::DIRT);
 		}
 		if (Input::IsKeyPressed(KEY_P)) {
 			f64 fps = (dt != 0.0f) ? 1.0 / dt : 60.0;
@@ -166,18 +109,7 @@ namespace MK {
 		mat4 view = glm::lookAt(CamPos, CamPos + forward, up);
 		mat4 VP = proj * view;
 
-		m_shader.bind();
-		m_shader.SetMat4("u_VP", VP);
-
-		// go through every chunk mesh.
-		for (auto& [chunk_pos, chunk] : m_chunks) {
-
-			// draw the chunk mesh.
-			chunk.draw(CamPos, VP, m_shader);
-
-			// reconstruct if dirty.
-			if (chunk.dirty()) chunk.reconstruct();
-		}
+		terrain.draw(CamPos, VP);
 	}
 
 } // MK

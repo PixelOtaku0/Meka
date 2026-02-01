@@ -44,7 +44,7 @@ namespace MK {
 			m_instance->m_textures[id] = createTexture(width, height, nrChannels);
 
 			// checks
-			m_assert(m_instance->m_textures.find(id) == m_instance->m_textures.end(), "Failed to add texture with id '" + id + " to AssetManager!\n");
+			m_assert(m_instance->m_textures.find(id) != m_instance->m_textures.end(), "Failed to make texture with id '" + id + " and add to AssetManager!\n");
 
 			// return the texture
 			return m_instance->m_textures.at(id);
@@ -57,6 +57,33 @@ namespace MK {
 			// return texture, if not found return nullptr.
 			if (m_instance->m_textures.find(id) == m_instance->m_textures.end()) return nullptr;
 			return m_instance->m_textures.at(id);
+		}
+		return nullptr;
+	}
+
+	// Shaders
+	Ref<Shader> AssetManager::makeShader(str id, str vertSrc, str fragSrc) {
+		if (m_instance != nullptr) {
+
+			// make the shader.
+			Ref<Shader> shader = MakeRef<Shader>();
+			shader->create_from_src(vertSrc.c_str(), fragSrc.c_str());
+			m_instance->m_shaders[id] = shader;
+
+			// checks
+			m_assert(m_instance->m_shaders.find(id) != m_instance->m_shaders.end(), "Failed to make shader with id '" + id + " and add to AssetManager!\n");
+
+			// return the texture
+			return m_instance->m_shaders.at(id);
+		}
+		return nullptr;
+	}
+	Ref<Shader> AssetManager::getShader(str id) {
+		if (m_instance != nullptr) {
+
+			// return texture, if not found return nullptr.
+			if (m_instance->m_shaders.find(id) == m_instance->m_shaders.end()) return nullptr;
+			return m_instance->m_shaders.at(id);
 		}
 		return nullptr;
 	}

@@ -15,7 +15,10 @@ namespace MK {
 		void bind();
 		void reset();
 
-		void SetTexture(const str& name, u32 texture_ID, u8 texture_unit);
+		// Get the uniform location with the given ID
+		i32 GetUniformLocation(const str& name) const;
+
+		void SetTexture(const str& name, u32 texture_ID, u8 texture_unit) const;
 
 		void SetBool(const str& name, bool value) const;
 

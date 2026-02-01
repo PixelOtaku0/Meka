@@ -70,34 +70,38 @@ namespace MK {
 	}
 
 	void Chunk::add(ivec3 pos, BlockType block) {
-
-		// bounds check
 		if ((0 <= pos.x && pos.x <= 15 && 0 <= pos.y && pos.y <= 15 && 0 <= pos.z && pos.z <= 15) != true) return;
-
-		// add block and set dirty flag.
 		m_blocks[IndexFrom3D(pos)] = BlockType::DIRT;
 		m_dirty = true;
 	}
+	void Chunk::add(i32 x, i32 y, i32 z, BlockType block) {
+		if ((0 <= x && x <= 15 && 0 <= y && y <= 15 && 0 <= z && z <= 15) != true) return;
+		m_blocks[IndexFrom3D(x, y, z)] = BlockType::DIRT;
+		m_dirty = true;
+	}
+	
 	void Chunk::remove(ivec3 pos) {
-
-		// bounds check
 		if (0 <= pos.x && pos.x <= 15 && 0 <= pos.y && pos.y <= 15 && 0 <= pos.z && pos.z <= 15) {
 			m_blocks[IndexFrom3D(pos)] = BlockType::AIR;
 		}
 	}
+	void Chunk::remove(i32 x, i32 y, i32 z) {
+		if (0 <= x && x <= 15 && 0 <= y && y <= 15 && 0 <= z && z <= 15) {
+			m_blocks[IndexFrom3D(x, y, z)] = BlockType::AIR;
+		}
+	}
 
-	void Chunk::draw(vec3 viewPos, const mat4& VP, Shader& shader) {
+	void Chunk::draw(vec3 viewPos, const mat4& VP, Ref<Shader> shader) {
 
-		vec3 chunkPos = {
-			ChunkSize * m_position.x,
-			ChunkSize * m_position.y,
-			ChunkSize * m_position.z
-		};
+		// don't do anything if there's nothing to draw.
+		if (m_indexCnt == 0) return;
+
+		// move the chunk mesh to it's world-space position.
+		vec3 chunkPos = m_position * static_cast<f32>(ChunkSize);
 		mat4 model = glm::translate(mat4(1.0f), chunkPos);
+		shader->SetMat4("u_M", model);
 
-		shader.SetMat4("u_M", model);
-		shader.SetVec3("u_ViewPos", viewPos);
-
+		// draw chunk mesh.
 		m_vao.bind();
 		m_ibo.bind();
 		glDrawElements(GL_TRIANGLES, m_indexCnt, GL_UNSIGNED_INT, (const void*)0);
@@ -119,6 +123,8 @@ namespace MK {
 
 	void Chunk::reconstruct() {
 		if (m_dirty) {
+
+			std::cout << "reconstruncting ... \n";
 
 			// reset everything.
 			m_vertCnt = m_indexCnt = 0;
@@ -252,6 +258,75 @@ namespace MK {
 		// increment index count
 		m_indexCnt += 6;
 
+	}
+
+
+
+	// Terrain
+
+	void Terrain::init() {
+		m_chunks[hashVec3(0, 0, 0)] = Chunk({ 0, 0, 0 });
+	}
+
+	void Terrain::add(f32 x, f32 y, f32 z, BlockType type) {
+
+		// calculate chunk position.
+		i32 cX = std::floor(x / 16);
+		i32 cY = std::floor(y / 16);
+		i32 cZ = std::floor(z / 16);
+
+		// check if the chunk exists or not.
+		u64 HashKey = hashVec3(cX, cY, cZ);
+		if (m_chunks.find(HashKey) == m_chunks.end()) return;
+
+		// calculate the block position within the chunk.
+		i32 bX = std::floor(x) - (cX * ChunkSize);
+		i32 bY = std::floor(y) - (cY * ChunkSize);
+		i32 bZ = std::floor(z) - (cZ * ChunkSize);
+
+		// add the block to the chunk (NB: at this point, we've already confirmed that the chunk exists)
+		Chunk& chk = m_chunks.at(HashKey);
+		chk.add(bX, bY, bZ, type);
+
+	}
+	void Terrain::remove(f32 x, f32 y, f32 z, BlockType type) {
+
+		// calculate chunk position.
+		i32 cX = std::floor(x / 16);
+		i32 cY = std::floor(y / 16);
+		i32 cZ = std::floor(z / 16);
+
+		// check if the chunk exists or not.
+		u64 HashKey = hashVec3(cX, cY, cZ);
+		if (m_chunks.find(HashKey) == m_chunks.end()) return;
+
+		// calculate the block position within the chunk.
+		i32 bX = std::floor(x) - (cX * ChunkSize);
+		i32 bY = std::floor(y) - (cY * ChunkSize);
+		i32 bZ = std::floor(z) - (cZ * ChunkSize);
+
+		// add the block to the chunk (NB: at this point, we've already confirmed that the chunk exists)
+		Chunk& chk = m_chunks.at(HashKey);
+		chk.remove(bX, bY, bZ);
+
+	}
+	void Terrain::draw(vec3 viewPos, const mat4& VP) {
+
+		// get the shader
+		Ref<Shader> shader = AssetManager::getShader("phong shader");
+		m_assert((shader != nullptr), "'phong shader' is not in the AssetManager");
+		shader->bind();
+		shader->SetMat4("u_VP", VP);
+
+		// Draw all the chunk meshes. TODO: implement some kind of frustum culling thingy.
+		for (auto& [_, chunk] : m_chunks) {
+
+			// draw the chunk mesh
+			chunk.draw(viewPos, VP, shader);
+
+			// reconstruct if necessary. TODO: implement a chunk reconstruction delay thingy.
+			if (chunk.dirty()) chunk.reconstruct();
+		}
 	}
 
 } // MK

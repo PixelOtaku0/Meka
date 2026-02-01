@@ -124,8 +124,13 @@ namespace MK {
 	}
 
 
+    i32 Shader::GetUniformLocation(const str& name) const {
+        std::cout << "[GetUniformLocation] shader " << m_id << std::endl;
+        return (i32)glGetUniformLocation(m_id, name.c_str());
+    }
 
-    void Shader::SetTexture(const str& name, u32 texture_ID, u8 texture_unit) {
+
+    void Shader::SetTexture(const str& name, u32 texture_ID, u8 texture_unit) const {
         SetInt(name, texture_unit);
         glActiveTexture(GL_TEXTURE0 + texture_unit);
         glBindTexture(GL_TEXTURE_2D, texture_ID);
