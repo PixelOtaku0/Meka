@@ -19,6 +19,7 @@ namespace MK {
 		AssetManager() = default;
 		static AssetManager* m_instance;
 
+		// Textures map
 		std::unordered_map<str, Ref<Texture>> m_textures;
 	};
 

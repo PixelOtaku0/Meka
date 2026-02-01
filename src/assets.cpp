@@ -32,7 +32,7 @@ namespace MK {
 			m_instance->m_textures[id] = createTexture(imagePath.c_str());
 
 			// checks
-			if (m_instance->m_textures.find(id) == m_instance->m_textures.end()) return nullptr;
+			m_assert(m_instance->m_textures.find(id) != m_instance->m_textures.end(), "Failed to add texture with id '" + id + "' from path '" + imagePath + "' to AssetManager!\n");
 
 			// return the texture
 			return m_instance->m_textures.at(id);
@@ -44,7 +44,7 @@ namespace MK {
 			m_instance->m_textures[id] = createTexture(width, height, nrChannels);
 
 			// checks
-			if (m_instance->m_textures.find(id) == m_instance->m_textures.end()) return nullptr;
+			m_assert(m_instance->m_textures.find(id) == m_instance->m_textures.end(), "Failed to add texture with id '" + id + " to AssetManager!\n");
 
 			// return the texture
 			return m_instance->m_textures.at(id);
@@ -54,10 +54,8 @@ namespace MK {
 	Ref<Texture> AssetManager::getTexture(str id) {
 		if (m_instance != nullptr) {
 
-			// checks
+			// return texture, if not found return nullptr.
 			if (m_instance->m_textures.find(id) == m_instance->m_textures.end()) return nullptr;
-
-			// return the texture
 			return m_instance->m_textures.at(id);
 		}
 		return nullptr;

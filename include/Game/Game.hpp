@@ -6,6 +6,7 @@
 #include <objects.hpp>
 #include <shader.hpp>
 #include <camera.hpp>
+
 #include <Game/Chunk.hpp>
 
 namespace MK {
@@ -24,7 +25,7 @@ namespace MK {
 		Shader m_shader;
 		Cam m_camera;
 
-		std::vector<Chunk> m_chunks;
+		std::unordered_map<u64, Chunk> m_chunks;
 	};
 
 } // MK

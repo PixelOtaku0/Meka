@@ -32,9 +32,9 @@ namespace MK {
 	};
 
 
-
 	class Chunk {
 	public:
+		Chunk() = default;
 		Chunk(vec3 p);
 
 		// Move semantic stuff
@@ -84,6 +84,15 @@ namespace MK {
 
 		// Chunk block data
 		std::array<BlockType, ChunkBlockCnt> m_blocks;
+	};
+
+
+	class Terrain {
+	public:
+		Terrain() = default;
+
+	private:
+		std::unordered_map<u64, Chunk> m_chunks;
 	};
 
 } // MK

@@ -138,6 +138,10 @@ namespace MK {
 
     // Split a string whenever certain characters are found and return a list of those.
     std::vector<str> split(str input, std::initializer_list<char> split_chars = {' ', '\n', '\t'});
+
+    // Returns a combined hash version of the given parameters
+    u64 hashVec3(ivec3 in);
+    u64 hashVec3(i32 _x, i32 _y, i32 _z);
     
 }
 

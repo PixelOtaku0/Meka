@@ -27,13 +27,11 @@ static vec3 Pos = { 0.0f, 0.0f, 0.0f };
 static bool ShiftLockEnabled = false;
 
 
-
 namespace MK {
 
 	void GameLayer::OnAttach() {
 
-		m_chunks.emplace_back(vec3(0.0f, 0.0f, 0.0f));
-		m_chunks.emplace_back(vec3(1.0f, 0.0f, 0.0f));
+		m_chunks[hashVec3(0, 0, 0)] = Chunk({0, 0, 0});
 
 		// Create shader.
 		m_shader.create_from_src(
@@ -111,8 +109,8 @@ namespace MK {
 
 	}
 	void GameLayer::OnDetach() {
-		for (auto& block : m_chunks) {
-			block.del();
+		for (auto& [chunk_pos, chunk] : m_chunks) {
+			chunk.del();
 		}
 	}
 	void GameLayer::OnUpdate(f32 dt) {
@@ -156,13 +154,6 @@ namespace MK {
 		}
 		if (Input::IsKeyPressed(KEY_J)) {
 
-			m_chunks[0].add(
-				ivec3(
-					(i32)CamPos.x,
-					(i32)CamPos.y,
-					(i32)CamPos.z
-				),
-				BlockType::DIRT);
 		}
 		if (Input::IsKeyPressed(KEY_P)) {
 			f64 fps = (dt != 0.0f) ? 1.0 / dt : 60.0;
@@ -179,7 +170,7 @@ namespace MK {
 		m_shader.SetMat4("u_VP", VP);
 
 		// go through every chunk mesh.
-		for (auto& chunk : m_chunks) {
+		for (auto& [chunk_pos, chunk] : m_chunks) {
 
 			// draw the chunk mesh.
 			chunk.draw(CamPos, VP, m_shader);

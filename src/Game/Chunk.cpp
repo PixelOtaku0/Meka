@@ -4,7 +4,6 @@
 
 #include <assets.hpp>
 
-
 namespace MK {
 
 	// static stuff
@@ -22,7 +21,7 @@ namespace MK {
 	// Vertex
 	Vertex::Vertex(std::array<f32, 3> position, std::array<f32, 3> normal, std::array<f32, 2> uv) : position(position), normal(normal), uv(uv) {}
 
-
+	// Chunk
 	Chunk::Chunk(vec3 p) : m_position(p) {
 
 		// initialize the m_blocks array to be filled with air.
