@@ -16,7 +16,7 @@ int main() {
 	MK::Application::Init(spec);
 
 	// Load Assets
-	MK::AssetManager::loadTexture("block", "C:/Users/ncube/Other_projects/MineKraft/assets/images/block.png");
+	MK::AssetManager::loadTexture("terrain_diffuse", "C:/Users/ncube/Other_projects/MineKraft/assets/images/block.png");
 
 	// Make Shaders
 	MK::AssetManager::makeShader(
@@ -50,8 +50,10 @@ int main() {
 
 			layout (location = 0) out vec4 fragCol;
 
+			uniform sampler2D u_diffuse;
+
 			void main() {
-				fragCol = vec4(1.0, 0.6, 0.4, 1.0);
+				fragCol = vec4(texture(u_diffuse, uv).rgb, 1.0);
 			}
 		)"
 	);

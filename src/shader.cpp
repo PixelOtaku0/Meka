@@ -125,7 +125,6 @@ namespace MK {
 
 
     i32 Shader::GetUniformLocation(const str& name) const {
-        std::cout << "[GetUniformLocation] shader " << m_id << std::endl;
         return (i32)glGetUniformLocation(m_id, name.c_str());
     }
 

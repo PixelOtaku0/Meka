@@ -57,7 +57,7 @@ namespace MK {
 			AttribType::FLOAT3,			// Position
 			AttribType::FLOAT3,			// Normal
 			AttribType::FLOAT2			// UV
-		});
+			});
 
 		m_ibo.setData(chunkIndices.data(), sizeof(chunkIndices));
 
@@ -76,10 +76,10 @@ namespace MK {
 	}
 	void Chunk::add(i32 x, i32 y, i32 z, BlockType block) {
 		if ((0 <= x && x <= 15 && 0 <= y && y <= 15 && 0 <= z && z <= 15) != true) return;
-		m_blocks[IndexFrom3D(x, y, z)] = BlockType::DIRT;
+		m_blocks[IndexFrom3D(x, y, z)] = block;
 		m_dirty = true;
 	}
-	
+
 	void Chunk::remove(ivec3 pos) {
 		if (0 <= pos.x && pos.x <= 15 && 0 <= pos.y && pos.y <= 15 && 0 <= pos.z && pos.z <= 15) {
 			m_blocks[IndexFrom3D(pos)] = BlockType::AIR;
@@ -124,67 +124,54 @@ namespace MK {
 	void Chunk::reconstruct() {
 		if (m_dirty) {
 
-			std::cout << "reconstruncting ... \n";
-
 			// reset everything.
 			m_vertCnt = m_indexCnt = 0;
-			
+
 			// go through every block in the m_blocks array
 			for (i32 z = 0; z < ChunkSize; z++) {
 				for (i32 y = 0; y < ChunkSize; y++) {
 					for (i32 x = 0; x < ChunkSize; x++) {
 
 						// if the current block isn't air, emit the faces.
-						if (m_blocks[IndexFrom3D(x, y, z)] != BlockType::AIR) {
+						BlockType CurrentType = m_blocks[IndexFrom3D(x, y, z)];
+						if (CurrentType != BlockType::AIR) {
 
 							// emit block faces. TODO: think of a way to get the neighboring chunks, for now the faces between chunks will be filled
 
 							// Z axis
 							if (0 <= (x) && (x) <= 15 && 0 <= (y) && (y) <= 15 && 0 <= (z + 1) && (z + 1) <= 15) {
-								if (m_blocks[IndexFrom3D(x, y, z + 1)] == BlockType::AIR) {
-									emitFace(ivec3(x, y, z), BlockFace::POSITIVE_Z);
-								}
+								if (m_blocks[IndexFrom3D(x, y, z + 1)] == BlockType::AIR) emitFace(ivec3(x, y, z), CurrentType, BlockFace::POSITIVE_Z);
 							}
-							else emitFace(ivec3(x, y, z), BlockFace::POSITIVE_Z);
+							else emitFace(ivec3(x, y, z), CurrentType, BlockFace::POSITIVE_Z);
 
 							if (0 <= (x) && (x) <= 15 && 0 <= (y) && (y) <= 15 && 0 <= (z - 1) && (z - 1) <= 15) {
-								if (m_blocks[IndexFrom3D(x, y, z - 1)] == BlockType::AIR) {
-									emitFace(ivec3(x, y, z), BlockFace::NEGATIVE_Z);
-								}
+								if (m_blocks[IndexFrom3D(x, y, z - 1)] == BlockType::AIR) emitFace(ivec3(x, y, z), CurrentType, BlockFace::NEGATIVE_Z);
 							}
-							else emitFace(ivec3(x, y, z), BlockFace::NEGATIVE_Z);
+							else emitFace(ivec3(x, y, z), CurrentType, BlockFace::NEGATIVE_Z);
 
 
 							// Y axis
 							if (0 <= (x) && (x) <= 15 && 0 <= (y + 1) && (y + 1) <= 15 && 0 <= (z) && (z) <= 15) {
-								if (m_blocks[IndexFrom3D(x, y + 1, z)] == BlockType::AIR) {
-									emitFace(ivec3(x, y, z), BlockFace::POSITIVE_Y);
-								}
+								if (m_blocks[IndexFrom3D(x, y + 1, z)] == BlockType::AIR) emitFace(ivec3(x, y, z), CurrentType, BlockFace::POSITIVE_Y);
 							}
-							else emitFace(ivec3(x, y, z), BlockFace::POSITIVE_Y);
+							else emitFace(ivec3(x, y, z), CurrentType, BlockFace::POSITIVE_Y);
 
 							if (0 <= (x) && (x) <= 15 && 0 <= (y - 1) && (y - 1) <= 15 && 0 <= (z) && (z) <= 15) {
-								if (m_blocks[IndexFrom3D(x, y - 1, z)] == BlockType::AIR) {
-									emitFace(ivec3(x, y, z), BlockFace::NEGATIVE_Y);
-								}
+								if (m_blocks[IndexFrom3D(x, y - 1, z)] == BlockType::AIR) emitFace(ivec3(x, y, z), CurrentType, BlockFace::NEGATIVE_Y);
 							}
-							else emitFace(ivec3(x, y, z), BlockFace::NEGATIVE_Y);
+							else emitFace(ivec3(x, y, z), CurrentType, BlockFace::NEGATIVE_Y);
 
 
 							// X axis
 							if (0 <= (x + 1) && (x + 1) <= 15 && 0 <= (y) && (y) <= 15 && 0 <= (z) && (z) <= 15) {
-								if (m_blocks[IndexFrom3D(x + 1, y, z)] == BlockType::AIR) {
-									emitFace(ivec3(x, y, z), BlockFace::POSITIVE_X);
-								}
+								if (m_blocks[IndexFrom3D(x + 1, y, z)] == BlockType::AIR) emitFace(ivec3(x, y, z), CurrentType, BlockFace::POSITIVE_X);
 							}
-							else emitFace(ivec3(x, y, z), BlockFace::POSITIVE_X);
+							else emitFace(ivec3(x, y, z), CurrentType, BlockFace::POSITIVE_X);
 
 							if (0 <= (x - 1) && (x - 1) <= 15 && 0 <= (y) && (y) <= 15 && 0 <= (z) && (z) <= 15) {
-								if (m_blocks[IndexFrom3D(x - 1, y, z)] == BlockType::AIR) {
-									emitFace(ivec3(x, y, z), BlockFace::NEGATIVE_X);
-								}
+								if (m_blocks[IndexFrom3D(x - 1, y, z)] == BlockType::AIR) emitFace(ivec3(x, y, z), CurrentType, BlockFace::NEGATIVE_X);
 							}
-							else emitFace(ivec3(x, y, z), BlockFace::NEGATIVE_X);
+							else emitFace(ivec3(x, y, z), CurrentType, BlockFace::NEGATIVE_X);
 						}
 					}
 				}
@@ -203,52 +190,76 @@ namespace MK {
 		}
 	}
 
-	void Chunk::emitFace(ivec3 pos, BlockFace face) {
+	void Chunk::emitFace(ivec3 pos, BlockType type, BlockFace face) {
 
 		// checks
 		if ((0 <= pos.x && pos.x <= 15 && 0 <= pos.y && pos.y <= 15 && 0 <= pos.z && pos.z <= 15) != true) return;
 		if ((m_vertCnt + 4) >= MaxChunkVertices || (m_indexCnt + 6) >= MaxChunkIndices) return;
 
-		// TODO: implement a UV thingy for texture atlases
-		// ...
+		// TODO: Decide on a fixed atlas width
+		Ref<Texture> tex = AssetManager::getTexture("terrain_diffuse");
+		m_assert((tex != nullptr), "Failed to retrieve the texture with the id 'terrain_diffuse' from the AssetManager!");
+
+		// Get the number of tiles in the Horizontal and Vertical directions
+		i32 CntW = static_cast<i32>(tex->width / TileSize);
+		i32 CntH = static_cast<i32>(tex->height / TileSize);
+
+		// Get the Tile index using the BlockType and BlockFace. TODO: implement that flag thing for faces that need directions.
+		i32 Idx = (static_cast<i32>(type) - 1) * 6 + static_cast<i32>(face);
+
+		std::cout << "Index: " << Idx << std::endl;
+
+		// Get the grid position of the image in original texture
+		i32 CellX = (Idx % CntW);
+		i32 CellY = (static_cast<i32>(Idx / CntW) % CntH);
+
+		// Calculate UV sizes
+		f32 TSX = 1.0f / CntW;
+		f32 TSY = 1.0f / CntH;
+
+		// Calculate the UV co-ordinates.
+		std::array<f32, 2> uv00 = { (CellX + 0) * TSX, (CellY + 0) * TSY };		// top-left
+		std::array<f32, 2> uv01 = { (CellX + 0) * TSX, (CellY + 1) * TSY };		// top-right
+		std::array<f32, 2> uv11 = { (CellX + 1) * TSX, (CellY + 1) * TSY };		// bottom-right
+		std::array<f32, 2> uv10 = { (CellX + 1) * TSX, (CellY + 0) * TSY };		// bottom-left
 
 		// Push the appropriate face and increment vertex count.
 		switch (face) {
 		case BlockFace::POSITIVE_Z:
-			m_vertices[m_vertCnt++] = Vertex({ pos.x + 0.0f,  pos.y + 0.0f,  pos.z + 1.0f }, { 0.0f,  0.0f,  1.0f }, { 0.0f,  0.0f });
-			m_vertices[m_vertCnt++] = Vertex({ pos.x + 1.0f,  pos.y + 0.0f,  pos.z + 1.0f }, { 0.0f,  0.0f,  1.0f }, { 0.0f,  1.0f });
-			m_vertices[m_vertCnt++] = Vertex({ pos.x + 1.0f,  pos.y + 1.0f,  pos.z + 1.0f }, { 0.0f,  0.0f,  1.0f }, { 1.0f,  1.0f });
-			m_vertices[m_vertCnt++] = Vertex({ pos.x + 0.0f,  pos.y + 1.0f,  pos.z + 1.0f }, { 0.0f,  0.0f,  1.0f }, { 1.0f,  0.0f });
+			m_vertices[m_vertCnt++] = Vertex({ pos.x + 0.0f,  pos.y + 0.0f,  pos.z + 1.0f }, { 0.0f,  0.0f,  1.0f }, uv00);
+			m_vertices[m_vertCnt++] = Vertex({ pos.x + 1.0f,  pos.y + 0.0f,  pos.z + 1.0f }, { 0.0f,  0.0f,  1.0f }, uv01);
+			m_vertices[m_vertCnt++] = Vertex({ pos.x + 1.0f,  pos.y + 1.0f,  pos.z + 1.0f }, { 0.0f,  0.0f,  1.0f }, uv11);
+			m_vertices[m_vertCnt++] = Vertex({ pos.x + 0.0f,  pos.y + 1.0f,  pos.z + 1.0f }, { 0.0f,  0.0f,  1.0f }, uv10);
 			break;
 		case BlockFace::NEGATIVE_Z:
-			m_vertices[m_vertCnt++] = Vertex({ pos.x + 1.0f,  pos.y + 0.0f,  pos.z + 0.0f }, { 0.0f,  0.0f, -1.0f }, { 0.0f,  0.0f });
-			m_vertices[m_vertCnt++] = Vertex({ pos.x + 0.0f,  pos.y + 0.0f,  pos.z + 0.0f }, { 0.0f,  0.0f, -1.0f }, { 0.0f,  1.0f });
-			m_vertices[m_vertCnt++] = Vertex({ pos.x + 0.0f,  pos.y + 1.0f,  pos.z + 0.0f }, { 0.0f,  0.0f, -1.0f }, { 1.0f,  1.0f });
-			m_vertices[m_vertCnt++] = Vertex({ pos.x + 1.0f,  pos.y + 1.0f,  pos.z + 0.0f }, { 0.0f,  0.0f, -1.0f }, { 1.0f,  0.0f });
+			m_vertices[m_vertCnt++] = Vertex({ pos.x + 1.0f,  pos.y + 0.0f,  pos.z + 0.0f }, { 0.0f,  0.0f, -1.0f }, uv00);
+			m_vertices[m_vertCnt++] = Vertex({ pos.x + 0.0f,  pos.y + 0.0f,  pos.z + 0.0f }, { 0.0f,  0.0f, -1.0f }, uv01);
+			m_vertices[m_vertCnt++] = Vertex({ pos.x + 0.0f,  pos.y + 1.0f,  pos.z + 0.0f }, { 0.0f,  0.0f, -1.0f }, uv11);
+			m_vertices[m_vertCnt++] = Vertex({ pos.x + 1.0f,  pos.y + 1.0f,  pos.z + 0.0f }, { 0.0f,  0.0f, -1.0f }, uv10);
 			break;
 		case BlockFace::POSITIVE_X:
-			m_vertices[m_vertCnt++] = Vertex({ pos.x + 1.0f,  pos.y + 0.0f,  pos.z + 1.0f }, { 1.0f,  0.0f,  0.0f }, { 0.0f,  0.0f });
-			m_vertices[m_vertCnt++] = Vertex({ pos.x + 1.0f,  pos.y + 0.0f,  pos.z + 0.0f }, { 1.0f,  0.0f,  0.0f }, { 0.0f,  1.0f });
-			m_vertices[m_vertCnt++] = Vertex({ pos.x + 1.0f,  pos.y + 1.0f,  pos.z + 0.0f }, { 1.0f,  0.0f,  0.0f }, { 1.0f,  1.0f });
-			m_vertices[m_vertCnt++] = Vertex({ pos.x + 1.0f,  pos.y + 1.0f,  pos.z + 1.0f }, { 1.0f,  0.0f,  0.0f }, { 1.0f,  0.0f });
+			m_vertices[m_vertCnt++] = Vertex({ pos.x + 1.0f,  pos.y + 0.0f,  pos.z + 1.0f }, { 1.0f,  0.0f,  0.0f }, uv00);
+			m_vertices[m_vertCnt++] = Vertex({ pos.x + 1.0f,  pos.y + 0.0f,  pos.z + 0.0f }, { 1.0f,  0.0f,  0.0f }, uv01);
+			m_vertices[m_vertCnt++] = Vertex({ pos.x + 1.0f,  pos.y + 1.0f,  pos.z + 0.0f }, { 1.0f,  0.0f,  0.0f }, uv11);
+			m_vertices[m_vertCnt++] = Vertex({ pos.x + 1.0f,  pos.y + 1.0f,  pos.z + 1.0f }, { 1.0f,  0.0f,  0.0f }, uv10);
 			break;
 		case BlockFace::NEGATIVE_X:
-			m_vertices[m_vertCnt++] = Vertex({ pos.x + 0.0f,  pos.y + 0.0f,  pos.z + 0.0f }, { -1.0f,  0.0f,  0.0f }, { 0.0f,  0.0f });
-			m_vertices[m_vertCnt++] = Vertex({ pos.x + 0.0f,  pos.y + 0.0f,  pos.z + 1.0f }, { -1.0f,  0.0f,  0.0f }, { 0.0f,  1.0f });
-			m_vertices[m_vertCnt++] = Vertex({ pos.x + 0.0f,  pos.y + 1.0f,  pos.z + 1.0f }, { -1.0f,  0.0f,  0.0f }, { 1.0f,  1.0f });
-			m_vertices[m_vertCnt++] = Vertex({ pos.x + 0.0f,  pos.y + 1.0f,  pos.z + 0.0f }, { -1.0f,  0.0f,  0.0f }, { 1.0f,  0.0f });
+			m_vertices[m_vertCnt++] = Vertex({ pos.x + 0.0f,  pos.y + 0.0f,  pos.z + 0.0f }, { -1.0f,  0.0f, 0.0f }, uv00);
+			m_vertices[m_vertCnt++] = Vertex({ pos.x + 0.0f,  pos.y + 0.0f,  pos.z + 1.0f }, { -1.0f,  0.0f, 0.0f }, uv01);
+			m_vertices[m_vertCnt++] = Vertex({ pos.x + 0.0f,  pos.y + 1.0f,  pos.z + 1.0f }, { -1.0f,  0.0f, 0.0f }, uv11);
+			m_vertices[m_vertCnt++] = Vertex({ pos.x + 0.0f,  pos.y + 1.0f,  pos.z + 0.0f }, { -1.0f,  0.0f, 0.0f }, uv10);
 			break;
 		case BlockFace::POSITIVE_Y:
-			m_vertices[m_vertCnt++] = Vertex({ pos.x + 0.0f,  pos.y + 1.0f,  pos.z + 1.0f }, { 0.0f,  1.0f,  0.0f }, { 0.0f,  0.0f });
-			m_vertices[m_vertCnt++] = Vertex({ pos.x + 1.0f,  pos.y + 1.0f,  pos.z + 1.0f }, { 0.0f,  1.0f,  0.0f }, { 0.0f,  1.0f });
-			m_vertices[m_vertCnt++] = Vertex({ pos.x + 1.0f,  pos.y + 1.0f,  pos.z + 0.0f }, { 0.0f,  1.0f,  0.0f }, { 1.0f,  1.0f });
-			m_vertices[m_vertCnt++] = Vertex({ pos.x + 0.0f,  pos.y + 1.0f,  pos.z + 0.0f }, { 0.0f,  1.0f,  0.0f }, { 1.0f,  0.0f });
+			m_vertices[m_vertCnt++] = Vertex({ pos.x + 0.0f,  pos.y + 1.0f,  pos.z + 1.0f }, { 0.0f,  1.0f,  0.0f }, uv00);
+			m_vertices[m_vertCnt++] = Vertex({ pos.x + 1.0f,  pos.y + 1.0f,  pos.z + 1.0f }, { 0.0f,  1.0f,  0.0f }, uv01);
+			m_vertices[m_vertCnt++] = Vertex({ pos.x + 1.0f,  pos.y + 1.0f,  pos.z + 0.0f }, { 0.0f,  1.0f,  0.0f }, uv11);
+			m_vertices[m_vertCnt++] = Vertex({ pos.x + 0.0f,  pos.y + 1.0f,  pos.z + 0.0f }, { 0.0f,  1.0f,  0.0f }, uv10);
 			break;
 		case BlockFace::NEGATIVE_Y:
-			m_vertices[m_vertCnt++] = Vertex({ pos.x + 0.0f,  pos.y + 0.0f,  pos.z + 0.0f }, { 0.0f, -1.0f,  0.0f }, { 0.0f,  0.0f });
-			m_vertices[m_vertCnt++] = Vertex({ pos.x + 1.0f,  pos.y + 0.0f,  pos.z + 0.0f }, { 0.0f, -1.0f,  0.0f }, { 0.0f,  1.0f });
-			m_vertices[m_vertCnt++] = Vertex({ pos.x + 1.0f,  pos.y + 0.0f,  pos.z + 1.0f }, { 0.0f, -1.0f,  0.0f }, { 1.0f,  1.0f });
-			m_vertices[m_vertCnt++] = Vertex({ pos.x + 0.0f,  pos.y + 0.0f,  pos.z + 1.0f }, { 0.0f, -1.0f,  0.0f }, { 1.0f,  0.0f });
+			m_vertices[m_vertCnt++] = Vertex({ pos.x + 0.0f,  pos.y + 0.0f,  pos.z + 0.0f }, { 0.0f, -1.0f,  0.0f }, uv00);
+			m_vertices[m_vertCnt++] = Vertex({ pos.x + 1.0f,  pos.y + 0.0f,  pos.z + 0.0f }, { 0.0f, -1.0f,  0.0f }, uv01);
+			m_vertices[m_vertCnt++] = Vertex({ pos.x + 1.0f,  pos.y + 0.0f,  pos.z + 1.0f }, { 0.0f, -1.0f,  0.0f }, uv11);
+			m_vertices[m_vertCnt++] = Vertex({ pos.x + 0.0f,  pos.y + 0.0f,  pos.z + 1.0f }, { 0.0f, -1.0f,  0.0f }, uv10);
 			break;
 
 		default: break;
@@ -317,6 +328,11 @@ namespace MK {
 		m_assert((shader != nullptr), "'phong shader' is not in the AssetManager");
 		shader->bind();
 		shader->SetMat4("u_VP", VP);
+
+		// get the textures
+		Ref<Texture> tex0 = AssetManager::getTexture("terrain_diffuse");
+		m_assert((tex0 != nullptr), "'terrain_diffuse' is not in the AssetManager");
+		shader->SetTexture("u_diffuse", tex0->id, 0);
 
 		// Draw all the chunk meshes. TODO: implement some kind of frustum culling thingy.
 		for (auto& [_, chunk] : m_chunks) {

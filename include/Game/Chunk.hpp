@@ -11,6 +11,7 @@ namespace MK {
 	// Constants
 
 	static constexpr u64 ChunkSize = 16;
+	static constexpr u64 TileSize = 16;
 	static constexpr u64 ChunkBlockCnt = 4096;									// ChunkSize ^ 3 = 4096 blocks
 
 	static constexpr u64 MaxVisibleQuads  = 1536;								// The maximum number of visible quads, 6 * (16 * 16)
@@ -21,6 +22,7 @@ namespace MK {
 	enum class BlockType : u8 {
 		AIR = 0,
 		DIRT,
+		GRASS,
 	};
 
 
@@ -63,16 +65,16 @@ namespace MK {
 	private:
 
 		enum class BlockFace : u8 {
-			POSITIVE_Z,						// Front
-			NEGATIVE_Z,						// Back
-			POSITIVE_X,						// Left
-			NEGATIVE_X,						// Right
-			POSITIVE_Y,						// Up
-			NEGATIVE_Y						// Down
+			POSITIVE_Z,
+			NEGATIVE_Z,
+			POSITIVE_Y,
+			NEGATIVE_Y,
+			POSITIVE_X,
+			NEGATIVE_X
 		};
 
 		// emit face
-		void emitFace(ivec3 pos, BlockFace face);
+		void emitFace(ivec3 pos, BlockType type, BlockFace face);
 
 	private:
 		vec3 m_position;

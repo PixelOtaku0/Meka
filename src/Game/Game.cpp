@@ -26,6 +26,8 @@ static vec3 Pos = { 0.0f, 0.0f, 0.0f };
 
 static bool ShiftLockEnabled = false;
 
+static MK::BlockType selectedBlock = MK::BlockType::DIRT;
+
 
 namespace MK {
 
@@ -96,11 +98,20 @@ namespace MK {
 			std::cout << "forward = [" << forward.x << "," << forward.y << "," << forward.z << "]" << std::endl;
 		}
 		if (Input::IsKeyPressed(KEY_J)) {
-			terrain.add(CamPos.x, CamPos.y, CamPos.z, BlockType::DIRT);
+			std::cout << "selected block type: " << (i32)selectedBlock << std::endl;
+			terrain.add(CamPos.x, CamPos.y, CamPos.z, selectedBlock);
 		}
 		if (Input::IsKeyPressed(KEY_P)) {
 			f64 fps = (dt != 0.0f) ? 1.0 / dt : 60.0;
 			std::cout << "fps = " << fps << std::endl;
+		}
+		if (Input::IsKeyPressed(KEY_1)) {
+			selectedBlock = BlockType::DIRT;
+			std::cout << "Dirt";
+		}
+		if (Input::IsKeyPressed(KEY_2)) {
+			selectedBlock = BlockType::GRASS;
+			std::cout << "Grass";
 		}
 
 		// calculate VP matrix
