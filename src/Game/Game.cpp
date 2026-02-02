@@ -1,6 +1,8 @@
 #include <Game/Game.hpp>
 #include <iostream>
 
+#include <application.hpp>
+#include <window.hpp>
 #include <input.hpp>
 #include <scene.hpp>
 #include <glad/glad.h>
@@ -10,8 +12,6 @@
 
 // TODO: add a bunch of this to their own classes before this becomes spagetti. But as of right now it works just fine.
 
-static constexpr f64 PI = 3.1415926536;
-static constexpr f64 Radian = (2.0f * PI) / 360;		// 1 degree in radians (0.01745329252)
 static constexpr f64 CamSensitivity = 0.5;				// Worked surprisingly well, I'm not changing it for now.
 
 static f32 Angl = 0.0;
@@ -33,7 +33,10 @@ namespace MK {
 
 	void GameLayer::OnAttach() {
 
+		scene = MakeRef<Scene>();
 		terrain.init();
+		camController.init();
+
 
 		// Set up camera
 		m_camera.asp = 1280.0f / 720.0f;
@@ -60,16 +63,15 @@ namespace MK {
 	}
 	void GameLayer::OnUpdate(f32 dt) {
 
-		Angl += Radian;
-		if (Angl >= 2 * PI) Angl = 0.0f;
-
 		// Clear screen
 		glClearColor(0.1, 0.1, 0.1, 1.0f);
 		glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 
+		camController.OnUpdate(scene, dt);
+
 		// calucations
 		vec3 forward = glm::normalize(vec3(cos(Pitch) * cos(Yaw), sin(Pitch), cos(Pitch) * sin(Yaw)));
-		vec3 up = vec3(0.0f, 1.0f, 0.0f);										// I won't be doing roll yet. Maybe in the future, not right now.
+		vec3 up = vec3(0.0f, 1.0f, 0.0f);
 		vec3 right = glm::normalize(glm::cross(forward, up));
 
 		// Input										// TODO: Make the camera controller and integrate it with the scene system.
@@ -98,7 +100,6 @@ namespace MK {
 			std::cout << "forward = [" << forward.x << "," << forward.y << "," << forward.z << "]" << std::endl;
 		}
 		if (Input::IsKeyPressed(KEY_J)) {
-			std::cout << "selected block type: " << (i32)selectedBlock << std::endl;
 			terrain.add(CamPos.x, CamPos.y, CamPos.z, selectedBlock);
 		}
 		if (Input::IsKeyPressed(KEY_P)) {
@@ -107,17 +108,16 @@ namespace MK {
 		}
 		if (Input::IsKeyPressed(KEY_1)) {
 			selectedBlock = BlockType::DIRT;
-			std::cout << "Dirt";
 		}
 		if (Input::IsKeyPressed(KEY_2)) {
 			selectedBlock = BlockType::GRASS;
-			std::cout << "Grass";
 		}
 
 		// calculate VP matrix
 
 		mat4 proj = m_camera.GetProj();
 		mat4 view = glm::lookAt(CamPos, CamPos + forward, up);
+		// mat4 VP = camController.getProj() * camController.getView();
 		mat4 VP = proj * view;
 
 		terrain.draw(CamPos, VP);

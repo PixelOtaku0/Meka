@@ -6,6 +6,7 @@
 namespace MK {
 
 	struct Cam {
+		Cam() = default;
 
 		f32 asp = 1.0f;
 		f32 fov = 1.0f;

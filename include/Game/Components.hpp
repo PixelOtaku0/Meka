@@ -8,8 +8,11 @@ namespace MK {
 	// A Component that describes a camera. To be used as a view into the world.
 	struct CameraComponent {
 		Cam cam = {};
+		
+		bool is_primary = false;
+		bool is_movable = false;
 
-		CameraComponent(const Cam& camera);
+		CameraComponent(const Cam& camera = {});
 	};
 
 	// A Component that describes how an object has been transformed within the world.

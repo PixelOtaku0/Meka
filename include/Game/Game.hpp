@@ -8,6 +8,7 @@
 #include <camera.hpp>
 
 #include <Game/Chunk.hpp>
+#include <Game/CameraController.hpp>
 
 namespace MK {
 
@@ -20,7 +21,8 @@ namespace MK {
 		virtual void OnUpdate(f32 dt) override;
 
 	private:
-		Scene scn;
+		Ref<Scene> scene;
+		CamController camController;
 		Cam m_camera;
 
 		std::unordered_map<u64, Chunk> m_chunks;

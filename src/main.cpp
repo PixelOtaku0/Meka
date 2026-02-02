@@ -16,7 +16,7 @@ int main() {
 	MK::Application::Init(spec);
 
 	// Load Assets
-	MK::AssetManager::loadTexture("terrain_diffuse", "C:/Users/ncube/Other_projects/MineKraft/assets/images/block.png");
+	MK::AssetManager::loadTexture("terrain_diffuse", "C:/Users/ncube/Other_projects/MineKraft/assets/images/diffuse.png");
 
 	// Make Shaders
 	MK::AssetManager::makeShader(

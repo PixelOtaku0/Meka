@@ -61,6 +61,10 @@ using mat2 = glm::mat2;
 using mat3 = glm::mat3;
 using mat4 = glm::mat4;
 
+// Constants
+static constexpr f64 PI = 3.1415926536;
+static constexpr f64 Radian = (2.0f * PI) / 360;		// 1 degree in radians (0.01745329252)
+
 
 // Shared Pointers
 template<typename _T>
@@ -144,7 +148,3 @@ namespace MK {
     u64 hashVec3(i32 _x, i32 _y, i32 _z);
     
 }
-
-
-// defines
-#define _KeyWordCnt 11
