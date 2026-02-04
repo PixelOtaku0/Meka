@@ -16,6 +16,8 @@ namespace MK {
 
 		void OnUpdate(Ref<Scene>, f32 dt);					// Update the camera controller.
 
+		vec3 getPos() const;
+
 		vec3 getForward() const;
 		vec3 getRight() const;
 		vec3 getUp() const;
@@ -35,7 +37,7 @@ namespace MK {
 		mat4 m_view = mat4(1.0f);							// view matrix
 
 		bool m_ShiftLock = false;
-		f32 m_Speed = 5.0f;
+		f32 m_Speed = 10.0f;
 
 	};
 

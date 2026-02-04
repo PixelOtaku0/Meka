@@ -127,6 +127,13 @@ namespace MK {
 		m_view = glm::lookAt(activeTransform->position, activeTransform->position + m_forward, m_up);
 	}
 
+	vec3 CamController::getPos() const {
+		if (activeTransform) {
+			return activeTransform->position;
+		}
+		return {};
+	}
+
 
 	vec3 CamController::getForward() const {
 		return m_forward;

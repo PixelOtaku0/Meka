@@ -3,6 +3,7 @@
 #include <cstring>
 
 #include <assets.hpp>
+#include <window.hpp>
 
 namespace MK {
 
@@ -63,10 +64,7 @@ namespace MK {
 
 		m_vao.unbind();
 
-		add(ivec3(0), BlockType::DIRT);
-		add(ivec3(1), BlockType::DIRT);
-		add(ivec3(2), BlockType::DIRT);
-
+		add(0, 0, 0, BlockType::DIRT);
 	}
 
 	void Chunk::add(ivec3 pos, BlockType block) {
@@ -123,7 +121,6 @@ namespace MK {
 
 	void Chunk::reconstruct() {
 		if (m_dirty) {
-
 			// reset everything.
 			m_vertCnt = m_indexCnt = 0;
 
@@ -207,8 +204,6 @@ namespace MK {
 		// Get the Tile index using the BlockType and BlockFace. TODO: implement that flag thing for faces that need directions.
 		i32 Idx = (static_cast<i32>(type) - 1) * 6 + static_cast<i32>(face);
 
-		std::cout << "Index: " << Idx << std::endl;
-
 		// Get the grid position of the image in original texture
 		i32 CellX = (Idx % CntW);
 		i32 CellY = (static_cast<i32>(Idx / CntW) % CntH);
@@ -218,10 +213,17 @@ namespace MK {
 		f32 TSY = 1.0f / CntH;
 
 		// Calculate the UV co-ordinates.
+		/*
 		std::array<f32, 2> uv00 = { (CellX + 0) * TSX, (CellY + 0) * TSY };		// top-left
 		std::array<f32, 2> uv01 = { (CellX + 0) * TSX, (CellY + 1) * TSY };		// top-right
 		std::array<f32, 2> uv11 = { (CellX + 1) * TSX, (CellY + 1) * TSY };		// bottom-right
 		std::array<f32, 2> uv10 = { (CellX + 1) * TSX, (CellY + 0) * TSY };		// bottom-left
+		*/
+
+		std::array<f32, 2> uv00 = { (CellX + 0) * TSX, (CellY + 1) * TSY };		// top-left
+		std::array<f32, 2> uv01 = { (CellX + 1) * TSX, (CellY + 1) * TSY };		// top-right
+		std::array<f32, 2> uv11 = { (CellX + 1) * TSX, (CellY + 0) * TSY };		// bottom-right
+		std::array<f32, 2> uv10 = { (CellX + 0) * TSX, (CellY + 0) * TSY };		// bottom-left
 
 		// Push the appropriate face and increment vertex count.
 		switch (face) {
@@ -274,9 +276,23 @@ namespace MK {
 
 
 	// Terrain
-
 	void Terrain::init() {
-		m_chunks[hashVec3(0, 0, 0)] = Chunk({ 0, 0, 0 });
+		for (i32 z = 0; z < 6; z++) {
+			for (i32 x = 0; x < 6; x++) {
+				u64 key = hashVec3(x, 0, z);
+
+				m_chunks[key] = Chunk({x, 0, z});
+
+				for (i32 z0 = 0; z0 < 16; z0++) {
+					for (i32 x0 = 0; x0 < 16; x0++) {
+						m_chunks[key].add(x0, 0, z0, BlockType::DIRT);
+						m_chunks[key].add(x0, 1, z0, BlockType::DIRT);
+						m_chunks[key].add(x0, 2, z0, BlockType::DIRT);
+						m_chunks[key].add(x0, 3, z0, BlockType::GRASS);
+					}
+				}
+			}
+		}
 	}
 
 	void Terrain::add(f32 x, f32 y, f32 z, BlockType type) {

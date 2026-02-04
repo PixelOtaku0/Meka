@@ -14,9 +14,9 @@ namespace MK {
 	static constexpr u64 TileSize = 16;
 	static constexpr u64 ChunkBlockCnt = 4096;									// ChunkSize ^ 3 = 4096 blocks
 
-	static constexpr u64 MaxVisibleQuads  = 1536;								// The maximum number of visible quads, 6 * (16 * 16)
-	static constexpr u64 MaxChunkIndices  = 9216;								// The maximum number of visible indices, MaxVisibleQuads * 6
-	static constexpr u64 MaxChunkVertices = 6144;								// The maximum number of visible indices, MaxVisibleQuads * 4
+	static constexpr u64 MaxVisibleQuads  = 3072;								// The absolute maximum number of quads the chunk could consist of, This'll happen if every block doesn't have a neighbor, so (8 * 8 * 8) blocks * 6 faces = 3072
+	static constexpr u64 MaxChunkIndices  = MaxVisibleQuads * 6;				// The maximum number of visible indices, MaxVisibleQuads * 6
+	static constexpr u64 MaxChunkVertices = MaxVisibleQuads * 4;				// The maximum number of visible indices, MaxVisibleQuads * 4
 
 	// The block type. TODO: Implement a Block struct to encompass the BlockType as well as a few additional flags like facing direction and all that.
 	enum class BlockType : u8 {
