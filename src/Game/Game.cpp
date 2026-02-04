@@ -93,18 +93,15 @@ namespace MK {
 		if (ShiftLockEnabled) {
 			Yaw += Input::GetMouseDelta().x * Radian * CamSensitivity;
 			Pitch = std::clamp((f32)(Pitch - Input::GetMouseDelta().y * Radian * CamSensitivity), glm::radians(-89.0f), glm::radians(89.0f));
-
-
 		}
-		if (Input::IsKeyPressed(KEY_F)) {
-			std::cout << "forward = [" << forward.x << "," << forward.y << "," << forward.z << "]" << std::endl;
+		if (Input::IsKeyJustPressed(KEY_F)) {
+			std::cout << "F:\n";
+			std::cout << "position = [" << CamPos.x << ", " << CamPos.y << ", " << CamPos.z << "]\n";
+			std::cout << "forward  = [" << forward.x << ", " << forward.y << ", " << forward.z << "]\n";
+			std::cout << "rotation = [" << Pitch << ", " << Yaw << ", 0.0]\n\n";
 		}
 		if (Input::IsKeyPressed(KEY_J)) {
 			terrain.add(CamPos.x, CamPos.y, CamPos.z, selectedBlock);
-		}
-		if (Input::IsKeyPressed(KEY_P)) {
-			f64 fps = (dt != 0.0f) ? 1.0 / dt : 60.0;
-			std::cout << "fps = " << fps << std::endl;
 		}
 		if (Input::IsKeyPressed(KEY_1)) {
 			selectedBlock = BlockType::DIRT;
@@ -117,8 +114,42 @@ namespace MK {
 
 		mat4 proj = m_camera.GetProj();
 		mat4 view = glm::lookAt(CamPos, CamPos + forward, up);
-		// mat4 VP = camController.getProj() * camController.getView();
-		mat4 VP = proj * view;
+		// mat4 VP = proj * view;
+		mat4 VP = camController.getProj() * camController.getView();
+
+
+		if (Input::IsKeyPressed(KEY_LEFT_ALT)) {
+
+			// Print projection matrix
+			if (Input::IsKeyJustPressed(KEY_P)) {
+				std::cout << "manual proj:\n";
+
+				std::cout << "[";
+				for (i32 i = 0; i < 4; i++) {
+					std::cout << "[";
+					for (i32 j = 0; j < 3; j++) {
+						std::cout << proj[j][i] << ", ";
+					}
+					std::cout << proj[3][i] << "],\n";
+				}
+				std::cout << "]\n";
+			}
+
+			// Print view matrix
+			if (Input::IsKeyJustPressed(KEY_V)) {
+				std::cout << "manual view:\n";
+
+				std::cout << "[";
+				for (i32 i = 0; i < 4; i++) {
+					std::cout << "[";
+					for (i32 j = 0; j < 3; j++) {
+						std::cout << view[j][i] << ", ";
+					}
+					std::cout << view[3][i] << "],\n";
+				}
+				std::cout << "]\n";
+			}
+		}
 
 		terrain.draw(CamPos, VP);
 	}

@@ -27,15 +27,15 @@ namespace MK {
 		CameraComponent m_camera;
 		TransformComponent m_transform;
 
-		vec3 m_forward = vec3(0.0f);						// The forward direction of the camera
-		vec3 m_right = vec3(0.0f);							// The right direction of the camera
-		vec3 m_up = vec3(0.0f);								// The up vector of the camera (just gonna be the world up vector, roll might not be implemented).
+		vec3 m_forward =	{  0.0f,  0.0f, -1.0f };		// The forward direction of the camera
+		vec3 m_right =		{  1.0f,  0.0f,  0.0f };		// The right direction of the camera
+		vec3 m_up =			{  0.0f,  1.0f,  0.0f };		// The up vector of the camera (just gonna be the world up vector, roll might not be implemented).
 
 		mat4 m_proj = mat4(1.0f);							// projection matrix
 		mat4 m_view = mat4(1.0f);							// view matrix
 
 		bool m_ShiftLock = false;
-		f32 m_Speed = 10.0f;
+		f32 m_Speed = 5.0f;
 
 	};
 
