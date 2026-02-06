@@ -4,6 +4,7 @@
 
 #include <assets.hpp>
 #include <window.hpp>
+#include <input.hpp>
 
 namespace MK {
 
@@ -277,22 +278,7 @@ namespace MK {
 
 	// Terrain
 	void Terrain::init() {
-		for (i32 z = 0; z < 6; z++) {
-			for (i32 x = 0; x < 6; x++) {
-				u64 key = hashVec3(x, 0, z);
 
-				m_chunks[key] = Chunk({x, 0, z});
-
-				for (i32 z0 = 0; z0 < 16; z0++) {
-					for (i32 x0 = 0; x0 < 16; x0++) {
-						m_chunks[key].add(x0, 0, z0, BlockType::DIRT);
-						m_chunks[key].add(x0, 1, z0, BlockType::DIRT);
-						m_chunks[key].add(x0, 2, z0, BlockType::DIRT);
-						m_chunks[key].add(x0, 3, z0, BlockType::GRASS);
-					}
-				}
-			}
-		}
 	}
 
 	void Terrain::add(f32 x, f32 y, f32 z, BlockType type) {
@@ -324,7 +310,7 @@ namespace MK {
 		i32 cZ = std::floor(z / 16);
 
 		// check if the chunk exists or not.
-		u64 HashKey = hashVec3(cX, cY, cZ);
+		i64 HashKey = hashVec3(cX, cY, cZ);
 		if (m_chunks.find(HashKey) == m_chunks.end()) return;
 
 		// calculate the block position within the chunk.
@@ -359,6 +345,105 @@ namespace MK {
 			// reconstruct if necessary. TODO: implement a chunk reconstruction delay thingy.
 			if (chunk.dirty()) chunk.reconstruct();
 		}
+	}
+	void Terrain::update(vec3 playerPos) {
+
+		// get chunk position
+		i32 cX = std::floor(playerPos.x / 16);
+		i32 cY = std::floor(playerPos.y / 16);
+		i32 cZ = std::floor(playerPos.z / 16);
+
+		// load nearby chunks
+		for (i32 z = -renderDist; z <= renderDist; z++) {
+			for (i32 y = -renderDist; y <= renderDist; y++) {
+				for (i32 x = -renderDist; x <= renderDist; x++) {
+
+					// compute new chunk position
+					ivec3 chunkPos = { cX + x, cY + y, cZ + z };
+
+					// create new chunk if it isn't loaded already
+					i64 hash = hashVec3(chunkPos.x, chunkPos.y, chunkPos.z);
+
+					if (m_chunks.find(hash) == m_chunks.end()) {
+
+						// check if the chunk was ever saved.
+						str filePath = "C:/Users/ncube/Other_projects/MineKraft/maps/000/" + std::to_string(x) +  "_" + std::to_string(y) + "_" + std::to_string(z) + ".bin";
+
+						// attempt to load from disk.
+						m_chunks[hash] = Chunk({ x, y, z });
+						loadChunk(filePath, m_chunks[hash]);
+					}
+				}
+			}
+		}
+
+		// save chunks
+		if (Input::IsKeyPressed(KEY_LEFT_CTRL) && Input::IsKeyJustPressed(KEY_S)) {
+			for (auto& [_, v] : m_chunks) {
+
+				// get the stuff
+				ivec3 pos = ivec3(v.m_position);
+				str filePath = "C:/Users/ncube/Other_projects/MineKraft/maps/000/" + std::to_string(pos.x) + "_" + std::to_string(pos.y) + "_" + std::to_string(pos.z) + ".bin";
+				saveChunk(filePath, v);
+			}
+		}
+	}
+
+
+	ivec3 Terrain::getChunkPos(f32 x, f32 y, f32 z) {
+		return ivec3(std::floor(x / ChunkSize), std::floor(y / ChunkSize), std::floor(z / ChunkSize));
+	}
+	bool Terrain::isInDisk(i32 x, i32 y, i32 z) {
+
+		// The folder all the chunks are in
+		std::stringstream ss;
+		ss << "C:/Users/ncube/Other_projects/MineKraft/maps/000/" << x << "_" << y << "_" << z << ".bin";
+
+		// return 
+		return std::filesystem::exists(ss.str());
+	}
+
+
+	bool Terrain::loadChunk(str filePath, Chunk& chunk) {
+		std::ifstream in(filePath, std::ios::binary);
+		if (!in) {
+			std::cout << "Failed to open file for loading chunk!";
+			chunk.m_blocks.fill(BlockType::AIR);
+			return false;
+		}
+
+		// retrieve save data.
+		ChunkSave data;
+		in.read((char*)(&data), sizeof(data));
+
+		// populate chunk
+		chunk.m_vertCnt = data.vertCnt;
+		chunk.m_indexCnt = data.indexCnt;
+		memcpy(chunk.m_blocks.data(), data.blocks.data(), sizeof(chunk.m_blocks[0]) * chunk.m_blocks.size());
+
+		// close and return
+		in.close();
+		return true;
+	}
+	bool Terrain::saveChunk(str filePath, Chunk& chunk) {
+		std::ofstream out(filePath, std::ios::binary);
+		if (!out) {
+			std::cout << "Failed to open file for saving chunk!";
+			return false;
+		}
+
+		// populate save struct
+		ChunkSave data;
+		data.vertCnt = chunk.m_vertCnt;
+		data.indexCnt = chunk.m_indexCnt;
+		memcpy(data.blocks.data(), chunk.m_blocks.data(), sizeof(chunk.m_blocks[0]) * chunk.m_blocks.size());
+
+		// write to file
+		out.write((const char*)(&data), sizeof(data));
+
+		// close file and return.
+		out.close();
+		return true;
 	}
 
 } // MK

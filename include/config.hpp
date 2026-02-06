@@ -6,6 +6,7 @@
 #include <memory>
 #include <fstream>
 #include <functional>
+#include <filesystem>
 #include <iostream>
 #include <numeric>
 #include <sstream>
@@ -144,7 +145,7 @@ namespace MK {
     std::vector<str> split(str input, std::initializer_list<char> split_chars = {' ', '\n', '\t'});
 
     // Returns a combined hash version of the given parameters
-    u64 hashVec3(ivec3 in);
-    u64 hashVec3(i32 _x, i32 _y, i32 _z);
+    i64 hashVec3(ivec3 in);
+    i64 hashVec3(i32 _x, i32 _y, i32 _z);
     
 }

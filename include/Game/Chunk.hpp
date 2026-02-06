@@ -8,8 +8,11 @@
 
 namespace MK {
 
-	// Constants
+	// Forward declarations
+	class Terrain;
 
+	// Constants
+	static constexpr i64 renderDist = 3;
 	static constexpr u64 ChunkSize = 16;
 	static constexpr u64 TileSize = 16;
 	static constexpr u64 ChunkBlockCnt = 4096;									// ChunkSize ^ 3 = 4096 blocks
@@ -36,9 +39,20 @@ namespace MK {
 		Vertex(std::array<f32, 3> position, std::array<f32, 3> normal, std::array<f32, 2> uv);
 	};
 
+	// Chunk save data
+#pragma pack(push, 1)
+	struct ChunkSave {
+		i32 vertCnt = 0;
+		i32 indexCnt = 0;
+		std::array<BlockType, ChunkBlockCnt> blocks;
+	};
+#pragma pack(pop)
+
 
 	// A struct containing the block data of a 16x16x16 region of the world + it's optimized mesh representation for drawing.
 	class Chunk {
+		friend class Terrain;
+
 	public:
 		Chunk() = default;
 		Chunk(vec3 p);
@@ -105,9 +119,18 @@ namespace MK {
 		void add(f32 x, f32 y, f32 z, BlockType type);
 		void remove(f32 x, f32 y, f32 z, BlockType type);
 		void draw(vec3 viewPos, const mat4& VP);
+		void update(vec3 playerPos);
+
+		ivec3 getChunkPos(f32 x, f32 y, f32 z);
 
 	private:
 		std::unordered_map<u64, Chunk> m_chunks;
+
+	private:
+		bool loadChunk(str filePath, Chunk& chunk);			// Load chunk from disk
+		bool saveChunk(str filePath, Chunk& chunk);			// Save chunk to disk
+
+		bool isInDisk(i32 x, i32 y, i32 z);
 	};
 
 } // MK

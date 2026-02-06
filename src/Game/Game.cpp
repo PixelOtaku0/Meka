@@ -34,14 +34,13 @@ namespace MK {
 
 	}
 	void GameLayer::OnDetach() {
-		for (auto& [chunk_pos, chunk] : m_chunks) {
-			chunk.del();
-		}
+		// ...
 	}
 	void GameLayer::OnUpdate(f32 dt) {
 		
 		// Update camera controller
 		camController.OnUpdate(scene, dt);
+		terrain.update(camController.getPos());
 
 		if (Input::IsKeyPressed(KEY_J)) {
 			vec3 p = camController.getPos();

@@ -23,9 +23,6 @@ namespace MK {
 	private:
 		Ref<Scene> scene;
 		CamController camController;
-		Cam m_camera;
-
-		std::unordered_map<u64, Chunk> m_chunks;
 		Terrain terrain;
 	};
 
