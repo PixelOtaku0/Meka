@@ -64,8 +64,6 @@ namespace MK {
 		m_ibo.setData(chunkIndices.data(), sizeof(chunkIndices));
 
 		m_vao.unbind();
-
-		add(0, 0, 0, BlockType::DIRT);
 	}
 
 	void Chunk::add(ivec3 pos, BlockType block) {
@@ -120,56 +118,34 @@ namespace MK {
 	}
 
 
-	void Chunk::reconstruct() {
+	void Chunk::reconstruct(Terrain& world) {
 		if (m_dirty) {
+
 			// reset everything.
 			m_vertCnt = m_indexCnt = 0;
 
-			// go through every block in the m_blocks array
+			// go through every block in the world (adjacent to the current chunk).
 			for (i32 z = 0; z < ChunkSize; z++) {
 				for (i32 y = 0; y < ChunkSize; y++) {
 					for (i32 x = 0; x < ChunkSize; x++) {
 
-						// if the current block isn't air, emit the faces.
-						BlockType CurrentType = m_blocks[IndexFrom3D(x, y, z)];
-						if (CurrentType != BlockType::AIR) {
+						// Get the current block type
+						BlockType blockType = m_blocks[IndexFrom3D(x, y, z)];
 
-							// emit block faces. TODO: think of a way to get the neighboring chunks, for now the faces between chunks will be filled
+						// exit early if the current block is air
+						if (blockType == BlockType::AIR) continue;
 
-							// Z axis
-							if (0 <= (x) && (x) <= 15 && 0 <= (y) && (y) <= 15 && 0 <= (z + 1) && (z + 1) <= 15) {
-								if (m_blocks[IndexFrom3D(x, y, z + 1)] == BlockType::AIR) emitFace(ivec3(x, y, z), CurrentType, BlockFace::POSITIVE_Z);
+						// check the 6 neighbors and add the corresponing face if necessary.
+						for (i32 i = 0; i < 6; i++) {
+							ivec3 testBlockPos = ivec3(x, y, z) + FaceDir[i];
+
+							// check if the test block is within the chunk
+							if (0 <= (testBlockPos.x) && (testBlockPos.x) <= 15 && 0 <= (testBlockPos.y) && (testBlockPos.y) <= 15 && 0 <= (testBlockPos.z) && (testBlockPos.z) <= 15) {
+								if (m_blocks[IndexFrom3D(testBlockPos)] == BlockType::AIR) emitFace(ivec3(x, y, z), blockType, (Face)i);
 							}
-							else emitFace(ivec3(x, y, z), CurrentType, BlockFace::POSITIVE_Z);
-
-							if (0 <= (x) && (x) <= 15 && 0 <= (y) && (y) <= 15 && 0 <= (z - 1) && (z - 1) <= 15) {
-								if (m_blocks[IndexFrom3D(x, y, z - 1)] == BlockType::AIR) emitFace(ivec3(x, y, z), CurrentType, BlockFace::NEGATIVE_Z);
+							else {
+								if (world.getBlock(testBlockPos.x, testBlockPos.y, testBlockPos.z) == BlockType::AIR) emitFace(ivec3(x, y, z), blockType, (Face)i);
 							}
-							else emitFace(ivec3(x, y, z), CurrentType, BlockFace::NEGATIVE_Z);
-
-
-							// Y axis
-							if (0 <= (x) && (x) <= 15 && 0 <= (y + 1) && (y + 1) <= 15 && 0 <= (z) && (z) <= 15) {
-								if (m_blocks[IndexFrom3D(x, y + 1, z)] == BlockType::AIR) emitFace(ivec3(x, y, z), CurrentType, BlockFace::POSITIVE_Y);
-							}
-							else emitFace(ivec3(x, y, z), CurrentType, BlockFace::POSITIVE_Y);
-
-							if (0 <= (x) && (x) <= 15 && 0 <= (y - 1) && (y - 1) <= 15 && 0 <= (z) && (z) <= 15) {
-								if (m_blocks[IndexFrom3D(x, y - 1, z)] == BlockType::AIR) emitFace(ivec3(x, y, z), CurrentType, BlockFace::NEGATIVE_Y);
-							}
-							else emitFace(ivec3(x, y, z), CurrentType, BlockFace::NEGATIVE_Y);
-
-
-							// X axis
-							if (0 <= (x + 1) && (x + 1) <= 15 && 0 <= (y) && (y) <= 15 && 0 <= (z) && (z) <= 15) {
-								if (m_blocks[IndexFrom3D(x + 1, y, z)] == BlockType::AIR) emitFace(ivec3(x, y, z), CurrentType, BlockFace::POSITIVE_X);
-							}
-							else emitFace(ivec3(x, y, z), CurrentType, BlockFace::POSITIVE_X);
-
-							if (0 <= (x - 1) && (x - 1) <= 15 && 0 <= (y) && (y) <= 15 && 0 <= (z) && (z) <= 15) {
-								if (m_blocks[IndexFrom3D(x - 1, y, z)] == BlockType::AIR) emitFace(ivec3(x, y, z), CurrentType, BlockFace::NEGATIVE_X);
-							}
-							else emitFace(ivec3(x, y, z), CurrentType, BlockFace::NEGATIVE_X);
 						}
 					}
 				}
@@ -188,7 +164,7 @@ namespace MK {
 		}
 	}
 
-	void Chunk::emitFace(ivec3 pos, BlockType type, BlockFace face) {
+	void Chunk::emitFace(ivec3 pos, BlockType type, Face face) {
 
 		// checks
 		if ((0 <= pos.x && pos.x <= 15 && 0 <= pos.y && pos.y <= 15 && 0 <= pos.z && pos.z <= 15) != true) return;
@@ -228,37 +204,37 @@ namespace MK {
 
 		// Push the appropriate face and increment vertex count.
 		switch (face) {
-		case BlockFace::POSITIVE_Z:
+		case Face::POSITIVE_Z:
 			m_vertices[m_vertCnt++] = Vertex({ pos.x + 0.0f,  pos.y + 0.0f,  pos.z + 1.0f }, { 0.0f,  0.0f,  1.0f }, uv00);
 			m_vertices[m_vertCnt++] = Vertex({ pos.x + 1.0f,  pos.y + 0.0f,  pos.z + 1.0f }, { 0.0f,  0.0f,  1.0f }, uv01);
 			m_vertices[m_vertCnt++] = Vertex({ pos.x + 1.0f,  pos.y + 1.0f,  pos.z + 1.0f }, { 0.0f,  0.0f,  1.0f }, uv11);
 			m_vertices[m_vertCnt++] = Vertex({ pos.x + 0.0f,  pos.y + 1.0f,  pos.z + 1.0f }, { 0.0f,  0.0f,  1.0f }, uv10);
 			break;
-		case BlockFace::NEGATIVE_Z:
+		case Face::NEGATIVE_Z:
 			m_vertices[m_vertCnt++] = Vertex({ pos.x + 1.0f,  pos.y + 0.0f,  pos.z + 0.0f }, { 0.0f,  0.0f, -1.0f }, uv00);
 			m_vertices[m_vertCnt++] = Vertex({ pos.x + 0.0f,  pos.y + 0.0f,  pos.z + 0.0f }, { 0.0f,  0.0f, -1.0f }, uv01);
 			m_vertices[m_vertCnt++] = Vertex({ pos.x + 0.0f,  pos.y + 1.0f,  pos.z + 0.0f }, { 0.0f,  0.0f, -1.0f }, uv11);
 			m_vertices[m_vertCnt++] = Vertex({ pos.x + 1.0f,  pos.y + 1.0f,  pos.z + 0.0f }, { 0.0f,  0.0f, -1.0f }, uv10);
 			break;
-		case BlockFace::POSITIVE_X:
+		case Face::POSITIVE_X:
 			m_vertices[m_vertCnt++] = Vertex({ pos.x + 1.0f,  pos.y + 0.0f,  pos.z + 1.0f }, { 1.0f,  0.0f,  0.0f }, uv00);
 			m_vertices[m_vertCnt++] = Vertex({ pos.x + 1.0f,  pos.y + 0.0f,  pos.z + 0.0f }, { 1.0f,  0.0f,  0.0f }, uv01);
 			m_vertices[m_vertCnt++] = Vertex({ pos.x + 1.0f,  pos.y + 1.0f,  pos.z + 0.0f }, { 1.0f,  0.0f,  0.0f }, uv11);
 			m_vertices[m_vertCnt++] = Vertex({ pos.x + 1.0f,  pos.y + 1.0f,  pos.z + 1.0f }, { 1.0f,  0.0f,  0.0f }, uv10);
 			break;
-		case BlockFace::NEGATIVE_X:
+		case Face::NEGATIVE_X:
 			m_vertices[m_vertCnt++] = Vertex({ pos.x + 0.0f,  pos.y + 0.0f,  pos.z + 0.0f }, { -1.0f,  0.0f, 0.0f }, uv00);
 			m_vertices[m_vertCnt++] = Vertex({ pos.x + 0.0f,  pos.y + 0.0f,  pos.z + 1.0f }, { -1.0f,  0.0f, 0.0f }, uv01);
 			m_vertices[m_vertCnt++] = Vertex({ pos.x + 0.0f,  pos.y + 1.0f,  pos.z + 1.0f }, { -1.0f,  0.0f, 0.0f }, uv11);
 			m_vertices[m_vertCnt++] = Vertex({ pos.x + 0.0f,  pos.y + 1.0f,  pos.z + 0.0f }, { -1.0f,  0.0f, 0.0f }, uv10);
 			break;
-		case BlockFace::POSITIVE_Y:
+		case Face::POSITIVE_Y:
 			m_vertices[m_vertCnt++] = Vertex({ pos.x + 0.0f,  pos.y + 1.0f,  pos.z + 1.0f }, { 0.0f,  1.0f,  0.0f }, uv00);
 			m_vertices[m_vertCnt++] = Vertex({ pos.x + 1.0f,  pos.y + 1.0f,  pos.z + 1.0f }, { 0.0f,  1.0f,  0.0f }, uv01);
 			m_vertices[m_vertCnt++] = Vertex({ pos.x + 1.0f,  pos.y + 1.0f,  pos.z + 0.0f }, { 0.0f,  1.0f,  0.0f }, uv11);
 			m_vertices[m_vertCnt++] = Vertex({ pos.x + 0.0f,  pos.y + 1.0f,  pos.z + 0.0f }, { 0.0f,  1.0f,  0.0f }, uv10);
 			break;
-		case BlockFace::NEGATIVE_Y:
+		case Face::NEGATIVE_Y:
 			m_vertices[m_vertCnt++] = Vertex({ pos.x + 0.0f,  pos.y + 0.0f,  pos.z + 0.0f }, { 0.0f, -1.0f,  0.0f }, uv00);
 			m_vertices[m_vertCnt++] = Vertex({ pos.x + 1.0f,  pos.y + 0.0f,  pos.z + 0.0f }, { 0.0f, -1.0f,  0.0f }, uv01);
 			m_vertices[m_vertCnt++] = Vertex({ pos.x + 1.0f,  pos.y + 0.0f,  pos.z + 1.0f }, { 0.0f, -1.0f,  0.0f }, uv11);
@@ -281,21 +257,42 @@ namespace MK {
 
 	}
 
+
+	BlockType Terrain::getBlock(f32 x, f32 y, f32 z) {
+
+		// calculate chunk position.
+		i32 cX = static_cast<i32>(std::floor(x / 16.0f));
+		i32 cY = static_cast<i32>(std::floor(y / 16.0f));
+		i32 cZ = static_cast<i32>(std::floor(z / 16.0f));
+
+		// check if the chunk exists or not.
+		u64 HashKey = hashVec3(cX, cY, cZ);
+		if (m_chunks.find(HashKey) == m_chunks.end()) return BlockType::AIR;
+
+		// calculate the block position within the chunk.
+		i32 bX = static_cast<i32>(std::floor(x)) % ChunkSize;
+		i32 bY = static_cast<i32>(std::floor(y)) % ChunkSize;
+		i32 bZ = static_cast<i32>(std::floor(z)) % ChunkSize;
+
+		// return the block type that was found
+		return m_chunks[HashKey].m_blocks[IndexFrom3D(bX, bY, bZ)];
+	}
+
 	void Terrain::add(f32 x, f32 y, f32 z, BlockType type) {
 
 		// calculate chunk position.
-		i32 cX = std::floor(x / 16);
-		i32 cY = std::floor(y / 16);
-		i32 cZ = std::floor(z / 16);
+		i32 cX = static_cast<i32>(std::floor(x / 16.0f));
+		i32 cY = static_cast<i32>(std::floor(y / 16.0f));
+		i32 cZ = static_cast<i32>(std::floor(z / 16.0f));
 
 		// check if the chunk exists or not.
 		u64 HashKey = hashVec3(cX, cY, cZ);
 		if (m_chunks.find(HashKey) == m_chunks.end()) return;
 
 		// calculate the block position within the chunk.
-		i32 bX = std::floor(x) - (cX * ChunkSize);
-		i32 bY = std::floor(y) - (cY * ChunkSize);
-		i32 bZ = std::floor(z) - (cZ * ChunkSize);
+		i32 bX = static_cast<i32>(std::floor(x)) % ChunkSize;
+		i32 bY = static_cast<i32>(std::floor(y)) % ChunkSize;
+		i32 bZ = static_cast<i32>(std::floor(z)) % ChunkSize;
 
 		// add the block to the chunk (NB: at this point, we've already confirmed that the chunk exists)
 		Chunk& chk = m_chunks.at(HashKey);
@@ -305,18 +302,18 @@ namespace MK {
 	void Terrain::remove(f32 x, f32 y, f32 z, BlockType type) {
 
 		// calculate chunk position.
-		i32 cX = std::floor(x / 16);
-		i32 cY = std::floor(y / 16);
-		i32 cZ = std::floor(z / 16);
+		i32 cX = static_cast<i32>(std::floor(x / 16.0f));
+		i32 cY = static_cast<i32>(std::floor(y / 16.0f));
+		i32 cZ = static_cast<i32>(std::floor(z / 16.0f));
 
 		// check if the chunk exists or not.
 		i64 HashKey = hashVec3(cX, cY, cZ);
 		if (m_chunks.find(HashKey) == m_chunks.end()) return;
 
 		// calculate the block position within the chunk.
-		i32 bX = std::floor(x) - (cX * ChunkSize);
-		i32 bY = std::floor(y) - (cY * ChunkSize);
-		i32 bZ = std::floor(z) - (cZ * ChunkSize);
+		i32 bX = static_cast<i32>(std::floor(x)) % ChunkSize;
+		i32 bY = static_cast<i32>(std::floor(y)) % ChunkSize;
+		i32 bZ = static_cast<i32>(std::floor(z)) % ChunkSize;
 
 		// add the block to the chunk (NB: at this point, we've already confirmed that the chunk exists)
 		Chunk& chk = m_chunks.at(HashKey);
@@ -338,12 +335,11 @@ namespace MK {
 
 		// Draw all the chunk meshes. TODO: implement some kind of frustum culling thingy.
 		for (auto& [_, chunk] : m_chunks) {
-
 			// draw the chunk mesh
 			chunk.draw(viewPos, VP, shader);
 
 			// reconstruct if necessary. TODO: implement a chunk reconstruction delay thingy.
-			if (chunk.dirty()) chunk.reconstruct();
+			if (chunk.dirty()) chunk.reconstruct(*this);
 		}
 	}
 	void Terrain::update(vec3 playerPos) {

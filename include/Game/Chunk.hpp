@@ -12,7 +12,7 @@ namespace MK {
 	class Terrain;
 
 	// Constants
-	static constexpr i64 renderDist = 3;
+	static constexpr i64 renderDist = 2;
 	static constexpr u64 ChunkSize = 16;
 	static constexpr u64 TileSize = 16;
 	static constexpr u64 ChunkBlockCnt = 4096;									// ChunkSize ^ 3 = 4096 blocks
@@ -26,6 +26,26 @@ namespace MK {
 		AIR = 0,
 		DIRT,
 		GRASS,
+	};
+
+	// Face directions.
+	enum Face : u8 {
+		POSITIVE_Z,
+		NEGATIVE_Z,
+		POSITIVE_Y,
+		NEGATIVE_Y,
+		POSITIVE_X,
+		NEGATIVE_X
+	};
+
+	// Face direction vectors.
+	static const ivec3 FaceDir[6] {
+		{ 0,  0,  1},
+		{ 0,  0, -1},
+		{ 0,  1,  0},
+		{ 0, -1,  0},
+		{ 1,  0,  0},
+		{-1,  0,  0}
 	};
 
 
@@ -73,22 +93,13 @@ namespace MK {
 		void remove(ivec3 pos);
 		void remove(i32 x, i32 y, i32 z);
 
-		void reconstruct();
+		void reconstruct(Terrain& world);
 		bool dirty() const;
 
 	private:
 
-		enum class BlockFace : u8 {
-			POSITIVE_Z,
-			NEGATIVE_Z,
-			POSITIVE_Y,
-			NEGATIVE_Y,
-			POSITIVE_X,
-			NEGATIVE_X
-		};
-
 		// emit face
-		void emitFace(ivec3 pos, BlockType type, BlockFace face);
+		void emitFace(ivec3 pos, BlockType type, Face face);
 
 	private:
 		vec3 m_position;
@@ -115,6 +126,8 @@ namespace MK {
 		Terrain() = default;
 
 		void init();
+
+		BlockType getBlock(f32 x, f32 y, f32 z);
 
 		void add(f32 x, f32 y, f32 z, BlockType type);
 		void remove(f32 x, f32 y, f32 z, BlockType type);

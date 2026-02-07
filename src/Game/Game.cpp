@@ -32,6 +32,12 @@ namespace MK {
 
 		// glPolygonMode(GL_FRONT_AND_BACK, GL_LINE);
 
+		// testing stuff
+		for (i32 x = -32; x <= 32; x++) {
+			std::cout << "floor(" << x << " / 16) = " << std::floor((f32)x / (f32)16) << std::endl;
+			std::cout << x << " % 16 = " << x % 16 << std::endl << std::endl;
+		}
+
 	}
 	void GameLayer::OnDetach() {
 		// ...
@@ -46,6 +52,10 @@ namespace MK {
 			vec3 p = camController.getPos();
 			terrain.add(p.x, p.y, p.z, selectedBlock);
 		}
+		if (Input::IsKeyJustPressed(KEY_P)) {
+			vec3 p = camController.getPos();
+			std::cout << "CamPos = [" << p.x << "," << p.y << "," << p.z << "]\n";
+		}
 		if (Input::IsKeyJustPressed(KEY_0)) {
 			selectedBlock = BlockType::AIR;
 		}
@@ -54,6 +64,10 @@ namespace MK {
 		}
 		if (Input::IsKeyJustPressed(KEY_2)) {
 			selectedBlock = BlockType::GRASS;
+		}
+		if (Input::IsKeyJustPressed(KEY_O)) {
+			vec3 p = camController.getPos();
+			std::cout << "current block is of type: " << (i32)terrain.getBlock(p.x, p.y, p.z) << std::endl;
 		}
 
 		// Clear screen.
