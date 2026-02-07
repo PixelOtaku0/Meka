@@ -113,6 +113,8 @@ namespace MK {
 		std::array<Vertex, MaxChunkVertices> m_vertices;
 		u32 m_vertCnt = 0;
 		u32 m_indexCnt = 0;
+
+		// flags
 		bool m_dirty = false;
 
 		// Chunk block data
@@ -137,12 +139,12 @@ namespace MK {
 		ivec3 getChunkPos(f32 x, f32 y, f32 z);
 
 	private:
-		std::unordered_map<u64, Chunk> m_chunks;
+		std::unordered_map<i64, Chunk> m_chunks;
+		std::queue<i64> m_dirtyChunks;
 
 	private:
 		bool loadChunk(str filePath, Chunk& chunk);			// Load chunk from disk
 		bool saveChunk(str filePath, Chunk& chunk);			// Save chunk to disk
-
 		bool isInDisk(i32 x, i32 y, i32 z);
 	};
 

@@ -119,49 +119,44 @@ namespace MK {
 
 
 	void Chunk::reconstruct(Terrain& world) {
-		if (m_dirty) {
 
-			// reset everything.
-			m_vertCnt = m_indexCnt = 0;
-
-			// go through every block in the world (adjacent to the current chunk).
-			for (i32 z = 0; z < ChunkSize; z++) {
-				for (i32 y = 0; y < ChunkSize; y++) {
-					for (i32 x = 0; x < ChunkSize; x++) {
-
-						// Get the current block type
-						BlockType blockType = m_blocks[IndexFrom3D(x, y, z)];
-
-						// exit early if the current block is air
-						if (blockType == BlockType::AIR) continue;
-
-						// check the 6 neighbors and add the corresponing face if necessary.
-						for (i32 i = 0; i < 6; i++) {
-							ivec3 testBlockPos = ivec3(x, y, z) + FaceDir[i];
-
-							// check if the test block is within the chunk
-							if (0 <= (testBlockPos.x) && (testBlockPos.x) <= 15 && 0 <= (testBlockPos.y) && (testBlockPos.y) <= 15 && 0 <= (testBlockPos.z) && (testBlockPos.z) <= 15) {
-								if (m_blocks[IndexFrom3D(testBlockPos)] == BlockType::AIR) emitFace(ivec3(x, y, z), blockType, (Face)i);
-							}
-							else {
-								if (world.getBlock(testBlockPos.x, testBlockPos.y, testBlockPos.z) == BlockType::AIR) emitFace(ivec3(x, y, z), blockType, (Face)i);
-							}
+		// reset everything.
+		m_vertCnt = m_indexCnt = 0;
+	
+		// go through every block in the world (adjacent to the current chunk).
+		for (i32 z = 0; z < ChunkSize; z++) {
+			for (i32 y = 0; y < ChunkSize; y++) {
+				for (i32 x = 0; x < ChunkSize; x++) {
+	
+					// Get the current block type
+					BlockType blockType = m_blocks[IndexFrom3D(x, y, z)];
+	
+					// exit early if the current block is air
+					if (blockType == BlockType::AIR) continue;
+	
+					// check the 6 neighbors and add the corresponing face if necessary.
+					for (i32 i = 0; i < 6; i++) {
+						ivec3 testBlockPos = ivec3(x, y, z) + FaceDir[i];
+	
+						// check if the test block is within the chunk
+						if (0 <= (testBlockPos.x) && (testBlockPos.x) <= 15 && 0 <= (testBlockPos.y) && (testBlockPos.y) <= 15 && 0 <= (testBlockPos.z) && (testBlockPos.z) <= 15) {
+							if (m_blocks[IndexFrom3D(testBlockPos)] == BlockType::AIR) emitFace(ivec3(x, y, z), blockType, (Face)i);
+						}
+						else {
+							if (world.getBlock(testBlockPos.x, testBlockPos.y, testBlockPos.z) == BlockType::AIR) emitFace(ivec3(x, y, z), blockType, (Face)i);
 						}
 					}
 				}
 			}
-
-			// upload the vertices to the dynamic vertex buffer.
-			m_vao.bind();
-			m_vbo.updData(
-				m_vertCnt * sizeof(Vertex),
-				m_vertices.data()
-			);
-			m_vao.unbind();
-
-			// toggle dirty flag
-			m_dirty = false;
 		}
+	
+		// upload the vertices to the dynamic vertex buffer.
+		m_vao.bind();
+		m_vbo.updData(
+			m_vertCnt * sizeof(Vertex),
+			m_vertices.data()
+		);
+		m_vao.unbind();
 	}
 
 	void Chunk::emitFace(ivec3 pos, BlockType type, Face face) {
@@ -335,11 +330,7 @@ namespace MK {
 
 		// Draw all the chunk meshes. TODO: implement some kind of frustum culling thingy.
 		for (auto& [_, chunk] : m_chunks) {
-			// draw the chunk mesh
 			chunk.draw(viewPos, VP, shader);
-
-			// reconstruct if necessary. TODO: implement a chunk reconstruction delay thingy.
-			if (chunk.dirty()) chunk.reconstruct(*this);
 		}
 	}
 	void Terrain::update(vec3 playerPos) {
@@ -373,15 +364,23 @@ namespace MK {
 			}
 		}
 
-		// save chunks
-		if (Input::IsKeyPressed(KEY_LEFT_CTRL) && Input::IsKeyJustPressed(KEY_S)) {
-			for (auto& [_, v] : m_chunks) {
-
-				// get the stuff
-				ivec3 pos = ivec3(v.m_position);
-				str filePath = "C:/Users/ncube/Other_projects/MineKraft/maps/000/" + std::to_string(pos.x) + "_" + std::to_string(pos.y) + "_" + std::to_string(pos.z) + ".bin";
-				saveChunk(filePath, v);
+		// go through every chunk and do stuff.
+		for (auto& [_, chunk] : m_chunks) {
+			if (chunk.dirty()) {
+				m_dirtyChunks.push(hashVec3(chunk.m_position));
+				chunk.m_dirty = false;
 			}
+		}
+
+		// remesh chunk
+		if (!m_dirtyChunks.empty()) {
+
+			// get chunk hash then pop from queue. This makes sure that a chunk won't get reconstructed unnecesserily.
+			i64 hash = m_dirtyChunks.front();
+			m_dirtyChunks.pop();
+
+			// reconstruct chunk ... if it still exists.
+			if (m_chunks.find(hash) != m_chunks.end()) m_chunks[hash].reconstruct(*this);
 		}
 	}
 
@@ -403,7 +402,7 @@ namespace MK {
 	bool Terrain::loadChunk(str filePath, Chunk& chunk) {
 		std::ifstream in(filePath, std::ios::binary);
 		if (!in) {
-			std::cout << "Failed to open file for loading chunk!";
+			// std::cout << "Failed to open file for loading chunk!";
 			chunk.m_blocks.fill(BlockType::AIR);
 			return false;
 		}
@@ -424,7 +423,7 @@ namespace MK {
 	bool Terrain::saveChunk(str filePath, Chunk& chunk) {
 		std::ofstream out(filePath, std::ios::binary);
 		if (!out) {
-			std::cout << "Failed to open file for saving chunk!";
+			// std::cout << "Failed to open file for saving chunk!";
 			return false;
 		}
 

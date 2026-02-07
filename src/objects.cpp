@@ -83,12 +83,12 @@ namespace MK {
 	//====> Vertex Array
 	VertexArray::VertexArray() {
 		glGenVertexArrays(1, &m_id);
-		std::cout << "created vao: " << m_id << std::endl;
+		// std::cout << "created vao: " << m_id << std::endl;
 	}
 	void VertexArray::del() {
 		if (m_id != 0) {
 			glDeleteVertexArrays(1, &m_id);
-			std::cout << "deleting vao: " << m_id << std::endl;
+			// std::cout << "deleting vao: " << m_id << std::endl;
 			m_id = 0;
 		}
 	}
@@ -107,12 +107,12 @@ namespace MK {
 	//====> Vertex Buffer
 	VertexBuffer::VertexBuffer() {
 		glGenBuffers(1, &m_id);
-		std::cout << "created vbo: " << m_id << std::endl;
+		// std::cout << "created vbo: " << m_id << std::endl;
 	}
 	void VertexBuffer::del() {
 		if (m_id != 0) {
 			glDeleteBuffers(1, &m_id);
-			std::cout << "deleting vbo: " << m_id << std::endl;
+			// std::cout << "deleting vbo: " << m_id << std::endl;
 			m_id = 0;
 		}
 	}
@@ -184,12 +184,12 @@ namespace MK {
 
 	IndexBuffer::IndexBuffer() {
 		glGenBuffers(1, &m_id);
-		std::cout << "created ibo: " << m_id << std::endl;
+		// std::cout << "created ibo: " << m_id << std::endl;
 	}
 	void IndexBuffer::del() {
 		if (m_id != 0) {
 			glDeleteBuffers(1, &m_id);
-			std::cout << "deleting ibo: " << m_id << std::endl;
+			// std::cout << "deleting ibo: " << m_id << std::endl;
 			m_id = 0;
 		}
 	}

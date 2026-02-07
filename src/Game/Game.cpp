@@ -32,12 +32,6 @@ namespace MK {
 
 		// glPolygonMode(GL_FRONT_AND_BACK, GL_LINE);
 
-		// testing stuff
-		for (i32 x = -32; x <= 32; x++) {
-			std::cout << "floor(" << x << " / 16) = " << std::floor((f32)x / (f32)16) << std::endl;
-			std::cout << x << " % 16 = " << x % 16 << std::endl << std::endl;
-		}
-
 	}
 	void GameLayer::OnDetach() {
 		// ...
