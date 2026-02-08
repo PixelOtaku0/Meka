@@ -13,9 +13,6 @@
 // TODO: add a bunch of this to their own classes before this becomes spagetti. But as of right now it works just fine.
 static MK::BlockType selectedBlock = MK::BlockType::DIRT;
 
-static i32 frame = 0;
-
-
 namespace MK {
 
 	void GameLayer::OnAttach() {
@@ -25,7 +22,6 @@ namespace MK {
 		camController.init();
 
 		// Enable stuff
-		glEnable(GL_DEPTH_TEST);
 		glEnable(GL_CULL_FACE);
 		glCullFace(GL_BACK);
 		glFrontFace(GL_CCW);
@@ -71,6 +67,7 @@ namespace MK {
 		}
 
 		// Clear screen.
+		glEnable(GL_DEPTH_TEST);
 		glClearColor(0.15f, 0.10f, 0.20f, 1.00f);
 		glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 

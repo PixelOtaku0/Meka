@@ -330,7 +330,7 @@ namespace MK {
 				rLength.x += rUnitStepSize.x;
 
 			}
-			else if (rLength.y > rLength.z) {
+			else if (rLength.y < rLength.z) {
 				t = rLength.y;
 				mapPos.y += rStep.y;
 				rLength.y += rUnitStepSize.y;

@@ -57,6 +57,30 @@ int main() {
 			}
 		)"
 	);
+	MK::AssetManager::makeShader(
+		"quad shader",
+
+		R"(
+			#version 430 core
+
+			layout (location = 0) in vec3 aPos;
+
+			void main() {
+				gl_Position = vec4(aPos, 1.0);
+			}
+		)",
+
+		R"(
+			#version 430 core
+
+			layout (location = 0) out vec4 fragCol;
+			uniform vec3 u_Col;
+
+			void main() {
+				fragCol = vec4(u_Col, 1.0);
+			}
+		)"
+	);
 
 
 	// Push Layers
