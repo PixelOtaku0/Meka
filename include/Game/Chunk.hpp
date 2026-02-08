@@ -130,6 +130,7 @@ namespace MK {
 		void init();
 
 		BlockType getBlock(f32 x, f32 y, f32 z);
+		f32 traverseGrid(vec3 ro, vec3 rd, f32 maxDist);
 
 		void add(f32 x, f32 y, f32 z, BlockType type);
 		void remove(f32 x, f32 y, f32 z, BlockType type);

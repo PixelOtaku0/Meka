@@ -272,6 +272,84 @@ namespace MK {
 		// return the block type that was found
 		return m_chunks[HashKey].m_blocks[IndexFrom3D(bX, bY, bZ)];
 	}
+	f32 Terrain::traverseGrid(vec3 ro, vec3 rd, f32 maxDist) {
+
+		// data
+		// ~step size along 1 unit axis.~
+		vec3 rUnitStepSize = {
+			(rd.x == 0.0) ? 1e30f : fabs(1.0f / rd.x),
+			(rd.y == 0.0) ? 1e30f : fabs(1.0f / rd.y),
+			(rd.z == 0.0) ? 1e30f : fabs(1.0f / rd.z),
+		};
+
+		// truncated voxel position.
+		ivec3 mapPos = {
+			static_cast<i32>(std::floor(ro.x)),
+			static_cast<i32>(std::floor(ro.y)),
+			static_cast<i32>(std::floor(ro.z))
+		};
+
+		vec3 rLength = vec3(0.0f);			// lengths of the 3 vectors stored as a vec3.
+		ivec3 rStep = ivec3(0);				// the 3 step directions stored as an ivec3.
+
+		// starting conditions.
+		if (rd.x < 0.0f) {
+			rStep.x = -1;
+			rLength.x = (ro.x - (f32)mapPos.x) * rUnitStepSize.x;
+		} else {
+			rStep.x = 1;
+			rLength.x = ((f32)mapPos.x + 1 - ro.x) * rUnitStepSize.x;
+		}
+
+		if (rd.y < 0.0f) {
+			rStep.y = -1;
+			rLength.y = (ro.y - (f32)mapPos.y) * rUnitStepSize.y;
+		}
+		else {
+			rStep.y = 1;
+			rLength.y = ((f32)mapPos.y + 1 - ro.y) * rUnitStepSize.y;
+		}
+
+		if (rd.z < 0.0f) {
+			rStep.z = -1;
+			rLength.z = (ro.z - (f32)mapPos.z) * rUnitStepSize.z;
+		}
+		else {
+			rStep.z = 1;
+			rLength.z = ((f32)mapPos.z + 1 - ro.z) * rUnitStepSize.z;
+		}
+
+		// loop
+		f32 t = 0.0f;
+		while (t < maxDist) {
+
+			// step in the direction with the smallest length.
+			if (rLength.x < rLength.y && rLength.x < rLength.z) {
+				t = rLength.x;
+				mapPos.x += rStep.x;
+				rLength.x += rUnitStepSize.x;
+
+			}
+			else if (rLength.y > rLength.z) {
+				t = rLength.y;
+				mapPos.y += rStep.y;
+				rLength.y += rUnitStepSize.y;
+
+			}
+			else {
+				t = rLength.z;
+				mapPos.z += rStep.z;
+				rLength.z += rUnitStepSize.z;
+
+			}
+
+			// check if the current voxel is air, if not break.
+			if (getBlock(mapPos.x, mapPos.y, mapPos.z) != BlockType::AIR) break;
+		}
+
+		// return
+		return t;
+	}
 
 	void Terrain::add(f32 x, f32 y, f32 z, BlockType type) {
 

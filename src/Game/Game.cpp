@@ -42,6 +42,12 @@ namespace MK {
 		camController.OnUpdate(scene, dt);
 		terrain.update(camController.getPos());
 
+		// DDA testing
+		if (Input::IsKeyJustPressed(KEY_L)) {
+			f32 d = terrain.traverseGrid(camController.getPos(), camController.getForward(), 128);
+			std::cout << "distance to nearest voxel: " << d << std::endl << std::endl;
+		}
+
 		if (Input::IsKeyPressed(KEY_J)) {
 			vec3 p = camController.getPos();
 			terrain.add(p.x, p.y, p.z, selectedBlock);
