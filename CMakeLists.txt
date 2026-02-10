@@ -25,19 +25,41 @@ target_include_directories(glm INTERFACE "extern/glm")
 #                                CREATE EXECUTABLE                               #
 #--------------------------------------------------------------------------------#
 
+
+#----- MAIN -----
+
 # add source files
 file(GLOB SRC_FILES CONFIGURE_DEPENDS "src/*.cpp" "src/Game/*.cpp" "src/*.c")
-add_executable(mineKraft ${SRC_FILES})
+add_executable(GG ${SRC_FILES})
 
 # target include directories.
-target_include_directories(mineKraft PRIVATE
+target_include_directories(GG PRIVATE
     "${CMAKE_SOURCE_DIR}/"
     "${CMAKE_SOURCE_DIR}/extern/"
     "${CMAKE_SOURCE_DIR}/include/"
 )
 
 # link the external libraries.
-target_link_libraries(mineKraft PRIVATE
+target_link_libraries(GG PRIVATE
+    glfw
+    glm
+)
+
+#----- UI Test -----
+
+# add source files
+file(GLOB SRC_FILES CONFIGURE_DEPENDS "src/*.cpp" "src/UI/*.cpp" "src/*.c")
+add_executable(UI ${SRC_FILES})
+
+# target include directories.
+target_include_directories(UI PRIVATE
+    "${CMAKE_SOURCE_DIR}/"
+    "${CMAKE_SOURCE_DIR}/extern/"
+    "${CMAKE_SOURCE_DIR}/include/"
+)
+
+# link the external libraries.
+target_link_libraries(UI PRIVATE
     glfw
     glm
 )

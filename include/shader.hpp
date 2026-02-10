@@ -12,7 +12,7 @@ namespace MK {
 		void create_from_src(const char* vert_shader_src, const char* frag_shader_src);
 		void create_from_file(const char* vert_shader_path, const char* frag_shader_path);
 
-		void bind();
+		void bind() const;
 		void reset();
 
 		// Get the uniform location with the given ID

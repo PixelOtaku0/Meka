@@ -113,7 +113,7 @@ namespace MK {
         create_from_src(vert_src.c_str(), frag_src.c_str());
     }
 
-	void Shader::bind() {
+	void Shader::bind() const {
 		glUseProgram(m_id);
 	}
 	void Shader::reset() {

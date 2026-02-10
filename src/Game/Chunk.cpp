@@ -111,10 +111,7 @@ namespace MK {
 
 	void Chunk::del() {
 
-		// Delete OpenGL wrappers
-		m_ibo.del();
-		m_vbo.del();
-		m_vao.del();
+ 
 	}
 
 
@@ -167,7 +164,6 @@ namespace MK {
 
 		// TODO: Decide on a fixed atlas width
 		Ref<Texture> tex = AssetManager::getTexture("terrain_diffuse");
-		m_assert((tex != nullptr), "Failed to retrieve the texture with the id 'terrain_diffuse' from the AssetManager!");
 
 		// Get the number of tiles in the Horizontal and Vertical directions
 		i32 CntW = static_cast<i32>(tex->width / TileSize);
@@ -397,13 +393,11 @@ namespace MK {
 
 		// get the shader
 		Ref<Shader> shader = AssetManager::getShader("phong shader");
-		m_assert((shader != nullptr), "'phong shader' is not in the AssetManager");
 		shader->bind();
 		shader->SetMat4("u_VP", VP);
 
 		// get the textures
 		Ref<Texture> tex0 = AssetManager::getTexture("terrain_diffuse");
-		m_assert((tex0 != nullptr), "'terrain_diffuse' is not in the AssetManager");
 		shader->SetTexture("u_diffuse", tex0->id, 0);
 
 		// Draw all the chunk meshes. TODO: implement some kind of frustum culling thingy.

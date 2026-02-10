@@ -49,6 +49,10 @@ namespace MK {
 			// return the texture
 			return m_instance->m_textures.at(id);
 		}
+
+#ifdef __DEBUG__
+		m_assert(0, "The texture '" + id + "' is not in the AssetManager!\n");
+#endif
 		return nullptr;
 	}
 	Ref<Texture> AssetManager::getTexture(str id) {
@@ -85,6 +89,10 @@ namespace MK {
 			if (m_instance->m_shaders.find(id) == m_instance->m_shaders.end()) return nullptr;
 			return m_instance->m_shaders.at(id);
 		}
+
+#ifdef __DEBUG__
+		m_assert(0, "The shader '" + id + "' is not in the AssetManager!\n");
+#endif
 		return nullptr;
 	}
 

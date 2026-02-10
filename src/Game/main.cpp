@@ -1,7 +1,9 @@
 #include <iostream>
 #include <application.hpp>
-
 #include <Game/Game.hpp>
+
+// enable debug mode
+#define __DEBUG__
 
 
 int main() {
@@ -10,7 +12,7 @@ int main() {
 	MK::AppSpec spec;
 	spec.Width = 1280;
 	spec.Height = 720;
-	spec.Title = "MineKraft";
+	spec.Title = "Gun-Gala";
 
 	// Init Application
 	MK::Application::Init(spec);
@@ -54,30 +56,6 @@ int main() {
 
 			void main() {
 				fragCol = vec4(texture(u_diffuse, uv).rgb, 1.0);
-			}
-		)"
-	);
-	MK::AssetManager::makeShader(
-		"quad shader",
-
-		R"(
-			#version 430 core
-
-			layout (location = 0) in vec3 aPos;
-
-			void main() {
-				gl_Position = vec4(aPos, 1.0);
-			}
-		)",
-
-		R"(
-			#version 430 core
-
-			layout (location = 0) out vec4 fragCol;
-			uniform vec3 u_Col;
-
-			void main() {
-				fragCol = vec4(u_Col, 1.0);
 			}
 		)"
 	);

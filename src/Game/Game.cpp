@@ -13,10 +13,12 @@
 // TODO: add a bunch of this to their own classes before this becomes spagetti. But as of right now it works just fine.
 static MK::BlockType selectedBlock = MK::BlockType::DIRT;
 
+
 namespace MK {
 
 	void GameLayer::OnAttach() {
 
+		// initialize stuff
 		scene = MakeRef<Scene>();
 		terrain.init();
 		camController.init();
@@ -43,7 +45,6 @@ namespace MK {
 			f32 d = terrain.traverseGrid(camController.getPos(), camController.getForward(), 128);
 			std::cout << "distance to nearest voxel: " << d << std::endl << std::endl;
 		}
-
 		if (Input::IsKeyPressed(KEY_J)) {
 			vec3 p = camController.getPos();
 			terrain.add(p.x, p.y, p.z, selectedBlock);
@@ -68,11 +69,12 @@ namespace MK {
 
 		// Clear screen.
 		glEnable(GL_DEPTH_TEST);
-		glClearColor(0.15f, 0.10f, 0.20f, 1.00f);
+		glClearColor(0.2f, 0.3f, 0.35f, 1.0f);
 		glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 
 		// Draw terrain.
 		terrain.draw(camController.getPos(), camController.getProj() * camController.getView());
+
 	}
 
 } // MK
