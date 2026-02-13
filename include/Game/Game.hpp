@@ -24,6 +24,10 @@ namespace MK {
 		Ref<Scene> scene;
 		CamController camController;
 		Terrain terrain;
+
+		VertexArray m_vao;
+		VertexBuffer m_vbo;
+		IndexBuffer m_ibo;
 	};
 
 } // MK

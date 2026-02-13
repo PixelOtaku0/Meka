@@ -21,9 +21,24 @@ int main() {
 	MK::AssetManager::loadTexture("terrain_diffuse", "C:/Users/ncube/Other_projects/MineKraft/assets/images/diffuse.png");
 
 	// Make Shaders
-	MK::AssetManager::makeShader(
-		"phong shader",
+	MK::AssetManager::makeShader("UI",
+		R"(
+		#version 430 core
+		layout (location = 0) in vec2 aPos;
 
+		void main() {
+			gl_Position = vec4(aPos.x, aPos.y, 0.0, 1.0);
+		})",
+
+		R"(
+		#version 430 core
+		layout (location = 0) out vec4 fragCol;
+
+		void main() {
+			fragCol = vec4(1.0, 0.0, 0.0, 1.0);
+		})"
+	);
+	MK::AssetManager::makeShader("phong shader",
 		R"(
 			#version 430 core
 

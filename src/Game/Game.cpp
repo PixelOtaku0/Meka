@@ -23,6 +23,31 @@ namespace MK {
 		terrain.init();
 		camController.init();
 
+		// init the UI stuff
+		f32 vertices[] = {
+			-0.01f, -0.01f,
+			 0.01f, -0.01f,
+			 0.01f,  0.01f,
+			-0.01f,  0.01f,
+		};
+		u32 indices[] = {
+			0, 1, 2,
+			2, 3, 0
+		};
+
+		m_vao.bind();
+
+		m_vbo.bind();
+		m_vbo.setData(vertices, sizeof(vertices));
+		m_vbo.setLayout({
+			AttribType::FLOAT2
+			});
+
+		m_ibo.bind();
+		m_ibo.setData(indices, sizeof(indices));
+
+		m_vao.unbind();
+
 		// Enable stuff
 		glEnable(GL_CULL_FACE);
 		glCullFace(GL_BACK);
@@ -32,10 +57,12 @@ namespace MK {
 
 	}
 	void GameLayer::OnDetach() {
-		// ...
+		m_ibo.del();
+		m_vbo.del();
+		m_vao.del();
 	}
 	void GameLayer::OnUpdate(f32 dt) {
-		
+
 		// Update camera controller
 		camController.OnUpdate(scene, dt);
 		terrain.update(camController.getPos());
@@ -75,6 +102,13 @@ namespace MK {
 		// Draw terrain.
 		terrain.draw(camController.getPos(), camController.getProj() * camController.getView());
 
+		// draw UI stuff
+		AssetManager::getShader("UI")->bind();
+
+		m_vao.bind();
+		m_ibo.bind();
+		glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_INT, (void*)0);
+		m_vao.unbind();
 	}
 
 } // MK

@@ -1,6 +1,12 @@
 #include <UI/UI.hpp>
 #include <glad/glad.h>
 #include <window.hpp>
+#include <assets.hpp>
+
+/*
+* Note to self: This UI library should be super simple to make and use. I plan to only implement stuff like labels, buttons, and simple text.
+* So basically, the thingy should be able to generate a bunch of vertex and index data ... that's it, the rest should be implemented by the host.
+*/
 
 namespace MK {
 
@@ -29,25 +35,6 @@ namespace MK {
 		m_ibo.setData(indices, sizeof(indices));
 
 		m_vao.unbind();
-
-		const char* vertSrc = R"(
-			#version 430 core
-			layout (location = 0) in vec2 aPos;
-
-			void main() {
-				gl_Position = vec4(aPos.x, aPos.y, 0.0, 1.0);
-			}
-		)";
-		const char* fragSrc = R"(
-			#version 430 core
-			layout (location = 0) out vec4 fragCol;
-
-			void main() {
-				fragCol = vec4(1.0, 0.0, 0.0, 1.0);
-			}
-		)";
-
-		m_shader.create_from_src(vertSrc, fragSrc);
 	}
 	void UILayer::OnDetach() {
 
@@ -56,8 +43,7 @@ namespace MK {
 		m_vao.del();
 	}
 	void UILayer::OnUpdate(f32 dt) {
-
-		m_shader.bind();
+		AssetManager::getShader("UI")->bind();
 
 		m_vao.bind();
 		m_ibo.bind();

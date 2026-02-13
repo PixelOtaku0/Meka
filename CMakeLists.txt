@@ -1,6 +1,6 @@
 #--------------------------------------------------------------------------------#
 cmake_minimum_required(VERSION 4.1.0)
-project(mineKraft)
+project(MekaEngine)
 
 #--------------------------------------------------------------------------------#
 #                                 GLOBAL SETTINGS                                #
@@ -20,6 +20,18 @@ add_subdirectory("extern/glfw")
 # GLM
 add_library(glm INTERFACE)
 target_include_directories(glm INTERFACE "extern/glm")
+
+#--------------------------------------------------------------------------------#
+#                              CREATE STATIC LIBRARY                             #
+#--------------------------------------------------------------------------------#
+
+# Get all the files from 'src/'
+file(GLOB STATIC_LIB_SRC CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/src/*.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/src/*.c")
+
+# Add the library 'Meka.lib'
+add_library(Meka STATIC "${STATIC_LIB_SRC}")
+# target_include_directories(Meka PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/")
+
 
 #--------------------------------------------------------------------------------#
 #                                CREATE EXECUTABLE                               #
