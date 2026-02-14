@@ -1,4 +1,4 @@
-#include <Game/Components.hpp>
+#include <Components.hpp>
 
 namespace MK {
 

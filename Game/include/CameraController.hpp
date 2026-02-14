@@ -1,8 +1,7 @@
 #pragma once
 
-#include <config.hpp>
-#include <scene.hpp>
-#include "Components.hpp"
+#include <Meka/Meka.hpp>
+#include <Components.hpp>
 
 namespace MK {
 

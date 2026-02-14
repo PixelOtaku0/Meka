@@ -1,7 +1,6 @@
 #pragma once
 
-#include <config.hpp>
-#include <camera.hpp>
+#include <Meka/Meka.hpp>
 
 namespace MK {
 

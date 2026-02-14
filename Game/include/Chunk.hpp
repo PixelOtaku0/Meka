@@ -1,10 +1,6 @@
 #pragma once
 
-#include <config.hpp>
-#include <objects.hpp>
-#include <shader.hpp>
-
-#include <texture.hpp>
+#include <Meka/Meka.hpp>
 
 namespace MK {
 

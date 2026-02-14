@@ -1,5 +1,4 @@
-#include <Game/CameraController.hpp>
-#include <input.hpp>
+#include <CameraController.hpp>
 
 namespace MK {
 

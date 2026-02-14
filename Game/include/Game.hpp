@@ -1,14 +1,8 @@
 #pragma once
 
-#include <config.hpp>
-#include <layer.hpp>
-#include <scene.hpp>
-#include <objects.hpp>
-#include <shader.hpp>
-#include <camera.hpp>
-
-#include <Game/Chunk.hpp>
-#include <Game/CameraController.hpp>
+#include <Meka/Meka.hpp>
+#include <Chunk.hpp>
+#include <CameraController.hpp>
 
 namespace MK {
 

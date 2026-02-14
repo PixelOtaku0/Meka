@@ -1,10 +1,6 @@
-#include <Game/Chunk.hpp>
+#include <Chunk.hpp>
 #include <glad/glad.h>
 #include <cstring>
-
-#include <assets.hpp>
-#include <window.hpp>
-#include <input.hpp>
 
 namespace MK {
 

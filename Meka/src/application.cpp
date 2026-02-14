@@ -1,6 +1,4 @@
-#include <Application.hpp>
-
-#include <iostream>
+#include <application.hpp>
 
 namespace MK {
 

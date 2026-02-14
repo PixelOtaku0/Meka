@@ -1,14 +1,6 @@
-#include <Game/Game.hpp>
-#include <iostream>
-
-#include <application.hpp>
-#include <window.hpp>
-#include <input.hpp>
-#include <scene.hpp>
-#include <glad/glad.h>
-
-#include <Game/Components.hpp>
-#include <Game/Chunk.hpp>
+#include <Game.hpp>
+#include <Components.hpp>
+#include <Chunk.hpp>
 
 // TODO: add a bunch of this to their own classes before this becomes spagetti. But as of right now it works just fine.
 static MK::BlockType selectedBlock = MK::BlockType::DIRT;

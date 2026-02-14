@@ -1,9 +1,9 @@
 #pragma once
 
-#include <window.hpp>
-#include <input.hpp>
-#include <layer.hpp>
-#include <assets.hpp>
+#include "window.hpp"
+#include "input.hpp"
+#include "layer.hpp"
+#include "assets.hpp"
 
 namespace MK {
 

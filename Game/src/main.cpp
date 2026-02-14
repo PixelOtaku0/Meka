@@ -1,6 +1,4 @@
-#include <iostream>
-#include <application.hpp>
-#include <Game/Game.hpp>
+#include <Game.hpp>
 
 // enable debug mode
 #define __DEBUG__
@@ -18,7 +16,7 @@ int main() {
 	MK::Application::Init(spec);
 
 	// Load Assets
-	MK::AssetManager::loadTexture("terrain_diffuse", "C:/Users/ncube/Other_projects/MineKraft/assets/images/diffuse.png");
+	MK::AssetManager::loadTexture("terrain_diffuse", "C:/Dev/Meka/assets/images/diffuse.png");
 
 	// Make Shaders
 	MK::AssetManager::makeShader("UI",
