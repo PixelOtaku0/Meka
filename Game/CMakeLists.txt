@@ -1,19 +1,15 @@
-#--------------------------------------------------------------------------------
-cmake_minimum_required(VERSION 4.1.0)
-project(Game)
 
-#--------------------------------------------------------------------------------#
-#                                BUILD EXCECUTABLE                               #
-#--------------------------------------------------------------------------------#
+add_executable(Game)
 
-# Get all the required files and add to excecutable
-file(GLOB SRC CONFIGURE_DEPENDS "src/*.cpp" "src/*.c")
-add_executable(Game ${SRC})
+file(GLOB SRC CONFIGURE_DEPENDS
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/*.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/*.c"
+)
 
-# Target include directories
-target_include_directories(Game PUBLIC
-    "${CMAKE_CURRENT_SOURCE_DIR}/include/"
-    "${CMAKE_SOURCE_DIR}/extern/glfw/include"
-    "${CMAKE_SOURCE_DIR}/extern/glm/glm"
-    "${CMAKE_SOURCE_DIR}/"
+target_sources(Game PRIVATE "${SRC}")
+
+target_include_directories(Game PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/include/")
+
+target_link_libraries(Game PRIVATE
+    Meka
 )

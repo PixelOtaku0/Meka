@@ -1,5 +1,5 @@
 #--------------------------------------------------------------------------------#
-cmake_minimum_required(VERSION 4.1.0)
+cmake_minimum_required(VERSION 3.15...4.1)
 project(MekaEngine)
 
 #--------------------------------------------------------------------------------#
@@ -16,5 +16,6 @@ set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Release>:Release>")
 #                               ADD SUB-DIECTORIES                               #
 #--------------------------------------------------------------------------------#
 
+add_subdirectory(extern/glfw)
 add_subdirectory(Meka)
 add_subdirectory(Game)
