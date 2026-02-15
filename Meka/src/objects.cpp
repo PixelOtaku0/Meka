@@ -130,7 +130,7 @@ namespace MK {
 
 	void VertexBuffer::updData(u64 size, const void* data) {
 		bind();
-		// m_assert(size > m_size, "Vertex Buffer overflow");
+		m_assert((size <= m_size), "Failed to push vertex data to the GPU!");
 		glBufferSubData(GL_ARRAY_BUFFER, 0, size, data);
 	}
 
@@ -197,7 +197,21 @@ namespace MK {
 	void IndexBuffer::setData(const void* indices, u64 size) {
 		bind();
 		glBufferData(GL_ELEMENT_ARRAY_BUFFER, size, indices, GL_STATIC_DRAW);
+		m_size = size;
 	}
+	void IndexBuffer::setData(u64 size) {
+		bind();
+		glBufferData(GL_ELEMENT_ARRAY_BUFFER, size, nullptr, GL_DYNAMIC_DRAW);
+		m_size = size;
+	}
+
+	// update the buffer data
+	void IndexBuffer::updData(u64 size, const void* data) {
+		bind();
+		m_assert((size <= m_size), "Failed to push vertex data to the GPU!");
+		glBufferSubData(GL_ELEMENT_ARRAY_BUFFER, 0, size, data);
+	}
+
 	void IndexBuffer::bind() {
 		glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, m_id);
 	}

@@ -121,12 +121,24 @@ namespace MK {
 	// The object that'll contain and manage all the terrain related stuff, like all the chunks, loading and serialization of chunks, etc.
 	class Terrain {
 	public:
+
+		// Voxel Ray Traversal result
+		struct HitTestResult {
+			bool hit = false;							// Did the ray hit a voxel?
+			f32 distance = 0.0f;						// How far the voxel is from a the ray origin in a particular direction. Assumes 'hit' is true.
+
+			ivec3 blockPos = { 0, 0, 0 };				// The world position of the block. Assumes 'hit' is true.
+			ivec3 hitNormal = { 0, 0, 0 };				// The normal of the face that was hit by the ray. Assumes 'hit' is true.
+			vec3 hitPoint = { 0.0f, 0.0f, 0.0f };		// The exact world space position of the hit. Assumes 'hit' is true.
+		};
+
+	public:
 		Terrain() = default;
 
 		void init();
 
 		BlockType getBlock(f32 x, f32 y, f32 z);
-		f32 traverseGrid(vec3 ro, vec3 rd, f32 maxDist);
+		HitTestResult traverseGrid(vec3 ro, vec3 rd, f32 maxDist);
 
 		void add(f32 x, f32 y, f32 z, BlockType type);
 		void remove(f32 x, f32 y, f32 z, BlockType type);

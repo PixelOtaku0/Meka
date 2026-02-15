@@ -13,6 +13,8 @@ namespace MK {
 		virtual void OnDetach() {};															// Called when layer is detached.
 
 		virtual void OnUpdate(f32 dt) {};													// Called every frame.
+
+		virtual void OnUIRender() {};														// Called every frame during UI updates.
 	};
 
 

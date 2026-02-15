@@ -46,7 +46,6 @@ namespace MK {
 		glFrontFace(GL_CCW);
 
 		// glPolygonMode(GL_FRONT_AND_BACK, GL_LINE);
-
 	}
 	void GameLayer::OnDetach() {
 		m_ibo.del();
@@ -60,17 +59,22 @@ namespace MK {
 		terrain.update(camController.getPos());
 
 		// DDA testing
-		if (Input::IsKeyJustPressed(KEY_L)) {
-			f32 d = terrain.traverseGrid(camController.getPos(), camController.getForward(), 128);
-			std::cout << "distance to nearest voxel: " << d << std::endl << std::endl;
-		}
 		if (Input::IsKeyPressed(KEY_J)) {
 			vec3 p = camController.getPos();
 			terrain.add(p.x, p.y, p.z, selectedBlock);
 		}
-		if (Input::IsKeyJustPressed(KEY_P)) {
-			vec3 p = camController.getPos();
-			std::cout << "CamPos = [" << p.x << "," << p.y << "," << p.z << "]\n";
+		if (Input::IsKeyPressed(KEY_O)) {
+			auto ht = terrain.traverseGrid(camController.getPos(), camController.getForward(), 16);
+			if (ht.hit) {
+				ivec3 bp = ht.blockPos + ht.hitNormal;
+				terrain.add(bp.x, bp.y, bp.z, selectedBlock);
+
+				std::cout << "Voxel Ray Traversal Summary:\n";
+				std::cout << "Distance to Voxel: " << ht.distance << std::endl;
+				std::cout << "Block Position   : [" << ht.blockPos.x << ", " << ht.blockPos.y << ", " << ht.blockPos.z << "]\n";
+				std::cout << "Face Normal      : [" << ht.hitNormal.x << ", " << ht.hitNormal.y << ", " << ht.hitNormal.z << "]\n";
+				std::cout << "Hit Point        : [" << ht.hitPoint.x << ", " << ht.hitPoint.y << ", " << ht.hitPoint.z << "]\n\n";
+			}
 		}
 		if (Input::IsKeyJustPressed(KEY_0)) {
 			selectedBlock = BlockType::AIR;
@@ -80,10 +84,6 @@ namespace MK {
 		}
 		if (Input::IsKeyJustPressed(KEY_2)) {
 			selectedBlock = BlockType::GRASS;
-		}
-		if (Input::IsKeyJustPressed(KEY_O)) {
-			vec3 p = camController.getPos();
-			std::cout << "current block is of type: " << (i32)terrain.getBlock(p.x, p.y, p.z) << std::endl;
 		}
 
 		// Clear screen.

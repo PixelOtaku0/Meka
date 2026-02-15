@@ -11,12 +11,13 @@ int main() {
 	spec.Width = 1280;
 	spec.Height = 720;
 	spec.Title = "Gun-Gala";
+	spec.RootDir = "C:\\Dev\\Meka";
 
 	// Init Application
 	MK::Application::Init(spec);
 
 	// Load Assets
-	MK::AssetManager::loadTexture("terrain_diffuse", "C:/Dev/Meka/assets/images/diffuse.png");
+	MK::AssetManager::loadTexture("terrain_diffuse", "C:\\Dev\\Meka\\assets\\images\\diffuse.png");
 
 	// Make Shaders
 	MK::AssetManager::makeShader("UI",

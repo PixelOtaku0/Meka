@@ -264,7 +264,7 @@ namespace MK {
 		// return the block type that was found
 		return m_chunks[HashKey].m_blocks[IndexFrom3D(bX, bY, bZ)];
 	}
-	f32 Terrain::traverseGrid(vec3 ro, vec3 rd, f32 maxDist) {
+	Terrain::HitTestResult Terrain::traverseGrid(vec3 ro, vec3 rd, f32 maxDist) {
 
 		// data
 		// ~step size along 1 unit axis.~
@@ -275,7 +275,7 @@ namespace MK {
 		};
 
 		// truncated voxel position.
-		ivec3 mapPos = {
+		ivec3 blockPos = {
 			static_cast<i32>(std::floor(ro.x)),
 			static_cast<i32>(std::floor(ro.y)),
 			static_cast<i32>(std::floor(ro.z))
@@ -287,60 +287,77 @@ namespace MK {
 		// starting conditions.
 		if (rd.x < 0.0f) {
 			rStep.x = -1;
-			rLength.x = (ro.x - (f32)mapPos.x) * rUnitStepSize.x;
+			rLength.x = (ro.x - (f32)blockPos.x) * rUnitStepSize.x;
 		} else {
 			rStep.x = 1;
-			rLength.x = ((f32)mapPos.x + 1 - ro.x) * rUnitStepSize.x;
+			rLength.x = ((f32)blockPos.x + 1 - ro.x) * rUnitStepSize.x;
 		}
 
 		if (rd.y < 0.0f) {
 			rStep.y = -1;
-			rLength.y = (ro.y - (f32)mapPos.y) * rUnitStepSize.y;
+			rLength.y = (ro.y - (f32)blockPos.y) * rUnitStepSize.y;
 		}
 		else {
 			rStep.y = 1;
-			rLength.y = ((f32)mapPos.y + 1 - ro.y) * rUnitStepSize.y;
+			rLength.y = ((f32)blockPos.y + 1 - ro.y) * rUnitStepSize.y;
 		}
 
 		if (rd.z < 0.0f) {
 			rStep.z = -1;
-			rLength.z = (ro.z - (f32)mapPos.z) * rUnitStepSize.z;
+			rLength.z = (ro.z - (f32)blockPos.z) * rUnitStepSize.z;
 		}
 		else {
 			rStep.z = 1;
-			rLength.z = ((f32)mapPos.z + 1 - ro.z) * rUnitStepSize.z;
+			rLength.z = ((f32)blockPos.z + 1 - ro.z) * rUnitStepSize.z;
 		}
 
 		// loop
-		f32 t = 0.0f;
-		while (t < maxDist) {
+		Face axis = Face::NEGATIVE_Z;
+		bool hit = false;
+		f32 dist = 0.0f;
+
+		while (dist < maxDist) {
+
+			// check if the current voxel is air, if not break.
+			if (getBlock(blockPos.x, blockPos.y, blockPos.z) != BlockType::AIR) {
+				hit = true;
+				break;
+			}
 
 			// step in the direction with the smallest length.
 			if (rLength.x < rLength.y && rLength.x < rLength.z) {
-				t = rLength.x;
-				mapPos.x += rStep.x;
+				dist = rLength.x;
+				blockPos.x += rStep.x;
 				rLength.x += rUnitStepSize.x;
 
+				axis = (rStep.x > 0) ? Face::NEGATIVE_X : Face::POSITIVE_X;
 			}
 			else if (rLength.y < rLength.z) {
-				t = rLength.y;
-				mapPos.y += rStep.y;
+				dist = rLength.y;
+				blockPos.y += rStep.y;
 				rLength.y += rUnitStepSize.y;
 
+				axis = (rStep.y > 0) ? Face::NEGATIVE_Y : Face::POSITIVE_Y;
 			}
 			else {
-				t = rLength.z;
-				mapPos.z += rStep.z;
+				dist = rLength.z;
+				blockPos.z += rStep.z;
 				rLength.z += rUnitStepSize.z;
 
+				axis = (rStep.z > 0) ? Face::NEGATIVE_Z : Face::POSITIVE_Z;
 			}
-
-			// check if the current voxel is air, if not break.
-			if (getBlock(mapPos.x, mapPos.y, mapPos.z) != BlockType::AIR) break;
 		}
 
-		// return
-		return t;
+		// compile hit test data and return.
+		Terrain::HitTestResult result = {
+			hit,
+			dist,
+			blockPos,
+			FaceDir[axis],
+			ro + rd * dist
+		};
+
+		return result;
 	}
 
 	void Terrain::add(f32 x, f32 y, f32 z, BlockType type) {

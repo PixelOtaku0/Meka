@@ -12,6 +12,10 @@ namespace MK {
 
 			//====> Initialize Subsystems
 
+			// set some data
+			m_instance->m_cwd = std::filesystem::current_path();
+			m_instance->m_root = (spec.RootDir.empty()) ? m_instance->m_cwd : spec.RootDir;
+
 			// init window.
 			Window::Init();
 			Window::Setup(spec.Width, spec.Height, spec.Title);
@@ -61,6 +65,22 @@ namespace MK {
 			delete m_instance;
 			m_instance = nullptr;
 		}
+	}
+
+
+
+	// FileSystem
+	std::filesystem::path Application::getRootDir() {
+		if (m_instance) {
+			return m_instance->m_root;
+		}
+		return {};
+	}
+	std::filesystem::path Application::getCWD() {
+		if (m_instance) {
+			return m_instance->m_cwd;
+		}
+		return {};
 	}
 
 

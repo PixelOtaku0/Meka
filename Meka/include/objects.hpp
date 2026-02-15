@@ -49,7 +49,7 @@ namespace MK {
 
     private:
         u32 m_id;
-        u64 m_size = 0;
+        u32 m_size = 0;
     };
 
 
@@ -59,12 +59,17 @@ namespace MK {
         IndexBuffer();
 
         void setData(const void* indices, u64 size);
+        void setData(u64 size);
+
+        // update the buffer data
+        void updData(u64 size, const void* data);
 
         void bind();
         void del();
 
     private:
         u32 m_id;
+        u32 m_size = 0;
     };
 
 } // MK
