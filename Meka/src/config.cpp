@@ -77,20 +77,20 @@ namespace MK {
         return result;
     }
 
-    i64 hashVec3(ivec3 in) {
+    u64 hashVec3(ivec3 in) {
         u64 h0 = std::hash<i32>{}(in.x);
         u64 h1 = std::hash<i32>{}(in.y);
         u64 h2 = std::hash<i32>{}(in.z);
 
         // return combined hash
-        return (i64)((h0 << 0) ^ (h1 << 1) ^ (h2 << 2));
+        return static_cast<u64>((h0 << 0) ^ (h1 << 1) ^ (h2 << 2));
     }
-    i64 hashVec3(i32 _x, i32 _y, i32 _z) {
+    u64 hashVec3(i32 _x, i32 _y, i32 _z) {
         u64 h0 = std::hash<i32>{}(_x);
         u64 h1 = std::hash<i32>{}(_y);
         u64 h2 = std::hash<i32>{}(_z);
 
         // return combined hash
-        return (i64)((h0 << 0) ^ (h1 << 1) ^ (h2 << 2));
+        return static_cast<u64>((h0 << 0) ^ (h1 << 1) ^ (h2 << 2));
     }
 }

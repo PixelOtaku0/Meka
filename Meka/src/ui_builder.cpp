@@ -23,23 +23,36 @@ namespace MK::UI {
 		m_box->build(frame);
 	}
 
-	void UIContext::vbox() {
+	bool UIContext::vbox() {
 		Ref<UI::VBoxWidget> widget = MakeRef<UI::VBoxWidget>();
 		m_stack.back()->children.push_back(widget);
 		m_stack.push_back(widget.get());
+		return true;
 	}
-	void UIContext::hbox() {
+	bool UIContext::hbox() {
 		Ref<UI::HBoxWidget> widget = MakeRef<UI::HBoxWidget>();
-
 		m_stack.back()->children.push_back(widget);
 		m_stack.push_back(widget.get());
+		return true;
 	}
-	void UIContext::panel(const vec3& color) {
+	bool UIContext::panel(const vec3& color) {
 		Ref<UI::PanelWidget> widget = MakeRef<UI::PanelWidget>();
 		widget->color = color;
 
 		m_stack.back()->children.push_back(widget);
 		m_stack.push_back(widget.get());
+		return true;
+	}
+	bool UIContext::overlay(const Rect& rect, const vec3& color) {
+		Ref<UI::PanelWidget> widget = MakeRef<UI::PanelWidget>();
+
+		widget->rect = rect;
+		widget->is_flowing = false;
+		widget->color = color;
+
+		m_stack.back()->children.push_back(widget);
+		m_stack.push_back(widget.get());
+		return true;
 	}
 	void UIContext::end() {
 		m_stack.pop_back();

@@ -60,16 +60,43 @@ namespace MK::UI {
 	void HBoxWidget::layout(const Rect& r) {
 		this->rect = r;
 
-		// give the children a horizontal portion of the rect.
-		f32 cWidth = r.size.x / children.size();
+		// Get the number of flowing children.
+		i32 flowingChildCnt = 0;
+		for (auto& child : children) {
+			if (child->is_flowing) {
+				flowingChildCnt++;
+			}
+		}
 
-		for (i32 i = 0; i < children.size(); i++) {
-			children[i]->layout({
-				r.pos.x + i * cWidth,
-				r.pos.y,
-				cWidth,
-				r.size.y
-			});
+		// give the children a horizontal portion of the rect.
+		f32 cWidth = r.size.x / (f32)flowingChildCnt;
+
+		// call the children's layout methods.
+		f32 currentX = r.pos.x;
+		for (auto& child : children) {
+			if (child->is_flowing) {
+
+				// calculate the new child's rect based on the number of children the parent has.
+				child->layout({
+					currentX,
+					r.pos.y,
+					cWidth,
+					r.size.y
+				});
+
+				// move to the next target position.
+				currentX += cWidth;
+			}
+			else {
+
+				// the child's dimensions will remain untouched but the position will be made relative to the parent.
+				child->layout({
+					r.pos.x + child->rect.pos.x,
+					r.pos.y + child->rect.pos.y,
+					child->rect.size.x,
+					child->rect.size.y
+				});
+			}
 		}
 	}
 
@@ -80,17 +107,43 @@ namespace MK::UI {
 	void VBoxWidget::layout(const Rect& r) {
 		this->rect = r;
 
-		// give the children a horizontal portion of the rect.
-		f32 cHeight = r.size.y / children.size();
+		// Get the number of flowing children.
+		i32 flowingChildCnt = 0;
+		for (auto& child : children) {
+			if (child->is_flowing) {
+				flowingChildCnt++;
+			}
+		}
 
-		for (i32 i = 0; i < children.size(); i++) {
-			children[i]->layout({
-				r.pos.x,
-				r.pos.y + i * cHeight,
-				r.size.x,
-				cHeight
-			});
+		// give the children a vertical portion of the rect.
+		f32 cHeight = r.size.y / (f32)flowingChildCnt;
+
+		// call the children's layout methods.
+		f32 currentY = r.pos.y;
+		for (auto& child : children) {
+			if (child->is_flowing) {
+
+				// calculate the new child's rect based on the number of children the parent has.
+				child->layout({
+					r.pos.x,
+					currentY,
+					r.size.x,
+					cHeight
+				});
+
+				// move to the next target position.
+				currentY += cHeight;
+			}
+			else {
+
+				// the child's dimensions will remain untouched but the position will be made relative to the parent.
+				child->layout({
+					r.pos.x + child->rect.pos.x,
+					r.pos.y + child->rect.pos.y,
+					child->rect.size.x,
+					child->rect.size.y
+				});
+			}
 		}
 	}
-
 } // MK::UI

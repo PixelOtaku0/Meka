@@ -148,8 +148,8 @@ namespace MK {
 		ivec3 getChunkPos(f32 x, f32 y, f32 z);
 
 	private:
-		std::unordered_map<i64, Chunk> m_chunks;
-		std::queue<i64> m_dirtyChunks;
+		std::unordered_map<u64, Chunk> m_chunks;
+		std::queue<u64> m_dirtyChunks;
 
 	private:
 		bool loadChunk(str filePath, Chunk& chunk);			// Load chunk from disk

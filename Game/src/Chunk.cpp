@@ -389,7 +389,7 @@ namespace MK {
 		i32 cZ = static_cast<i32>(std::floor(z / 16.0f));
 
 		// check if the chunk exists or not.
-		i64 HashKey = hashVec3(cX, cY, cZ);
+		u64 HashKey = hashVec3(cX, cY, cZ);
 		if (m_chunks.find(HashKey) == m_chunks.end()) return;
 
 		// calculate the block position within the chunk.
@@ -434,7 +434,7 @@ namespace MK {
 					ivec3 chunkPos = { cX + x, cY + y, cZ + z };
 
 					// create new chunk if it isn't loaded already
-					i64 hash = hashVec3(chunkPos.x, chunkPos.y, chunkPos.z);
+					u64 hash = hashVec3(chunkPos.x, chunkPos.y, chunkPos.z);
 
 					if (m_chunks.find(hash) == m_chunks.end()) {
 

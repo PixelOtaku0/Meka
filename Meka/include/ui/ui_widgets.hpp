@@ -14,6 +14,8 @@ namespace MK::UI {
 		enum class Type : u8 {
 
 			PANEL,
+			OVERLAY,
+
 			BOX,
 			HBOX,
 			VBOX,
@@ -32,6 +34,7 @@ namespace MK::UI {
 		Rect rect = {};
 		std::vector<Ref<Widget>> children;
 		Type type;
+		bool is_flowing = true;
 	};
 
 	// Widgets

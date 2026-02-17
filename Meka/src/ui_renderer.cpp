@@ -26,7 +26,7 @@ const char* fragSrc = R"(
 	layout (location = 0) out vec4 fragCol;
 
 	void main() {
-		fragCol = vec4(UV.x, 0.0, UV.y, 1.0);
+		fragCol = vec4(Col, 1.0);
 	}
 )";
 

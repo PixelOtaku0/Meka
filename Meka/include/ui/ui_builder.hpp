@@ -39,14 +39,22 @@ namespace MK::UI {
 		void beginFrame(const Rect& rect);
 		void endFrame(UI::UIFrame& frame);
 
-		void vbox();
-		void hbox();
-		void panel(const vec3& color);
+		bool vbox();
+		bool hbox();
+		bool panel(const vec3& color = { 1.0f, 1.0f, 1.0f });
+		bool overlay(const Rect& rect = { 0.0f, 0.0f, 16.0f, 16.0f }, const vec3& color = { 1.0f, 1.0f, 1.0f });
 		void end();
 
 	private:
-		Ref<UI::BoxWidget> m_box;
-		std::vector<UI::Widget*> m_stack;
+		Ref<UI::BoxWidget> m_box;					// The root widget.
+		std::vector<UI::Widget*> m_stack;			// This is the widget stack, used during the creation of widgets to aid in forming the widget tree.
+
+		//===== WIDGET STATE =====
+
+		// interaction state
+		u64 hoveredID = 0;
+		u64 activeID = 0;
+		u64 focusedID = 0;
 	};
 
 } // MK
