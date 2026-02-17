@@ -30,10 +30,10 @@ namespace MK::UI {
 		f32 x = rect.pos.x, y = rect.pos.y, w = rect.size.x, h = rect.size.y;
 
 		// Add the vertices.
-		frame.vertices[frame.vertCnt++] = { { x,     y     }, { 0.0f, 0.0f } };
-		frame.vertices[frame.vertCnt++] = { { x + w, y     }, { 1.0f, 0.0f } };
-		frame.vertices[frame.vertCnt++] = { { x + w, y + h }, { 1.0f, 1.0f } };
-		frame.vertices[frame.vertCnt++] = { { x,     y + h }, { 0.0f, 1.0f } };
+		frame.vertices[frame.vertCnt++] = { { x,     y     }, { 0.0f, 1.0f }, { color.x, color.y, color.z } };
+		frame.vertices[frame.vertCnt++] = { { x + w, y     }, { 1.0f, 1.0f }, { color.x, color.y, color.z } };
+		frame.vertices[frame.vertCnt++] = { { x + w, y + h }, { 1.0f, 0.0f }, { color.x, color.y, color.z } };
+		frame.vertices[frame.vertCnt++] = { { x,     y + h }, { 0.0f, 0.0f }, { color.x, color.y, color.z } };
 
 		// Add indices.
 		frame.indices[frame.indexCnt++] = (frame.quadCnt * 4) + 0;

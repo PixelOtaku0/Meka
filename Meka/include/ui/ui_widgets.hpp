@@ -13,15 +13,12 @@ namespace MK::UI {
 		// Widget types
 		enum class Type : u8 {
 
-			// UI Widgets
 			PANEL,
-
-			// Container Widgets
 			BOX,
 			HBOX,
 			VBOX,
 
-		} type;
+		};
 
 		// Constructor and destructor
 		Widget() = default;
@@ -34,6 +31,7 @@ namespace MK::UI {
 		// Members
 		Rect rect = {};
 		std::vector<Ref<Widget>> children;
+		Type type;
 	};
 
 	// Widgets

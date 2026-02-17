@@ -13,12 +13,7 @@ namespace MK {
 		virtual void OnUpdate(f32 dt) override;
 
 	private:
-		VertexArray m_vao;
-		VertexBuffer m_vbo;
-		IndexBuffer m_ibo;
-		Shader m_shader;
-
-		UIRenderer m_renderer;
+		UI::UIRenderer m_renderer;
 	};
 
 } // ui

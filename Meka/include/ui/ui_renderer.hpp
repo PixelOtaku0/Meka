@@ -6,14 +6,14 @@
 #include "ui_widgets.hpp"
 #include "ui_builder.hpp"
 
-namespace MK {
+namespace MK::UI {
 
 	class UIRenderer {
 	public:
 		UIRenderer();
 		~UIRenderer();
 
-		void draw(std::vector<UIVert> vertices, std::vector<u32> indices);
+		void draw(UIFrame& frame);
 
 	private:
 		Shader m_shader;

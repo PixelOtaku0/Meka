@@ -5,21 +5,32 @@
 const char* vertSrc = R"(
 	#version 430 core
 	layout (location = 0) in vec2 aPos;
+	layout (location = 1) in vec2 aUV;
+	layout (location = 2) in vec3 aCol;
+
+	layout (location = 0) out vec2 UV;
+	layout (location = 1) out vec3 Col;
 
 	void main() {
 		gl_Position = vec4(aPos.x, aPos.y, 0.0, 1.0);
+		UV = aUV;
+		Col = aCol;
 	}
 )";
 const char* fragSrc = R"(
 	#version 430 core
+
+	layout (location = 0) in vec2 UV;
+	layout (location = 1) in vec3 Col;
+
 	layout (location = 0) out vec4 fragCol;
 
 	void main() {
-		fragCol = vec4(0.5, 0.6, 0.3, 1.0);
+		fragCol = vec4(UV.x, 0.0, UV.y, 1.0);
 	}
 )";
 
-namespace MK {
+namespace MK::UI {
 
 	UIRenderer::UIRenderer() {
 
@@ -30,7 +41,8 @@ namespace MK {
 		m_vbo.setData(maxUIVertCnt * sizeof(UIVert));
 		m_vbo.setLayout({
 			AttribType::FLOAT2,
-			AttribType::FLOAT2
+			AttribType::FLOAT2,
+			AttribType::FLOAT3
 		});
 
 		m_ibo.bind();
@@ -48,7 +60,7 @@ namespace MK {
 		m_ibo.del();
 	}
 
-	void UIRenderer::draw(std::vector<UIVert> vertices, std::vector<u32> indices) {
+	void UIRenderer::draw(UIFrame& frame) {
 
 		// Bind OpenGL objects.
 		m_vao.bind();
@@ -56,14 +68,12 @@ namespace MK {
 		m_ibo.bind();
 
 		// Upload Vertices and Indices
-		m_vbo.updData(vertices.size() * sizeof(UIVert), vertices.data());
-		m_ibo.updData(indices.size() * sizeof(u32), indices.data());
+		m_vbo.updData(frame.vertCnt * sizeof(UIVert), frame.vertices.data());
+		m_ibo.updData(frame.indexCnt * sizeof(u32), frame.indices.data());
 
-		// Draw the stuff.
+		// Bind Shader, Draw, then Unbind vao
 		m_shader.bind();
-
-		glDrawElements(GL_TRIANGLES, indices.size(), GL_UNSIGNED_INT, (void*)0);
-
+		glDrawElements(GL_TRIANGLES, frame.indexCnt, GL_UNSIGNED_INT, (void*)0);
 		m_vao.unbind();
 	}
 
