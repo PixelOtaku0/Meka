@@ -1,6 +1,7 @@
 #include <ui/ui_font.hpp>
 #include <ft2build.h>
 #include FT_FREETYPE_H
+#include <glad/glad.h>
 
 constexpr i32 TEX_SIZE = 512;
 
@@ -94,7 +95,10 @@ namespace MK::UI {
 
 		// Create texture
 		// TODO: Implement a TexConfig thingy to specify texture wrap, and all that other texture stuff.
-		m_atlas = createTexture(TEX_SIZE, TEX_SIZE, 1);
+		TexConfig cfg = {};
+		cfg.MIN_FILTER = GL_LINEAR;
+		cfg.MAX_FILTER = GL_LINEAR;
+		m_atlas = createTexture(TEX_SIZE, TEX_SIZE, 1, cfg);
 		setTextureData(m_atlas, texBuffer);
 
 		// On success, unload FreeType stuff and return true.
@@ -109,6 +113,10 @@ namespace MK::UI {
 
 	Ref<Texture> Font::getAtlasTexture() {
 		return m_atlas;
+	}
+	Glyph Font::getGlyph(char character) {
+		if (m_glyphs.find(character) != m_glyphs.end()) return m_glyphs[character];
+		return {};
 	}
 	f32 Font::getLineHeight() const {
 		return m_lineHeight;

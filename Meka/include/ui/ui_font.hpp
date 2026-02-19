@@ -9,7 +9,7 @@ namespace MK::UI {
 		vec2 size = { 1.0f, 1.0f };
 		vec2 bearing = { 1.0f, 1.0f };
 		vec2 uv0 = { 0.0f, 0.0f };
-		vec2 uv1 = { 1.0f, 1.0f };
+		vec2 uv1 = { 0.0f, 0.0f };
 		float advance = 1.0f;
 	};
 
@@ -21,6 +21,7 @@ namespace MK::UI {
 		void del();
 
 		Ref<Texture> getAtlasTexture();
+		Glyph getGlyph(char character);
 		f32 getLineHeight() const;
 
 	private:

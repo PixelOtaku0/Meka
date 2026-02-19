@@ -5,8 +5,8 @@ i32 main() {
 
 	MK::AppSpec spec = {};
 	spec.Title = "UI-Test";
-	spec.Width = 1280;
-	spec.Height = 720;
+	spec.Width = 800;
+	spec.Height = 800;
 
 	MK::Application::Init(spec);
 

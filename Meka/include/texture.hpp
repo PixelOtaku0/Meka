@@ -4,6 +4,14 @@
 
 namespace MK {
 
+	struct TexConfig {
+		i32 WRAP_R = 0x2901;
+		i32 WRAP_S = 0x2901;
+		i32 WRAP_T = 0x2901;
+		i32 MIN_FILTER = 0x2600;
+		i32 MAX_FILTER = 0x2600;
+	};
+
 	struct Texture {
 
 		u32 id = 0;							// The OpenGL texture id
@@ -17,8 +25,8 @@ namespace MK {
 	};
 
 
-	Ref<Texture> createTexture(const char* imagePath);										// create a texture using image data from disk.
-	Ref<Texture> createTexture(i32 width, i32 height, i32 nrChannels);						// create an empty texture with certain dimensions and channel count.
+	Ref<Texture> createTexture(const char* imagePath, TexConfig cfg = {});										// create a texture using image data from disk.
+	Ref<Texture> createTexture(i32 width, i32 height, i32 nrChannels, TexConfig cfg = {});						// create an empty texture with certain dimensions and channel count.
 
 
 	void setTextureData(Ref<Texture> texture, const void* pixel_data);						// set a texture's data.

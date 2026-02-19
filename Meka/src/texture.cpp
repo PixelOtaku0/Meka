@@ -8,14 +8,14 @@
 
 namespace MK {
 
-	Ref<Texture> createTexture(const char* imagePath) {
+	Ref<Texture> createTexture(const char* imagePath, TexConfig cfg) {
 
         // get then set the pixel data
         i32 width, height, nrChannels;
         u8* pixel_data = LoadPixelData(imagePath, width, height, nrChannels);
 
         // Create a new Texture
-        Ref<Texture> tex = createTexture(width, height, nrChannels);
+        Ref<Texture> tex = createTexture(width, height, nrChannels, cfg);
         tex->imagePath = imagePath;
 
         // Set the new Texture's data.
@@ -27,7 +27,7 @@ namespace MK {
         // Return the new Sprocket Texture.
         return tex;
 	}
-	Ref<Texture> createTexture(i32 width, i32 height, i32 nrChannels) {
+	Ref<Texture> createTexture(i32 width, i32 height, i32 nrChannels, TexConfig cfg) {
 
         // Generate OpenGL Texture ID
         u32 texID = 0;
@@ -35,11 +35,11 @@ namespace MK {
         glBindTexture(GL_TEXTURE_2D, texID);
 
         // Set texture wrap/filter options. TODO: Implement a TexConfig thingy for this.
-        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_R, GL_REPEAT);
-        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_REPEAT);
-        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_REPEAT);
-        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_NEAREST);
-        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_R, cfg.WRAP_R);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, cfg.WRAP_S);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, cfg.WRAP_T);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, cfg.MIN_FILTER);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, cfg.MAX_FILTER);
 
         // Create a new Sprocket Texture
         Ref<Texture> tex = MakeRef<Texture>();

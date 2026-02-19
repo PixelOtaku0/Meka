@@ -45,12 +45,14 @@ namespace MK {
 			Nope = true;
 		}
 
+		UI::Glyph g = m_font.getGlyph('?');
+
 		// ...
 		f32 verts[] = {
-			-1.0f, -1.0f,		0.0f, 0.0f,
-			 1.0f, -1.0f,		1.0f, 0.0f,
-			 1.0f,  1.0f,		1.0f, 1.0f,
-			-1.0f,  1.0f,		0.0f, 1.0f,
+			-0.05f, -0.05f,		g.uv0.x, g.uv0.y,
+			 0.05f, -0.05f,		g.uv1.x, g.uv0.y,
+			 0.05f,  0.05f,		g.uv1.x, g.uv1.y,
+			-0.05f,  0.05f,		g.uv0.x, g.uv1.y,
 		};
 		u32 indices[] = {
 			0, 1, 2,
@@ -86,7 +88,7 @@ namespace MK {
 
 		if (!Nope) {
 			// Compute Projection Matrix
-			mat4 proj = glm::ortho(0.0f, 1280.0f, 720.0f, 0.0f);
+			mat4 proj = glm::ortho(0.0f, 800.0f, 800.0f, 0.0f);
 
 			m_shader.bind();
 			m_shader.SetMat4("u_P", proj);
