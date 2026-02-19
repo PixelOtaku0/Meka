@@ -28,10 +28,10 @@ namespace MK::UI {
 
 		// Set the pixel sizes we'll be loading.
 		FT_Set_Pixel_Sizes(face, 0, fontSize);
-		this->m_lineHeight = fontSize;
+		this->m_lineHeight = (face->size && face->size->metrics.height) ? face->size && face->size->metrics.height >> 6 : fontSize;
 
 		// Texture generation data.
-		i32 padding = 2;
+		i32 padding = 4;
 		i32 cursorX = padding;
 		i32 cursorY = padding;
 		i32 rowHeight = 0;
@@ -42,13 +42,9 @@ namespace MK::UI {
 		for (unsigned char c = 32; c <= 126; c++) {
 
 			// Load the right glyph
-			if (FT_Load_Glyph(face, c, FT_LOAD_RENDER)) {
-				std::cout << "\033[31mFailed to load glyph!\033[0m\n";
-
-				// Uninitialize Face and FreeType.
-				FT_Done_Face(face);
-				FT_Done_FreeType(ft);
-				return false;
+			if (FT_Load_Char(face, c, FT_LOAD_RENDER)) {
+				// The character doesn't exist in the font so skip it.
+				continue;
 			}
 
 			Glyph g = {};
@@ -62,34 +58,42 @@ namespace MK::UI {
 			g.uv1.x = (f32)(cursorX + g.size.x) / (f32)TEX_SIZE;
 			g.uv1.y = (f32)(cursorY + g.size.y) / (f32)TEX_SIZE;
 
+			// Check if we can fit another glyph in the atlas.
+			if ((cursorX + g.size.x + padding) > TEX_SIZE) {
+				cursorX = padding;
+				cursorY += rowHeight + padding;
+				rowHeight = 0;
+
+				if ((cursorY + g.size.y + padding) > TEX_SIZE) {
+
+					// There's no more space in the font atlas.
+					// Uninitialize Face and FreeType.
+					FT_Done_Face(face);
+					FT_Done_FreeType(ft);
+					return false;
+				}
+			}
+
 			// Copy Glyph bitmap into Texture Buffer at cursorX, cursorY
 			for (i32 y = 0; y < (i32)g.size.y; y++) {
 				for (i32 x = 0; x < (i32)g.size.x; x++) {
 
 					// copy the data from the glyph onto the texture buffer.
 					// NB: The FreeType glyph's bitmap uses 'x + pitch * y' instead of the usual 'x + w * y' for indexing.
-					texBuffer[(cursorX + x) + TEX_SIZE * (cursorY + y)] = face->glyph->bitmap.buffer[x + face->glyph->bitmap.pitch * y];
+					texBuffer[(cursorX + x) + TEX_SIZE * (cursorY + y)] = face->glyph->bitmap.buffer[x + abs(face->glyph->bitmap.pitch) * y];
 				}
 			}
 
 			// Update cursor.
+			cursorX += g.size.x + padding;
 			rowHeight = std::max(rowHeight, (i32)g.size.y);
-
-			if ((cursorX + g.size.x + padding) >= TEX_SIZE) {
-				cursorX = padding;
-				cursorY += rowHeight + padding;
-				rowHeight = 0;
-			
-			}
-			else {
-				cursorX += g.size.x + padding;
-			}
 
 			// Add the glyph into the glyph map.
 			m_glyphs[c] = g;
 		}
 
 		// Create texture
+		// TODO: Implement a TexConfig thingy to specify texture wrap, and all that other texture stuff.
 		m_atlas = createTexture(TEX_SIZE, TEX_SIZE, 1);
 		setTextureData(m_atlas, texBuffer);
 
@@ -106,7 +110,7 @@ namespace MK::UI {
 	Ref<Texture> Font::getAtlasTexture() {
 		return m_atlas;
 	}
-	f32 Font::getLineHeight() {
+	f32 Font::getLineHeight() const {
 		return m_lineHeight;
 	}
 

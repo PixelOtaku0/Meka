@@ -29,7 +29,8 @@ const char* fragSrc2 = R"(
 	uniform sampler2D u_Font;
 
 	void main() {
-		fragCol = vec4(texture(u_Font, UV).rgb, 1.0);
+		float r = texture(u_Font, UV).r;
+		fragCol = vec4(r, r, r, 1.0);
 	}
 )";
 
@@ -39,17 +40,17 @@ namespace MK {
 	void UILayer::OnAttach() {
 
 		// Load font
-		if (!m_font.load("C:/Dev/Meka/assets/fonts/JetBrainsMono-Regular.ttf", 12)) {
+		if (!m_font.load("C:/Dev/Meka/assets/fonts/whitrabt.ttf", 18)) {
 			std::cout << "\n\033[31mFAILED TO LOAD FONT!!! \033[0m\n";
 			Nope = true;
 		}
 
 		// ...
 		f32 verts[] = {
-			-0.5f, -0.5f,		0.0f, 0.0f,
-			 0.5f, -0.5f,		1.0f, 0.0f,
-			 0.5f,  0.5f,		1.0f, 1.0f,
-			-0.5f,  0.5f,		0.0f, 1.0f,
+			-1.0f, -1.0f,		0.0f, 0.0f,
+			 1.0f, -1.0f,		1.0f, 0.0f,
+			 1.0f,  1.0f,		1.0f, 1.0f,
+			-1.0f,  1.0f,		0.0f, 1.0f,
 		};
 		u32 indices[] = {
 			0, 1, 2,
@@ -83,17 +84,20 @@ namespace MK {
 	}
 	void UILayer::OnUpdate(f32 dt) {
 
-		// Compute Projection Matrix
-		mat4 proj = glm::ortho(0.0f, 1280.0f, 720.0f, 0.0f);
+		if (!Nope) {
+			// Compute Projection Matrix
+			mat4 proj = glm::ortho(0.0f, 1280.0f, 720.0f, 0.0f);
 
-		m_shader.bind();
-		m_shader.SetMat4("u_P", proj);
-		m_shader.SetTexture("u_Font", m_font.getAtlasTexture()->id, 0);
+			m_shader.bind();
+			m_shader.SetMat4("u_P", proj);
+			m_shader.SetTexture("u_Font", m_font.getAtlasTexture()->id, 0);
 
-		m_vao.bind();
-		m_ibo.bind();
-		glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_INT, (void*)0);
-		m_vao.unbind();
+			m_vao.bind();
+			m_ibo.bind();
+			glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_INT, (void*)0);
+			m_vao.unbind();
+
+		}
 
 	}
 

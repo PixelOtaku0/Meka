@@ -88,8 +88,10 @@ namespace MK {
 
 
 	void freeTexture(Ref<Texture> texture) {
-        if (texture->id != 0) glDeleteTextures(1, &texture->id);
-        texture->id = 0;
+        if (texture) {
+            if (texture->id != 0) glDeleteTextures(1, &texture->id);
+            texture->id = 0;
+        }
 	}
 
 

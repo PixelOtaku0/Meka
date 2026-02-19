@@ -21,7 +21,7 @@ namespace MK::UI {
 		void del();
 
 		Ref<Texture> getAtlasTexture();
-		f32 getLineHeight();
+		f32 getLineHeight() const;
 
 	private:
 		Ref<Texture> m_atlas = nullptr;
