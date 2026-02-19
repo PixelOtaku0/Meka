@@ -10,6 +10,7 @@ target_sources(Meka PRIVATE "${SRC}")
 
 target_include_directories(Meka PUBLIC
     "${CMAKE_CURRENT_SOURCE_DIR}/include/"
+    "${CMAKE_SOURCE_DIR}/extern/freetype2/include/"
     "${CMAKE_SOURCE_DIR}/extern/"
     "${CMAKE_SOURCE_DIR}/"
 )
@@ -32,5 +33,6 @@ target_include_directories(glad PUBLIC
 target_link_libraries(Meka PUBLIC
     glad
     glfw
+    freetype
     glm
 )
