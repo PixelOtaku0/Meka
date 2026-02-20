@@ -11,9 +11,9 @@ namespace MK::UI {
 			child->layout(r);
 		}
 	}
-	void Widget::build(UIFrame& frame) {
+	void Widget::build(UIFrame& frame, mat4 proj) {
 		for (auto& child : children) {
-			child->build(frame);
+			child->build(frame, proj);
 		}
 	}
 
@@ -24,16 +24,22 @@ namespace MK::UI {
 	PanelWidget::PanelWidget() {
 		this->type = Type::PANEL;
 	}
-	void PanelWidget::build(UIFrame& frame) {
+	void PanelWidget::build(UIFrame& frame, mat4 proj) {
 
 		// Rename stuff
 		f32 x = rect.pos.x, y = rect.pos.y, w = rect.size.x, h = rect.size.y;
 
+		// transform vertices
+		vec3 v0 = vec3(proj * vec4(x + 0, y + 0, 0.0f, 1.0f));
+		vec3 v1 = vec3(proj * vec4(x + w, y + 0, 0.0f, 1.0f));
+		vec3 v2 = vec3(proj * vec4(x + w, y + h, 0.0f, 1.0f));
+		vec3 v3 = vec3(proj * vec4(x + 0, y + h, 0.0f, 1.0f));
+
 		// Add the vertices.
-		frame.vertices[frame.vertCnt++] = { { x,     y     }, { 0.0f, 1.0f }, { color.x, color.y, color.z } };
-		frame.vertices[frame.vertCnt++] = { { x + w, y     }, { 1.0f, 1.0f }, { color.x, color.y, color.z } };
-		frame.vertices[frame.vertCnt++] = { { x + w, y + h }, { 1.0f, 0.0f }, { color.x, color.y, color.z } };
-		frame.vertices[frame.vertCnt++] = { { x,     y + h }, { 0.0f, 0.0f }, { color.x, color.y, color.z } };
+		frame.vertices[frame.vertCnt++] = { { v0.x, v0.y }, { 0.0f, 1.0f }, { color.x, color.y, color.z } };
+		frame.vertices[frame.vertCnt++] = { { v1.x, v1.y }, { 1.0f, 1.0f }, { color.x, color.y, color.z } };
+		frame.vertices[frame.vertCnt++] = { { v2.x, v2.y }, { 1.0f, 0.0f }, { color.x, color.y, color.z } };
+		frame.vertices[frame.vertCnt++] = { { v3.x, v3.y }, { 0.0f, 0.0f }, { color.x, color.y, color.z } };
 
 		// Add indices.
 		frame.indices[frame.indexCnt++] = (frame.quadCnt * 4) + 0;
@@ -46,6 +52,11 @@ namespace MK::UI {
 
 		// Increment the quad Count.
 		frame.quadCnt += 1;
+
+		// Build children as well.
+		for (auto& child : children) {
+			child->build(frame, proj);
+		}
 	}
 
 	//===> Box
@@ -63,7 +74,7 @@ namespace MK::UI {
 		// Get the number of flowing children.
 		i32 flowingChildCnt = 0;
 		for (auto& child : children) {
-			if (child->is_flowing) {
+			if (child->mode == Widget::LayoutMode::FLOW) {
 				flowingChildCnt++;
 			}
 		}
@@ -74,7 +85,8 @@ namespace MK::UI {
 		// call the children's layout methods.
 		f32 currentX = r.pos.x;
 		for (auto& child : children) {
-			if (child->is_flowing) {
+			switch (child->mode) {
+			case LayoutMode::FLOW:
 
 				// calculate the new child's rect based on the number of children the parent has.
 				child->layout({
@@ -82,12 +94,14 @@ namespace MK::UI {
 					r.pos.y,
 					cWidth,
 					r.size.y
-				});
+					});
 
 				// move to the next target position.
 				currentX += cWidth;
-			}
-			else {
+
+				break;
+
+			case LayoutMode::ABSOLUTE:
 
 				// the child's dimensions will remain untouched but the position will be made relative to the parent.
 				child->layout({
@@ -95,7 +109,12 @@ namespace MK::UI {
 					r.pos.y + child->rect.pos.y,
 					child->rect.size.x,
 					child->rect.size.y
-				});
+					});
+
+				break;
+
+			default:
+				break;
 			}
 		}
 	}
@@ -110,7 +129,7 @@ namespace MK::UI {
 		// Get the number of flowing children.
 		i32 flowingChildCnt = 0;
 		for (auto& child : children) {
-			if (child->is_flowing) {
+			if (child->mode == Widget::LayoutMode::FLOW) {
 				flowingChildCnt++;
 			}
 		}
@@ -121,7 +140,8 @@ namespace MK::UI {
 		// call the children's layout methods.
 		f32 currentY = r.pos.y;
 		for (auto& child : children) {
-			if (child->is_flowing) {
+			switch (child->mode) {
+			case LayoutMode::FLOW:
 
 				// calculate the new child's rect based on the number of children the parent has.
 				child->layout({
@@ -133,8 +153,10 @@ namespace MK::UI {
 
 				// move to the next target position.
 				currentY += cHeight;
-			}
-			else {
+
+				break;
+
+			case LayoutMode::ABSOLUTE:
 
 				// the child's dimensions will remain untouched but the position will be made relative to the parent.
 				child->layout({
@@ -143,6 +165,10 @@ namespace MK::UI {
 					child->rect.size.x,
 					child->rect.size.y
 				});
+				break;
+			
+			default:
+				break;
 			}
 		}
 	}

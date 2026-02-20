@@ -15,6 +15,8 @@ namespace MK {
 
 		static bool Setup(i32 width, i32 height, const char* title);			// Set up the window
 
+		static ivec2 getSize();
+
 		static GLFWwindow* GetNative();											// Get the GLFWwindow*
 
 	private:
@@ -23,6 +25,9 @@ namespace MK {
 
 		// GLFW Window Handle
 		GLFWwindow* m_window = nullptr;
+
+		// Other
+		ivec2 m_size = { 1, 1 };
 	};
 
 } // MK

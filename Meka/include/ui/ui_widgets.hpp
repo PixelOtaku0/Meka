@@ -12,14 +12,18 @@ namespace MK::UI {
 
 		// Widget types
 		enum class Type : u8 {
-
 			PANEL,
 			OVERLAY,
 
 			BOX,
 			HBOX,
 			VBOX,
+		};
 
+		// Widget layout types
+		enum class LayoutMode : u8 {
+			FLOW,
+			ABSOLUTE,
 		};
 
 		// Constructor and destructor
@@ -28,13 +32,13 @@ namespace MK::UI {
 
 		// Methods
 		virtual void layout(const Rect& r);
-		virtual void build(class UIFrame& frame);
+		virtual void build(class UIFrame& frame, mat4 proj);
 
 		// Members
 		Rect rect = {};
 		std::vector<Ref<Widget>> children;
-		Type type;
-		bool is_flowing = true;
+		Type type = Type::BOX;
+		LayoutMode mode = LayoutMode::FLOW;
 	};
 
 	// Widgets
@@ -44,7 +48,7 @@ namespace MK::UI {
 	public:
 		vec3 color = { 0.0f, 0.0f, 0.0f };
 		PanelWidget();
-		virtual void build(class UIFrame& frame) override;
+		virtual void build(class UIFrame& frame, mat4 proj) override;
 	};
 
 	//====> Box Widget

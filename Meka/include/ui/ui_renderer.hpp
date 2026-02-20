@@ -18,9 +18,9 @@ namespace MK::UI {
 	private:
 		Shader m_shader;
 
-		VertexArray m_vao;
-		VertexBuffer m_vbo;
-		IndexBuffer m_ibo;
+		VertexArray m_vao = {};
+		VertexBuffer m_vbo = {};
+		IndexBuffer m_ibo = {};
 	};
 
 } // MK

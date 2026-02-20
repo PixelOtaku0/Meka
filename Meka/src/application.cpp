@@ -19,6 +19,7 @@ namespace MK {
 			// init window.
 			Window::Init();
 			Window::Setup(spec.Width, spec.Height, spec.Title);
+			m_instance->m_renderer = MakeRef<UI::UIRenderer>();
 
 			// init input
 			Input::Init();
@@ -45,6 +46,20 @@ namespace MK {
 					layer->OnUpdate(dt);
 				}
 
+				// draw ui
+				ivec2 dims = Window::getSize();
+				UI::UIContext ui;
+				UI::UIFrame frame;
+
+				ui.beginFrame({ 0.0f, 0.0f, (f32)dims.x, (f32)dims.y });
+				for (Ref<Layer> layer : m_instance->m_layerStack) {
+					layer->OnUIRender(ui);
+				}
+				ui.endFrame(frame);
+
+				m_instance->m_renderer->draw(frame);
+
+				// swap buffers
 				glfwSwapBuffers(Window::GetNative());
 			}
 		}

@@ -43,6 +43,7 @@ namespace MK {
 
 	private:
 		LayerStack m_layerStack;
+		Ref<UI::UIRenderer> m_renderer = nullptr;
 	};
 
 	// Create an application

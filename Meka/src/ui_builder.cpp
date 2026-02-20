@@ -8,6 +8,7 @@ namespace MK::UI {
 		m_box = MakeRef<UI::BoxWidget>();
 	}
 	void UIContext::beginFrame(const Rect& rect) {
+		m_proj = glm::ortho(0.0f, rect.size.x, rect.size.y, 0.0f);
 		m_box->rect = rect;
 		m_stack.push_back(m_box.get());
 	}
@@ -19,8 +20,9 @@ namespace MK::UI {
 			return;
 		}
 
+		// Recursively mesh the entire UI thingy.
 		m_box->layout(m_box->rect);
-		m_box->build(frame);
+		m_box->build(frame, m_proj);
 	}
 
 	bool UIContext::vbox() {
@@ -37,6 +39,7 @@ namespace MK::UI {
 	}
 	bool UIContext::panel(const vec3& color) {
 		Ref<UI::PanelWidget> widget = MakeRef<UI::PanelWidget>();
+
 		widget->color = color;
 
 		m_stack.back()->children.push_back(widget);
@@ -47,7 +50,7 @@ namespace MK::UI {
 		Ref<UI::PanelWidget> widget = MakeRef<UI::PanelWidget>();
 
 		widget->rect = rect;
-		widget->is_flowing = false;
+		widget->mode = Widget::LayoutMode::ABSOLUTE;
 		widget->color = color;
 
 		m_stack.back()->children.push_back(widget);

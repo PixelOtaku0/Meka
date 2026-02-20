@@ -26,14 +26,8 @@ namespace MK {
 
 	// The error display callback.
 	static void APIENTRY glDebugOutput(GLenum source, GLenum type, u32 id, GLenum severity, GLsizei length, const char* msg, const void* userParam) {
-
-		// Ignore non-significant error/warning codes
-		// if (id == 131169 || id == 131185 || id == 131218 || id == 131204) return;
-
-		// print error to the terminal
 		std::cout << "[\033[31merr " << id << "\033[0m]: " << msg << std::endl;
 	}
-
 
 	bool Window::Setup(i32 width, i32 height, const char* title) {
 		if (m_instance != nullptr) {
@@ -72,6 +66,7 @@ namespace MK {
 #endif
 
 			// Set viewport
+			m_instance->m_size = { width, height };
 			glViewport(0, 0, width, height);
 
 			// setup callbacks
@@ -81,6 +76,13 @@ namespace MK {
 
 		}
 		return false;
+	}
+
+	ivec2 Window::getSize() {
+		if (m_instance) {
+			return m_instance->m_size;
+		}
+		return {};
 	}
 
 	GLFWwindow* Window::GetNative() {

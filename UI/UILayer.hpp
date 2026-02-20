@@ -11,6 +11,7 @@ namespace MK {
 		virtual void OnAttach() override;
 		virtual void OnDetach() override;
 		virtual void OnUpdate(f32 dt) override;
+		virtual void OnUIRender(UI::UIContext ui) override;
 
 	private:
 

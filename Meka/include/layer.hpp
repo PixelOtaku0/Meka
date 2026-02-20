@@ -1,6 +1,7 @@
 #pragma once
 
 #include "config.hpp"
+#include "ui/ui.hpp"
 
 namespace MK {
 
@@ -14,7 +15,7 @@ namespace MK {
 
 		virtual void OnUpdate(f32 dt) {};													// Called every frame.
 
-		virtual void OnUIRender() {};														// Called every frame during UI updates.
+		virtual void OnUIRender(UI::UIContext ui) {};										// Called every frame during UI updates.
 	};
 
 

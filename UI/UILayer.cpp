@@ -15,7 +15,7 @@ const char* vertSrc2 = R"(
 	uniform mat4 u_P;
 
 	void main() {
-		gl_Position = vec4(aPos.x, -aPos.y, 0.0, 1.0);
+		gl_Position = u_P * vec4(aPos, 0.0, 1.0);
 		UV = aUV;
 	}
 )";
@@ -40,19 +40,21 @@ namespace MK {
 	void UILayer::OnAttach() {
 
 		// Load font
-		if (!m_font.load("C:/Dev/Meka/assets/fonts/whitrabt.ttf", 18)) {
+		if (!m_font.load("C:/Dev/Meka/assets/fonts/whitrabt.ttf", 48)) {
 			std::cout << "\n\033[31mFAILED TO LOAD FONT!!! \033[0m\n";
 			Nope = true;
 		}
 
 		UI::Glyph g = m_font.getGlyph('?');
 
+		vec2 pos = { 64.0f, 128.0f };
+
 		// ...
 		f32 verts[] = {
-			-0.05f, -0.05f,		g.uv0.x, g.uv0.y,
-			 0.05f, -0.05f,		g.uv1.x, g.uv0.y,
-			 0.05f,  0.05f,		g.uv1.x, g.uv1.y,
-			-0.05f,  0.05f,		g.uv0.x, g.uv1.y,
+			 pos.x + 0.0f     , pos.y + 0.0f    ,		g.uv0.x, g.uv0.y,
+			 pos.x + g.size.x , pos.y + 0.0f    ,		g.uv1.x, g.uv0.y,
+			 pos.x + g.size.x , pos.y + g.size.y,		g.uv1.x, g.uv1.y,
+			 pos.x + 0.0f     , pos.y + g.size.y,		g.uv0.x, g.uv1.y,
 		};
 		u32 indices[] = {
 			0, 1, 2,
@@ -88,7 +90,8 @@ namespace MK {
 
 		if (!Nope) {
 			// Compute Projection Matrix
-			mat4 proj = glm::ortho(0.0f, 800.0f, 800.0f, 0.0f);
+			ivec2 dims = Window::getSize();
+			mat4 proj = glm::ortho(0.0f, (f32)dims.x, (f32)dims.y, 0.0f);
 
 			m_shader.bind();
 			m_shader.SetMat4("u_P", proj);
@@ -98,9 +101,20 @@ namespace MK {
 			m_ibo.bind();
 			glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_INT, (void*)0);
 			m_vao.unbind();
-
 		}
 
+	}
+	void UILayer::OnUIRender(UI::UIContext ui) {
+
+		// Build UI-tree
+		ui.hbox();
+			ui.panel({ 1.0f, 0.0f, 0.0f });
+			ui.end();
+			ui.panel({ 0.0f, 1.0f, 0.0f });
+			ui.end();
+			ui.panel({ 0.0f, 0.0f, 1.0f });
+			ui.end();
+		ui.end();
 	}
 
 } // MK

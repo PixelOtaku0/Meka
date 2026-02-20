@@ -26,11 +26,6 @@ namespace MK::UI {
 		std::array<u32, maxUIIndexCnt> indices;
 	};
 
-	// All the state information about a single UI element.
-	struct UIState {
-
-	};
-
 	// A structure to be used to define the UI per frame.
 	class UIContext {
 	public:
@@ -46,15 +41,9 @@ namespace MK::UI {
 		void end();
 
 	private:
+		mat4 m_proj = mat4(1.0f);
 		Ref<UI::BoxWidget> m_box;					// The root widget.
 		std::vector<UI::Widget*> m_stack;			// This is the widget stack, used during the creation of widgets to aid in forming the widget tree.
-
-		//===== WIDGET STATE =====
-
-		// interaction state
-		u64 hoveredID = 0;
-		u64 activeID = 0;
-		u64 focusedID = 0;
 	};
 
 } // MK
