@@ -51,6 +51,9 @@ namespace MK {
 				UI::UIContext ui;
 				UI::UIFrame frame;
 
+				glDisable(GL_DEPTH_TEST);
+				glDisable(GL_CULL_FACE);
+
 				ui.beginFrame({ 0.0f, 0.0f, (f32)dims.x, (f32)dims.y });
 				for (Ref<Layer> layer : m_instance->m_layerStack) {
 					layer->OnUIRender(ui);

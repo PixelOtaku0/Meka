@@ -15,42 +15,10 @@ namespace MK {
 		terrain.init();
 		camController.init();
 
-		// init the UI stuff
-		f32 vertices[] = {
-			-0.01f, -0.01f,
-			 0.01f, -0.01f,
-			 0.01f,  0.01f,
-			-0.01f,  0.01f,
-		};
-		u32 indices[] = {
-			0, 1, 2,
-			2, 3, 0
-		};
-
-		m_vao.bind();
-
-		m_vbo.bind();
-		m_vbo.setData(vertices, sizeof(vertices));
-		m_vbo.setLayout({
-			AttribType::FLOAT2
-			});
-
-		m_ibo.bind();
-		m_ibo.setData(indices, sizeof(indices));
-
-		m_vao.unbind();
-
-		// Enable stuff
-		glEnable(GL_CULL_FACE);
-		glCullFace(GL_BACK);
-		glFrontFace(GL_CCW);
-
 		// glPolygonMode(GL_FRONT_AND_BACK, GL_LINE);
 	}
 	void GameLayer::OnDetach() {
-		m_ibo.del();
-		m_vbo.del();
-		m_vao.del();
+
 	}
 	void GameLayer::OnUpdate(f32 dt) {
 
@@ -87,6 +55,10 @@ namespace MK {
 		}
 
 		// Clear screen.
+		// Enable stuff
+		glEnable(GL_CULL_FACE);
+		glCullFace(GL_BACK);
+		glFrontFace(GL_CCW);
 		glEnable(GL_DEPTH_TEST);
 		glClearColor(0.2f, 0.3f, 0.35f, 1.0f);
 		glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
@@ -94,13 +66,25 @@ namespace MK {
 		// Draw terrain.
 		terrain.draw(camController.getPos(), camController.getProj() * camController.getView());
 
-		// draw UI stuff
-		AssetManager::getShader("UI")->bind();
+	}
 
-		m_vao.bind();
-		m_ibo.bind();
-		glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_INT, (void*)0);
-		m_vao.unbind();
+	void GameLayer::OnUIRender(UI::UIContext& ui) {
+
+
+		if (camController.ShiftLock()) {
+
+			f32 l = 20.0f;							// length
+			f32 w = 2.0f;							// width / thickness
+			vec2 c = vec2(Window::getSize() / 2);	// center
+
+			// Draw Cross-hair.
+			ui.overlay({ c.x - (l / 2), c.y - (w / 2), l, w}, { 0.5f, 0.5f, 0.5f });
+			ui.end();
+			ui.overlay({ c.x - (w / 2), c.y - (l / 2), w, l }, { 0.5f, 0.5f, 0.5f });
+			ui.end();
+
+		}
+
 	}
 
 } // MK

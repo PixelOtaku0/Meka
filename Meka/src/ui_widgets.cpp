@@ -9,19 +9,15 @@ namespace MK::UI {
 		// give the children the entire rect by default unless if they have their own rect, otherwise just put the rect in th eright position.
 		for (auto& child : this->children) {
 			switch (child->mode) {
+
+			// The default mode, where all the widgets are automatically scaled and stuff to fit the given rect.
 			case LayoutMode::FLOW:
 				child->layout(r);
 				break;
 
+			// The mode where a widget is given a specific position and size within its parent, will show up above all the default widgets and won't affect the default mode widget placement.
 			case LayoutMode::ABSOLUTE:
-
-				// the child's dimensions will remain untouched but the position will be made relative to the parent.
-				child->layout({
-					r.pos.x + child->rect.pos.x,
-					r.pos.y + child->rect.pos.y,
-					child->rect.size.x,
-					child->rect.size.y
-					});
+				child->layout({ child->rect.pos + r.pos, child->rect.size });
 				break;
 
 			default:
@@ -128,19 +124,10 @@ namespace MK::UI {
 
 				// move to the next target position.
 				currentX += cWidth;
-
 				break;
 
 			case LayoutMode::ABSOLUTE:
-
-				// the child's dimensions will remain untouched but the position will be made relative to the parent.
-				child->layout({
-					r.pos.x + child->rect.pos.x,
-					r.pos.y + child->rect.pos.y,
-					child->rect.size.x,
-					child->rect.size.y
-					});
-
+				child->layout({ child->rect.pos + r.pos, child->rect.size });
 				break;
 
 			default:
@@ -183,18 +170,10 @@ namespace MK::UI {
 
 				// move to the next target position.
 				currentY += cHeight;
-
 				break;
 
 			case LayoutMode::ABSOLUTE:
-
-				// the child's dimensions will remain untouched but the position will be made relative to the parent.
-				child->layout({
-					r.pos.x + child->rect.pos.x,
-					r.pos.y + child->rect.pos.y,
-					child->rect.size.x,
-					child->rect.size.y
-				});
+				child->layout({ child->rect.pos + r.pos, child->rect.size });
 				break;
 			
 			default:

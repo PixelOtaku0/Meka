@@ -13,15 +13,12 @@ namespace MK {
 		virtual void OnAttach() override;
 		virtual void OnDetach() override;
 		virtual void OnUpdate(f32 dt) override;
+		virtual void OnUIRender(UI::UIContext& ui) override;
 
 	private:
 		Ref<Scene> scene;
 		CamController camController;
 		Terrain terrain;
-
-		VertexArray m_vao;
-		VertexBuffer m_vbo;
-		IndexBuffer m_ibo;
 	};
 
 } // MK

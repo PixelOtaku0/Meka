@@ -16,6 +16,7 @@ namespace MK {
 		void OnUpdate(Ref<Scene>, f32 dt);					// Update the camera controller.
 
 		vec3 getPos() const;
+		bool ShiftLock() const;
 
 		vec3 getForward() const;
 		vec3 getRight() const;

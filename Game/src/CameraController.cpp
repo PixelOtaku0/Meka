@@ -132,6 +132,9 @@ namespace MK {
 		}
 		return {};
 	}
+	bool CamController::ShiftLock() const {
+		return m_ShiftLock;
+	}
 
 
 	vec3 CamController::getForward() const {

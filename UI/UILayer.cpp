@@ -104,30 +104,11 @@ namespace MK {
 		}
 
 	}
-	void UILayer::OnUIRender(UI::UIContext ui) {
+	void UILayer::OnUIRender(UI::UIContext& ui) {
 
-		// Build UI-tree
-		ui.hbox();
-			ui.vbox();
-				ui.panel({ 1.0f, 1.0f, 1.0f });
-				ui.end();
-				ui.panel({ 0.0f, 0.0f, 0.0f });
-				ui.end();
-			ui.end();
-
-			ui.vbox();
-				ui.panel({ 0.0f, 0.0f, 0.0f });
-					ui.overlay({ 16.0f, 16.0f, 128.0f, 128.0f }, { 1.0f, 0.0f, 0.0f });
-						ui.overlay({ 16.0f, 16.0f, 64.0f, 64.0f }, { 0.0f, 1.0f, 0.0f });
-							ui.overlay({ 16.0f, 16.0f, 32.0f, 32.0f }, { 0.0f, 0.0f, 1.0f });
-							ui.end();
-						ui.end();
-					ui.end();
-				ui.end();
-				ui.panel({ 1.0f, 1.0f, 1.0f });
-				ui.end();
-			ui.end();
+		ui.overlay({ 16.0f, 16.0f, 512.0f, 32.0f }, { 0.2f, 0.2f, 0.2f });
 		ui.end();
+
 	}
 
 } // MK
