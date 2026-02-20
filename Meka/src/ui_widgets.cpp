@@ -6,9 +6,27 @@ namespace MK::UI {
 	void Widget::layout(const Rect& r) {
 		this->rect = r;
 
-		// give the children the entire rect by default.
+		// give the children the entire rect by default unless if they have their own rect, otherwise just put the rect in th eright position.
 		for (auto& child : this->children) {
-			child->layout(r);
+			switch (child->mode) {
+			case LayoutMode::FLOW:
+				child->layout(r);
+				break;
+
+			case LayoutMode::ABSOLUTE:
+
+				// the child's dimensions will remain untouched but the position will be made relative to the parent.
+				child->layout({
+					r.pos.x + child->rect.pos.x,
+					r.pos.y + child->rect.pos.y,
+					child->rect.size.x,
+					child->rect.size.y
+					});
+				break;
+
+			default:
+				break;
+			}
 		}
 	}
 	void Widget::build(UIFrame& frame, mat4 proj) {
@@ -29,31 +47,43 @@ namespace MK::UI {
 		// Rename stuff
 		f32 x = rect.pos.x, y = rect.pos.y, w = rect.size.x, h = rect.size.y;
 
-		// transform vertices
-		vec3 v0 = vec3(proj * vec4(x + 0, y + 0, 0.0f, 1.0f));
-		vec3 v1 = vec3(proj * vec4(x + w, y + 0, 0.0f, 1.0f));
-		vec3 v2 = vec3(proj * vec4(x + w, y + h, 0.0f, 1.0f));
-		vec3 v3 = vec3(proj * vec4(x + 0, y + h, 0.0f, 1.0f));
+		// The Add Widget Cmd.
+		auto addWidget = [=](UIFrame& frame) {
 
-		// Add the vertices.
-		frame.vertices[frame.vertCnt++] = { { v0.x, v0.y }, { 0.0f, 1.0f }, { color.x, color.y, color.z } };
-		frame.vertices[frame.vertCnt++] = { { v1.x, v1.y }, { 1.0f, 1.0f }, { color.x, color.y, color.z } };
-		frame.vertices[frame.vertCnt++] = { { v2.x, v2.y }, { 1.0f, 0.0f }, { color.x, color.y, color.z } };
-		frame.vertices[frame.vertCnt++] = { { v3.x, v3.y }, { 0.0f, 0.0f }, { color.x, color.y, color.z } };
+			// transform vertices
+			vec3 v0 = vec3(proj * vec4(x + 0, y + 0, 0.0f, 1.0f));
+			vec3 v1 = vec3(proj * vec4(x + w, y + 0, 0.0f, 1.0f));
+			vec3 v2 = vec3(proj * vec4(x + w, y + h, 0.0f, 1.0f));
+			vec3 v3 = vec3(proj * vec4(x + 0, y + h, 0.0f, 1.0f));
 
-		// Add indices.
-		frame.indices[frame.indexCnt++] = (frame.quadCnt * 4) + 0;
-		frame.indices[frame.indexCnt++] = (frame.quadCnt * 4) + 1;
-		frame.indices[frame.indexCnt++] = (frame.quadCnt * 4) + 2;
+			// Add the vertices.
+			frame.vertices[frame.vertCnt++] = { { v0.x, v0.y }, { 0.0f, 1.0f }, { color.x, color.y, color.z } };
+			frame.vertices[frame.vertCnt++] = { { v1.x, v1.y }, { 1.0f, 1.0f }, { color.x, color.y, color.z } };
+			frame.vertices[frame.vertCnt++] = { { v2.x, v2.y }, { 1.0f, 0.0f }, { color.x, color.y, color.z } };
+			frame.vertices[frame.vertCnt++] = { { v3.x, v3.y }, { 0.0f, 0.0f }, { color.x, color.y, color.z } };
 
-		frame.indices[frame.indexCnt++] = (frame.quadCnt * 4) + 2;
-		frame.indices[frame.indexCnt++] = (frame.quadCnt * 4) + 3;
-		frame.indices[frame.indexCnt++] = (frame.quadCnt * 4) + 0;
+			// Add indices.
+			frame.indices[frame.indexCnt++] = (frame.quadCnt * 4) + 0;
+			frame.indices[frame.indexCnt++] = (frame.quadCnt * 4) + 1;
+			frame.indices[frame.indexCnt++] = (frame.quadCnt * 4) + 2;
 
-		// Increment the quad Count.
-		frame.quadCnt += 1;
+			frame.indices[frame.indexCnt++] = (frame.quadCnt * 4) + 2;
+			frame.indices[frame.indexCnt++] = (frame.quadCnt * 4) + 3;
+			frame.indices[frame.indexCnt++] = (frame.quadCnt * 4) + 0;
 
-		// Build children as well.
+			// Increment the quad Count.
+			frame.quadCnt += 1;
+		};
+
+		// Determine whether or not we should delay addition.
+		if (mode == Widget::LayoutMode::FLOW) {
+			addWidget(frame);
+		}
+		else {
+			frame.overlayDrawCmds.push_back(addWidget);
+		}
+
+		// Call build on children
 		for (auto& child : children) {
 			child->build(frame, proj);
 		}

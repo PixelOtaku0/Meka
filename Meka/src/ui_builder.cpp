@@ -20,9 +20,15 @@ namespace MK::UI {
 			return;
 		}
 
-		// Recursively mesh the entire UI thingy.
+		// Build the mesh.
 		m_box->layout(m_box->rect);
 		m_box->build(frame, m_proj);
+
+		std::cout << "Draw Cmd Cnt: " << frame.overlayDrawCmds.size() << std::endl;
+
+		for (auto& cmd : frame.overlayDrawCmds) {
+			cmd(frame);
+		}
 	}
 
 	bool UIContext::vbox() {

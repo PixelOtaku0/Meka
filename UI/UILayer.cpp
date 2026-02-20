@@ -108,42 +108,26 @@ namespace MK {
 
 		// Build UI-tree
 		ui.hbox();
-			ui.panel({ 1.0f, 0.0f, 0.0f });
+			ui.vbox();
+				ui.panel({ 1.0f, 1.0f, 1.0f });
+				ui.end();
+				ui.panel({ 0.0f, 0.0f, 0.0f });
+				ui.end();
 			ui.end();
-			ui.panel({ 0.0f, 1.0f, 0.0f });
-			ui.end();
-			ui.panel({ 0.0f, 0.0f, 1.0f });
+
+			ui.vbox();
+				ui.panel({ 0.0f, 0.0f, 0.0f });
+					ui.overlay({ 16.0f, 16.0f, 128.0f, 128.0f }, { 1.0f, 0.0f, 0.0f });
+						ui.overlay({ 16.0f, 16.0f, 64.0f, 64.0f }, { 0.0f, 1.0f, 0.0f });
+							ui.overlay({ 16.0f, 16.0f, 32.0f, 32.0f }, { 0.0f, 0.0f, 1.0f });
+							ui.end();
+						ui.end();
+					ui.end();
+				ui.end();
+				ui.panel({ 1.0f, 1.0f, 1.0f });
+				ui.end();
 			ui.end();
 		ui.end();
 	}
 
 } // MK
-
-
-
-
-/*
-		frame += 0.1 * dt;
-
-		Rect r = { 0.5f, 0.0f, 1.0f, 1.0f };
-		r.pos.y = frame;
-
-		UI::UIContext ui;
-		UI::UIFrame frame;
-
-		ui.beginFrame({ -1.0f, -1.0f, 2.0f, 2.0f });
-
-		ui.hbox();
-			ui.panel({ 1.0f, 0.0f, 0.0f });
-			ui.end();
-			ui.panel({ 0.0f, 1.0f, 0.0f });
-			ui.end();
-			ui.panel({ 0.0f, 0.0f, 1.0f });
-			ui.end();
-			ui.overlay(r, {0.5f, 0.6f, 0.7f});
-			ui.end();
-		ui.end();
-
-		ui.endFrame(frame);
-		m_renderer.draw(frame);
-		*/

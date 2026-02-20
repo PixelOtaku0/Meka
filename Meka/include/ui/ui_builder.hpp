@@ -22,8 +22,12 @@ namespace MK::UI {
 		u32 quadCnt = 0;
 		u32 vertCnt = 0;
 		u32 indexCnt = 0;
+
 		std::array<UIVert, maxUIVertCnt> vertices;
 		std::array<u32, maxUIIndexCnt> indices;
+
+		// Overlay draw cmds
+		std::vector<std::function<void(UIFrame&)>> overlayDrawCmds;
 	};
 
 	// A structure to be used to define the UI per frame.
