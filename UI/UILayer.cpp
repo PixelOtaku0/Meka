@@ -23,9 +23,9 @@ namespace MK {
 
 		vec2 mpos = Input::GetMousePos();
 
-		ui.quad({ 16.0f, 16.0f, 512.0f, 512.0f }, { 1.0f, 0.0f, 0.0f, 1.0f });
+		ui.quad({ 16.0f, 16.0f, 512.0f, 512.0f }, { 0.5f, 0.4f, 0.3f, 1.0f });
 
-		ui.text("JBM", "Hello World", { mpos.x, mpos.y }, { 0.1f, 0.3f, 0.5f, 1.0f });
+		ui.text("font0", "Hello World", { mpos.x, mpos.y }, { 0.1f, 0.3f, 0.5f, 1.0f });
 
 	}
 

@@ -66,6 +66,9 @@ namespace MK {
 
 	void GameLayer::OnUIRender(UI::UIContext& ui) {
 
+		ivec3 pos = ivec3(camController.getPos());
+		ui.text("font0", "Player Pos: [" + std::to_string(pos.x) + ", " + std::to_string(pos.y) +", " + std::to_string(pos.z) +"]", {8.0f, 8.0f}, {0.3f, 0.8f, 0.4f, 1.0f});
+
 		if (camController.ShiftLock()) {
 
 			f32 l = 24.0f;							// length

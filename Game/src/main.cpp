@@ -74,6 +74,9 @@ int main() {
 		)"
 	);
 
+	// Load the font
+	MK::AssetManager::loadFont("font0", "assets/fonts/JetBrainsMono-Regular.ttf", 18);
+
 
 	// Push Layers
 	MK::Application::pushLayer(
