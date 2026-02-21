@@ -14,14 +14,6 @@ namespace MK {
 		virtual void OnUIRender(UI::UIContext& ui) override;
 
 	private:
-
-		Shader m_shader;
-
-		VertexArray m_vao;
-		VertexBuffer m_vbo;
-		IndexBuffer m_ibo;
-
-		UI::Font m_font;
 		UI::UIRenderer m_renderer;
 	};
 

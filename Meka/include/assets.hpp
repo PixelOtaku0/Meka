@@ -3,6 +3,7 @@
 #include "config.hpp"
 #include "texture.hpp"
 #include "shader.hpp"
+#include "ui/ui_font.hpp"
 
 
 namespace MK {
@@ -18,19 +19,20 @@ namespace MK {
 		static Ref<Texture> getTexture(str id);
 
 		// Textures
-		//static Ref<Shader> loadShader(str id, str vertPath, str fragPath);
 		static Ref<Shader> makeShader(str id, str vertSrc, str fragSrc);
 		static Ref<Shader> getShader(str id);
+
+		// Font
+		static Ref<UI::Font> loadFont(str id, str fontPath, i32 fontSize);
+		static Ref<UI::Font> getFont(str id);
 
 	private:
 		AssetManager() = default;
 		static AssetManager* m_instance;
 
-		// Textures map
-		std::unordered_map<str, Ref<Texture>> m_textures;
-
-		// Shader map
-		std::unordered_map<str, Ref<Shader>> m_shaders;
+		std::unordered_map<str, Ref<Texture>> m_textures;		// Textures map
+		std::unordered_map<str, Ref<Shader>> m_shaders;			// Shader map
+		std::unordered_map<str, Ref<UI::Font>> m_fonts;			// Fonts map
 	};
 
 } // MK

@@ -14,7 +14,8 @@ namespace MK::UI {
 	struct UIVert {
 		std::array<f32, 2> position = { 0.0f, 0.0f };
 		std::array<f32, 2> texcoord = { 0.0f, 0.0f };
-		std::array<f32, 3> color = { 0.0f, 0.0f, 0.0f };
+		std::array<f32, 4> color = { 0.0f, 0.0f, 0.0f, 0.0f };
+		f32 texID = 0.0f;
 	};
 
 	// All the geometry data for a frame.
@@ -25,6 +26,7 @@ namespace MK::UI {
 
 		std::array<UIVert, maxUIVertCnt> vertices;
 		std::array<u32, maxUIIndexCnt> indices;
+		std::array<u32, 16> textures = { 0 };
 
 		// Overlay draw cmds
 		std::vector<std::function<void(UIFrame&)>> overlayDrawCmds;
@@ -40,8 +42,11 @@ namespace MK::UI {
 
 		bool vbox();
 		bool hbox();
-		bool panel(const vec3& color = { 1.0f, 1.0f, 1.0f });
-		bool overlay(const Rect& rect = { 0.0f, 0.0f, 16.0f, 16.0f }, const vec3& color = { 1.0f, 1.0f, 1.0f });
+		bool panel(const vec4& color = { 1.0f, 1.0f, 1.0f, 1.0f });
+		bool quad(const Rect& rect = { 0.0f, 0.0f, 16.0f, 16.0f }, const vec4& color = { 1.0f, 1.0f, 1.0f, 1.0f });
+		bool overlay(const Rect& rect = { 0.0f, 0.0f, 16.0f, 16.0f }, const vec4& color = { 1.0f, 1.0f, 1.0f, 1.0f });
+		bool text(const str& font, const str& Text, const vec2& pos, const vec4& color = { 1.0f, 1.0f, 1.0f, 1.0f });
+		bool image(const Rect& rect = { 0.0f, 0.0f, 16.0f, 16.0f }, i32 texID = 0, const vec2& uv0 = { 0.0f, 0.0f }, const vec2& uv1 = { 1.0f, 1.0f }, const vec4& color = { 1.0f, 1.0f, 1.0f, 1.0f });
 		void end();
 
 	private:

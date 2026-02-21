@@ -8,6 +8,8 @@
 
 namespace MK::UI {
 
+	constexpr i32 texCnt = 16;
+
 	class UIRenderer {
 	public:
 		UIRenderer();

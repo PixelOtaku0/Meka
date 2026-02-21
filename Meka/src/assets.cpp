@@ -10,6 +10,12 @@ namespace MK {
 		if (m_instance == nullptr) {
 			m_instance = new AssetManager();
 		}
+
+		// Make the default white texture.
+		auto wt = makeTexture("White", 1, 1, 1);
+		u8 data = 0xff;
+		MK::setTextureData(wt, &data);
+
 	}
 	void AssetManager::Shutdown() {
 		if (m_instance != nullptr) {
@@ -17,6 +23,14 @@ namespace MK {
 			// delete all the textures
 			for (auto& [k, v] : m_instance->m_textures) {
 				freeTexture(v);
+			}
+
+			// delete shaders
+			//  ...
+
+			// delete the fonts
+			for (auto& [k, v] : m_instance->m_fonts) {
+				v->del();
 			}
 
 			// delete instance
@@ -49,10 +63,6 @@ namespace MK {
 			// return the texture
 			return m_instance->m_textures.at(id);
 		}
-
-#ifdef __DEBUG__
-		m_assert(0, "The texture '" + id + "' is not in the AssetManager!\n");
-#endif
 		return nullptr;
 	}
 	Ref<Texture> AssetManager::getTexture(str id) {
@@ -64,6 +74,7 @@ namespace MK {
 		}
 		return nullptr;
 	}
+
 
 	// Shaders
 	Ref<Shader> AssetManager::makeShader(str id, str vertSrc, str fragSrc) {
@@ -89,10 +100,34 @@ namespace MK {
 			if (m_instance->m_shaders.find(id) == m_instance->m_shaders.end()) return nullptr;
 			return m_instance->m_shaders.at(id);
 		}
+		return nullptr;
+	}
 
-#ifdef __DEBUG__
-		m_assert(0, "The shader '" + id + "' is not in the AssetManager!\n");
-#endif
+
+	// Fonts
+	Ref<UI::Font> AssetManager::loadFont(str id, str fontPath, i32 fontSize) {
+		if (m_instance != nullptr) {
+
+			// create font object, load the font from disk then generate font atlas.
+			Ref<UI::Font> font = MakeRef<UI::Font>();
+			m_assert(font->load(fontPath, fontSize), "Failed to load the font: '" + fontPath + "'");
+
+			// store font in the Fonts map.
+			m_instance->m_fonts[id] = font;
+			m_assert(m_instance->m_fonts.find(id) != m_instance->m_fonts.end(), "Failed to add font with id '" + id + "' from path '" + fontPath + "' to AssetManager!\n");
+
+			// return
+			return m_instance->m_fonts.at(id);
+		}
+		return nullptr;
+	}
+	Ref<UI::Font> AssetManager::getFont(str id) {
+		if (m_instance != nullptr) {
+
+			// return a pointer to the font if it exists
+			if (m_instance->m_fonts.find(id) == m_instance->m_fonts.end()) return nullptr;
+			return m_instance->m_fonts.at(id);
+		}
 		return nullptr;
 	}
 

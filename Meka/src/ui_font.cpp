@@ -51,7 +51,7 @@ namespace MK::UI {
 			Glyph g = {};
 			g.size = { face->glyph->bitmap.width, face->glyph->bitmap.rows };
 			g.bearing = { face->glyph->bitmap_left, face->glyph->bitmap_top };
-			g.advance = face->glyph->advance.x;
+			g.advance = face->glyph->advance.x >> 6;
 
 			// Compute UVs
 			g.uv0.x = (f32)cursorX / (f32)TEX_SIZE;
@@ -81,7 +81,7 @@ namespace MK::UI {
 
 					// copy the data from the glyph onto the texture buffer.
 					// NB: The FreeType glyph's bitmap uses 'x + pitch * y' instead of the usual 'x + w * y' for indexing.
-					texBuffer[(cursorX + x) + TEX_SIZE * (cursorY + y)] = face->glyph->bitmap.buffer[x + abs(face->glyph->bitmap.pitch) * y];
+					texBuffer[(cursorX + x) + TEX_SIZE * (cursorY + y)] = face->glyph->bitmap.buffer[x + face->glyph->bitmap.pitch * y];
 				}
 			}
 

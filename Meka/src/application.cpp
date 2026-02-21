@@ -46,6 +46,7 @@ namespace MK {
 					layer->OnUpdate(dt);
 				}
 
+				/*
 				// draw ui
 				ivec2 dims = Window::getSize();
 				UI::UIContext ui;
@@ -53,6 +54,9 @@ namespace MK {
 
 				glDisable(GL_DEPTH_TEST);
 				glDisable(GL_CULL_FACE);
+				glEnable(GL_BLEND);
+				glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_DST_ALPHA);
+				glDepthMask(GL_FALSE);
 
 				ui.beginFrame({ 0.0f, 0.0f, (f32)dims.x, (f32)dims.y });
 				for (Ref<Layer> layer : m_instance->m_layerStack) {
@@ -61,6 +65,8 @@ namespace MK {
 				ui.endFrame(frame);
 
 				m_instance->m_renderer->draw(frame);
+				glDepthMask(GL_TRUE);
+				*/
 
 				// swap buffers
 				glfwSwapBuffers(Window::GetNative());

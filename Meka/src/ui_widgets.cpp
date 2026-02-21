@@ -1,5 +1,7 @@
 #include <ui/ui_widgets.hpp>
 #include <ui/ui_builder.hpp>
+#include <ui/ui_font.hpp>
+#include <assets.hpp>
 
 namespace MK::UI {
 
@@ -53,10 +55,10 @@ namespace MK::UI {
 			vec3 v3 = vec3(proj * vec4(x + 0, y + h, 0.0f, 1.0f));
 
 			// Add the vertices.
-			frame.vertices[frame.vertCnt++] = { { v0.x, v0.y }, { 0.0f, 1.0f }, { color.x, color.y, color.z } };
-			frame.vertices[frame.vertCnt++] = { { v1.x, v1.y }, { 1.0f, 1.0f }, { color.x, color.y, color.z } };
-			frame.vertices[frame.vertCnt++] = { { v2.x, v2.y }, { 1.0f, 0.0f }, { color.x, color.y, color.z } };
-			frame.vertices[frame.vertCnt++] = { { v3.x, v3.y }, { 0.0f, 0.0f }, { color.x, color.y, color.z } };
+			frame.vertices[frame.vertCnt++] = { { v0.x, v0.y }, { uv0.x, uv0.y }, { color.x, color.y, color.z, color.w }, (f32)texID };
+			frame.vertices[frame.vertCnt++] = { { v1.x, v1.y }, { uv1.x, uv0.y }, { color.x, color.y, color.z, color.w }, (f32)texID };
+			frame.vertices[frame.vertCnt++] = { { v2.x, v2.y }, { uv1.x, uv1.y }, { color.x, color.y, color.z, color.w }, (f32)texID };
+			frame.vertices[frame.vertCnt++] = { { v3.x, v3.y }, { uv0.x, uv1.y }, { color.x, color.y, color.z, color.w }, (f32)texID };
 
 			// Add indices.
 			frame.indices[frame.indexCnt++] = (frame.quadCnt * 4) + 0;
@@ -179,6 +181,69 @@ namespace MK::UI {
 			default:
 				break;
 			}
+		}
+	}
+
+	//===> Text
+	TextWidget::TextWidget() {
+		this->type = Widget::Type::TEXT;
+	}
+	void TextWidget::build(class UIFrame& frame, mat4 proj) {
+
+		// The Add Widget Cmd.
+		auto addWidget = [=](UIFrame& frame) {
+
+			Ref<UI::Font> font = AssetManager::getFont(fontID);
+			if (!font) {
+				std::cout << "\033[31m" << fontID << "is not a valid font!\033[0m\n";
+				return;
+			}
+
+			// Rename stuff
+			vec2 o = { rect.pos.x, rect.pos.y };		// The glyps origin
+
+			for (char c : text) {
+
+				// Get the glyph
+				Glyph g = font->getGlyph(c);
+
+				f32 x = o.x + g.bearing.x;
+				f32 y = o.y - (g.size.y - g.bearing.y);
+
+				// transform vertices
+				vec3 v0 = vec3(proj * vec4(x + 0       , y + 0       , 0.0f, 1.0f));
+				vec3 v1 = vec3(proj * vec4(x + g.size.x, y + 0       , 0.0f, 1.0f));
+				vec3 v2 = vec3(proj * vec4(x + g.size.x, y + g.size.y, 0.0f, 1.0f));
+				vec3 v3 = vec3(proj * vec4(x + 0       , y + g.size.y, 0.0f, 1.0f));
+
+				// Add the vertices.
+				frame.vertices[frame.vertCnt++] = { { v0.x, v0.y }, { g.uv0.x, g.uv0.y }, { color.x, color.y, color.z, color.w }, (f32)texID };
+				frame.vertices[frame.vertCnt++] = { { v1.x, v1.y }, { g.uv1.x, g.uv0.y }, { color.x, color.y, color.z, color.w }, (f32)texID };
+				frame.vertices[frame.vertCnt++] = { { v2.x, v2.y }, { g.uv1.x, g.uv1.y }, { color.x, color.y, color.z, color.w }, (f32)texID };
+				frame.vertices[frame.vertCnt++] = { { v3.x, v3.y }, { g.uv0.x, g.uv1.y }, { color.x, color.y, color.z, color.w }, (f32)texID };
+
+				// Add indices.
+				frame.indices[frame.indexCnt++] = (frame.quadCnt * 4) + 0;
+				frame.indices[frame.indexCnt++] = (frame.quadCnt * 4) + 1;
+				frame.indices[frame.indexCnt++] = (frame.quadCnt * 4) + 2;
+
+				frame.indices[frame.indexCnt++] = (frame.quadCnt * 4) + 2;
+				frame.indices[frame.indexCnt++] = (frame.quadCnt * 4) + 3;
+				frame.indices[frame.indexCnt++] = (frame.quadCnt * 4) + 0;
+
+				// Increment the quad Count.
+				frame.quadCnt += 1;
+
+				// Move to the next position.
+				o.x += g.advance;
+			}
+		};
+
+		frame.overlayDrawCmds.push_back(addWidget);
+
+		// Call build on children
+		for (auto& child : children) {
+			child->build(frame, proj);
 		}
 	}
 } // MK::UI

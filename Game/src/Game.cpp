@@ -15,10 +15,9 @@ namespace MK {
 		terrain.init();
 		camController.init();
 
-		// glPolygonMode(GL_FRONT_AND_BACK, GL_LINE);
 	}
 	void GameLayer::OnDetach() {
-
+		// ...
 	}
 	void GameLayer::OnUpdate(f32 dt) {
 
@@ -37,11 +36,13 @@ namespace MK {
 				ivec3 bp = ht.blockPos + ht.hitNormal;
 				terrain.add(bp.x, bp.y, bp.z, selectedBlock);
 
+				/*
 				std::cout << "Voxel Ray Traversal Summary:\n";
 				std::cout << "Distance to Voxel: " << ht.distance << std::endl;
 				std::cout << "Block Position   : [" << ht.blockPos.x << ", " << ht.blockPos.y << ", " << ht.blockPos.z << "]\n";
 				std::cout << "Face Normal      : [" << ht.hitNormal.x << ", " << ht.hitNormal.y << ", " << ht.hitNormal.z << "]\n";
 				std::cout << "Hit Point        : [" << ht.hitPoint.x << ", " << ht.hitPoint.y << ", " << ht.hitPoint.z << "]\n\n";
+				*/
 			}
 		}
 		if (Input::IsKeyJustPressed(KEY_0)) {
@@ -73,15 +74,13 @@ namespace MK {
 
 		if (camController.ShiftLock()) {
 
-			f32 l = 20.0f;							// length
-			f32 w = 2.0f;							// width / thickness
+			f32 l = 24.0f;							// length
+			f32 w = 4.0f;							// width / thickness
 			vec2 c = vec2(Window::getSize() / 2);	// center
 
 			// Draw Cross-hair.
-			ui.overlay({ c.x - (l / 2), c.y - (w / 2), l, w}, { 0.5f, 0.5f, 0.5f });
-			ui.end();
-			ui.overlay({ c.x - (w / 2), c.y - (l / 2), w, l }, { 0.5f, 0.5f, 0.5f });
-			ui.end();
+			ui.quad({ c.x - (l / 2), c.y - (w / 2), l, w}, { 0.8f, 0.8f, 0.8f, 1.0f });
+			ui.quad({ c.x - (w / 2), c.y - (l / 2), w, l }, { 0.8f, 0.8f, 0.8f, 1.0f });
 
 		}
 

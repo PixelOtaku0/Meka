@@ -1,32 +1,39 @@
 #include <ui/ui_renderer.hpp>
 #include <window.hpp>
+#include <assets.hpp>
 
 // Flat color shader for the UI elements
 const char* vertSrc = R"(
 	#version 430 core
 	layout (location = 0) in vec2 aPos;
 	layout (location = 1) in vec2 aUV;
-	layout (location = 2) in vec3 aCol;
+	layout (location = 2) in vec4 aCol;
+	layout (location = 3) in float aTexID;
 
 	layout (location = 0) out vec2 UV;
-	layout (location = 1) out vec3 Col;
+	layout (location = 1) out vec4 Col;
+	layout (location = 2) out float TexID;
 
 	void main() {
-		gl_Position = vec4(aPos.x, aPos.y, 0.0, 1.0);
+		gl_Position = vec4(aPos, 0.0, 1.0);
 		UV = aUV;
 		Col = aCol;
+		TexID = aTexID;
 	}
 )";
 const char* fragSrc = R"(
 	#version 430 core
 
 	layout (location = 0) in vec2 UV;
-	layout (location = 1) in vec3 Col;
+	layout (location = 1) in vec4 Col;
+	layout (location = 2) in float TexID;
 
 	layout (location = 0) out vec4 fragCol;
 
-	void main() {
-		fragCol = vec4(Col, 1.0);
+	uniform sampler2D u_Font;
+
+	void main() {;
+		fragCol = Col * vec4(1.0, 1.0, 1.0, (texture(u_Font, UV).r));
 	}
 )";
 
@@ -42,7 +49,8 @@ namespace MK::UI {
 		m_vbo.setLayout({
 			AttribType::FLOAT2,
 			AttribType::FLOAT2,
-			AttribType::FLOAT3
+			AttribType::FLOAT4,
+			AttribType::FLOAT1
 		});
 
 		m_ibo.bind();
@@ -73,6 +81,7 @@ namespace MK::UI {
 
 		// Bind Shader, Draw, then Unbind vao
 		m_shader.bind();
+		// m_shader.SetTexture("u_Font", AssetManager::getFont("JBM")->getAtlasTexture()->id, 0);
 		glDrawElements(GL_TRIANGLES, frame.indexCnt, GL_UNSIGNED_INT, (void*)0);
 		m_vao.unbind();
 	}

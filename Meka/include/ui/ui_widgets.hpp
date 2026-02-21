@@ -12,6 +12,7 @@ namespace MK::UI {
 
 		// Widget types
 		enum class Type : u8 {
+			TEXT,
 			PANEL,
 			OVERLAY,
 
@@ -36,7 +37,12 @@ namespace MK::UI {
 
 		// Members
 		Rect rect = {};
+		vec2 uv0 = { 0.0f, 0.0f };
+		vec2 uv1 = { 1.0f, 1.0f };
+		i32 texID = 0;
+
 		std::vector<Ref<Widget>> children;
+
 		Type type = Type::BOX;
 		LayoutMode mode = LayoutMode::FLOW;
 	};
@@ -46,7 +52,7 @@ namespace MK::UI {
 	//===> Panel
 	class PanelWidget : public Widget {
 	public:
-		vec3 color = { 0.0f, 0.0f, 0.0f };
+		vec4 color = { 1.0f, 1.0f, 1.0f, 1.0f };
 		PanelWidget();
 		virtual void build(class UIFrame& frame, mat4 proj) override;
 	};
@@ -69,6 +75,16 @@ namespace MK::UI {
 	public:
 		VBoxWidget();
 		virtual void layout(const Rect& r) override;
+	};
+
+	//===> Text Widget
+	class TextWidget : public Widget {
+	public:
+		vec4 color = { 1.0f, 1.0f, 1.0f, 1.0f };
+		str text = "";
+		str fontID = "";
+		TextWidget();
+		virtual void build(class UIFrame& frame, mat4 proj) override;
 	};
 
 

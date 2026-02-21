@@ -10,6 +10,12 @@ i32 main() {
 
 	MK::Application::Init(spec);
 
+	auto wt = MK::AssetManager::makeTexture("White", 1, 1, 1);
+	u8 data = 0xff;
+	MK::setTextureData(wt, &data);
+
+	MK::AssetManager::loadFont("JBM", "C:/Dev/Meka/assets/fonts/OpenSans-Regular.ttf", 18);
+
 	MK::Application::pushLayer(MakeRef<MK::UILayer>());
 
 	MK::Application::Run();
