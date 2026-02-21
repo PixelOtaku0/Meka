@@ -15,14 +15,14 @@ namespace MK::UI {
 		UIRenderer();
 		~UIRenderer();
 
-		void draw(UIFrame& frame);
+		void draw(UIContext& ctx);
 
 	private:
 		Shader m_shader;
 
-		VertexArray m_vao = {};
-		VertexBuffer m_vbo = {};
-		IndexBuffer m_ibo = {};
+		VertexArray m_vao;
+		VertexBuffer m_vbo;
+		IndexBuffer m_ibo;
 	};
 
 } // MK

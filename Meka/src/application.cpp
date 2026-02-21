@@ -41,32 +41,40 @@ namespace MK {
 				f32 dt = currentTime - m_instance->m_lastFrameTime;
 				m_instance->m_lastFrameTime = currentTime;
 
+				// user defined logic.
+
+				//===> Configure the OpenGL State for normal rendering.
+				glEnable(GL_CULL_FACE);
+				glCullFace(GL_BACK);
+				glFrontFace(GL_CCW);
+				glEnable(GL_DEPTH_TEST);
+
 				// update the layers
 				for (Ref<Layer> layer : m_instance->m_layerStack) {
 					layer->OnUpdate(dt);
 				}
 
-				/*
 				// draw ui
 				ivec2 dims = Window::getSize();
 				UI::UIContext ui;
 				UI::UIFrame frame;
 
+				//===> Configure the OpenGL State for UI rendering.
 				glDisable(GL_DEPTH_TEST);
 				glDisable(GL_CULL_FACE);
 				glEnable(GL_BLEND);
 				glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_DST_ALPHA);
 				glDepthMask(GL_FALSE);
 
+				// update the layers
 				ui.beginFrame({ 0.0f, 0.0f, (f32)dims.x, (f32)dims.y });
 				for (Ref<Layer> layer : m_instance->m_layerStack) {
 					layer->OnUIRender(ui);
 				}
-				ui.endFrame(frame);
+				ui.endFrame();
 
-				m_instance->m_renderer->draw(frame);
+				m_instance->m_renderer->draw(ui);
 				glDepthMask(GL_TRUE);
-				*/
 
 				// swap buffers
 				glfwSwapBuffers(Window::GetNative());

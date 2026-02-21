@@ -30,10 +30,10 @@ const char* fragSrc = R"(
 
 	layout (location = 0) out vec4 fragCol;
 
-	uniform sampler2D u_Font;
+	uniform sampler2D[16] u_textures;
 
 	void main() {;
-		fragCol = Col * vec4(1.0, 1.0, 1.0, (texture(u_Font, UV).r));
+		fragCol = Col * vec4(1.0, 1.0, 1.0, texture(u_textures[int(TexID)], UV).r);
 	}
 )";
 
@@ -68,22 +68,31 @@ namespace MK::UI {
 		m_ibo.del();
 	}
 
-	void UIRenderer::draw(UIFrame& frame) {
+	void UIRenderer::draw(UIContext& ctx) {
 
-		// Bind OpenGL objects.
-		m_vao.bind();
-		m_vbo.bind();
-		m_ibo.bind();
+		// Bind the shader.
+		if (!ctx.frames.empty()) m_shader.bind();
 
-		// Upload Vertices and Indices
-		m_vbo.updData(frame.vertCnt * sizeof(UIVert), frame.vertices.data());
-		m_ibo.updData(frame.indexCnt * sizeof(u32), frame.indices.data());
+		// Draw every frame.
+		for (auto& frame : ctx.frames) {
 
-		// Bind Shader, Draw, then Unbind vao
-		m_shader.bind();
-		// m_shader.SetTexture("u_Font", AssetManager::getFont("JBM")->getAtlasTexture()->id, 0);
-		glDrawElements(GL_TRIANGLES, frame.indexCnt, GL_UNSIGNED_INT, (void*)0);
-		m_vao.unbind();
+			// Bind OpenGL objects.
+			m_vao.bind();
+			m_vbo.bind();
+			m_ibo.bind();
+
+			// Upload Vertices and Indices
+			m_vbo.updData(frame.vertCnt * sizeof(UIVert), frame.vertices.data());
+			m_ibo.updData(frame.indexCnt * sizeof(u32), frame.indices.data());
+
+			// Set uniforms then draw.
+			for (i32 i = 0; i < texCnt; i++) {
+				m_shader.SetTexture("u_textures[" + std::to_string(i) + "]", frame.textures[i], i);
+			}
+			glDrawElements(GL_TRIANGLES, frame.indexCnt, GL_UNSIGNED_INT, (void*)0);
+			m_vao.unbind();
+		}
+
 	}
 
 } // MK

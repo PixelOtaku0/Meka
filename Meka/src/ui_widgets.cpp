@@ -27,9 +27,9 @@ namespace MK::UI {
 			}
 		}
 	}
-	void Widget::build(UIFrame& frame, mat4 proj) {
+	void Widget::build(UIContext& _ctx, mat4 proj) {
 		for (auto& child : children) {
-			child->build(frame, proj);
+			child->build(_ctx, proj);
 		}
 	}
 
@@ -40,13 +40,39 @@ namespace MK::UI {
 	PanelWidget::PanelWidget() {
 		this->type = Type::PANEL;
 	}
-	void PanelWidget::build(UIFrame& frame, mat4 proj) {
+	void PanelWidget::build(UIContext& _ctx, mat4 proj) {
 
 		// Rename stuff
 		f32 x = rect.pos.x, y = rect.pos.y, w = rect.size.x, h = rect.size.y;
 
 		// The Add Widget Cmd.
-		auto addWidget = [=](UIFrame& frame) {
+		auto addWidget = [=](UIContext& ctx) {
+
+			// Check for whether or not the current frame has enough space for another quad.
+			if ((ctx.frames.back().quadCnt + 1) >= maxUIQuadCnt) ctx.frames.emplace_back();
+
+			// Check if the current texture ID is in the frame's texture ID array.
+			i32 Idx = 0;
+			bool found = false;
+
+			//===> go through the array of textures inside the frame's texture array.
+			for (i32 i = 0; i < 16; i++) {
+				if (ctx.frames.back().textures[i] == texID) {
+					found = true;
+					Idx = i;
+					break;
+				}
+			}
+
+			//===> if the texture ID was not found, add the texture ID to the frame's texture array.
+			if (!found) {
+				if (ctx.frames.back().texCnt >= 16) ctx.frames.emplace_back();
+
+				Idx = ctx.frames.back().texCnt++;
+				ctx.frames.back().textures[Idx] = texID;
+			}
+
+			UIFrame& frame = ctx.frames.back();
 
 			// transform vertices
 			vec3 v0 = vec3(proj * vec4(x + 0, y + 0, 0.0f, 1.0f));
@@ -55,10 +81,10 @@ namespace MK::UI {
 			vec3 v3 = vec3(proj * vec4(x + 0, y + h, 0.0f, 1.0f));
 
 			// Add the vertices.
-			frame.vertices[frame.vertCnt++] = { { v0.x, v0.y }, { uv0.x, uv0.y }, { color.x, color.y, color.z, color.w }, (f32)texID };
-			frame.vertices[frame.vertCnt++] = { { v1.x, v1.y }, { uv1.x, uv0.y }, { color.x, color.y, color.z, color.w }, (f32)texID };
-			frame.vertices[frame.vertCnt++] = { { v2.x, v2.y }, { uv1.x, uv1.y }, { color.x, color.y, color.z, color.w }, (f32)texID };
-			frame.vertices[frame.vertCnt++] = { { v3.x, v3.y }, { uv0.x, uv1.y }, { color.x, color.y, color.z, color.w }, (f32)texID };
+			frame.vertices[frame.vertCnt++] = { { v0.x, v0.y }, { uv0.x, uv0.y }, { color.x, color.y, color.z, color.w }, (f32)Idx };
+			frame.vertices[frame.vertCnt++] = { { v1.x, v1.y }, { uv1.x, uv0.y }, { color.x, color.y, color.z, color.w }, (f32)Idx };
+			frame.vertices[frame.vertCnt++] = { { v2.x, v2.y }, { uv1.x, uv1.y }, { color.x, color.y, color.z, color.w }, (f32)Idx };
+			frame.vertices[frame.vertCnt++] = { { v3.x, v3.y }, { uv0.x, uv1.y }, { color.x, color.y, color.z, color.w }, (f32)Idx };
 
 			// Add indices.
 			frame.indices[frame.indexCnt++] = (frame.quadCnt * 4) + 0;
@@ -73,17 +99,13 @@ namespace MK::UI {
 			frame.quadCnt += 1;
 		};
 
-		// Determine whether or not we should delay addition.
-		if (mode == Widget::LayoutMode::FLOW) {
-			addWidget(frame);
-		}
-		else {
-			frame.overlayDrawCmds.push_back(addWidget);
-		}
+		// Decide whether or not to delay batching.
+		if (mode == Widget::LayoutMode::FLOW) addWidget(_ctx);
+		else _ctx.overlayDrawCmds.push_back(addWidget);
 
 		// Call build on children
 		for (auto& child : children) {
-			child->build(frame, proj);
+			child->build(_ctx, proj);
 		}
 	}
 
@@ -188,16 +210,44 @@ namespace MK::UI {
 	TextWidget::TextWidget() {
 		this->type = Widget::Type::TEXT;
 	}
-	void TextWidget::build(class UIFrame& frame, mat4 proj) {
+	void TextWidget::build(UIContext& _ctx, mat4 proj) {
 
 		// The Add Widget Cmd.
-		auto addWidget = [=](UIFrame& frame) {
+		auto addWidget = [=](UIContext& ctx) {
 
+			// Get the font.
 			Ref<UI::Font> font = AssetManager::getFont(fontID);
 			if (!font) {
 				std::cout << "\033[31m" << fontID << "is not a valid font!\033[0m\n";
 				return;
 			}
+			texID = font->getAtlasTexture()->id;
+
+			// Check for whether or not the current frame has enough space for more quads for each letter.
+			if ((ctx.frames.back().quadCnt + text.size()) >= maxUIQuadCnt) ctx.frames.emplace_back();
+
+			// Check if the current texture ID is in the frame's texture ID array.
+			i32 Idx = 0;
+			bool found = false;
+
+			//===> go through the array of textures inside the frame's texture array.
+			for (i32 i = 0; i < 16; i++) {
+				if (ctx.frames.back().textures[i] == texID) {
+					found = true;
+					Idx = i;
+					break;
+				}
+			}
+
+			//===> if the texture ID was not found, add the texture ID to the frame's texture array.
+			if (!found) {
+				if (ctx.frames.back().texCnt >= 16) ctx.frames.emplace_back();
+
+				Idx = ctx.frames.back().texCnt++;
+				ctx.frames.back().textures[Idx] = texID;
+			}
+
+			UIFrame& frame = ctx.frames.back();
 
 			// Rename stuff
 			vec2 o = { rect.pos.x, rect.pos.y };		// The glyps origin
@@ -217,10 +267,10 @@ namespace MK::UI {
 				vec3 v3 = vec3(proj * vec4(x + 0       , y + g.size.y, 0.0f, 1.0f));
 
 				// Add the vertices.
-				frame.vertices[frame.vertCnt++] = { { v0.x, v0.y }, { g.uv0.x, g.uv0.y }, { color.x, color.y, color.z, color.w }, (f32)texID };
-				frame.vertices[frame.vertCnt++] = { { v1.x, v1.y }, { g.uv1.x, g.uv0.y }, { color.x, color.y, color.z, color.w }, (f32)texID };
-				frame.vertices[frame.vertCnt++] = { { v2.x, v2.y }, { g.uv1.x, g.uv1.y }, { color.x, color.y, color.z, color.w }, (f32)texID };
-				frame.vertices[frame.vertCnt++] = { { v3.x, v3.y }, { g.uv0.x, g.uv1.y }, { color.x, color.y, color.z, color.w }, (f32)texID };
+				frame.vertices[frame.vertCnt++] = { { v0.x, v0.y }, { g.uv0.x, g.uv0.y }, { color.x, color.y, color.z, color.w }, (f32)Idx };
+				frame.vertices[frame.vertCnt++] = { { v1.x, v1.y }, { g.uv1.x, g.uv0.y }, { color.x, color.y, color.z, color.w }, (f32)Idx };
+				frame.vertices[frame.vertCnt++] = { { v2.x, v2.y }, { g.uv1.x, g.uv1.y }, { color.x, color.y, color.z, color.w }, (f32)Idx };
+				frame.vertices[frame.vertCnt++] = { { v3.x, v3.y }, { g.uv0.x, g.uv1.y }, { color.x, color.y, color.z, color.w }, (f32)Idx };
 
 				// Add indices.
 				frame.indices[frame.indexCnt++] = (frame.quadCnt * 4) + 0;
@@ -239,11 +289,11 @@ namespace MK::UI {
 			}
 		};
 
-		frame.overlayDrawCmds.push_back(addWidget);
+		_ctx.overlayDrawCmds.push_back(addWidget);
 
 		// Call build on children
 		for (auto& child : children) {
-			child->build(frame, proj);
+			child->build(_ctx, proj);
 		}
 	}
 } // MK::UI

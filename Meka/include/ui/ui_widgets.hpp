@@ -33,7 +33,7 @@ namespace MK::UI {
 
 		// Methods
 		virtual void layout(const Rect& r);
-		virtual void build(class UIFrame& frame, mat4 proj);
+		virtual void build(class UIContext& ctx, mat4 proj);
 
 		// Members
 		Rect rect = {};
@@ -53,8 +53,9 @@ namespace MK::UI {
 	class PanelWidget : public Widget {
 	public:
 		vec4 color = { 1.0f, 1.0f, 1.0f, 1.0f };
+
 		PanelWidget();
-		virtual void build(class UIFrame& frame, mat4 proj) override;
+		virtual void build(class UIContext& ctx, mat4 proj) override;
 	};
 
 	//====> Box Widget
@@ -83,8 +84,9 @@ namespace MK::UI {
 		vec4 color = { 1.0f, 1.0f, 1.0f, 1.0f };
 		str text = "";
 		str fontID = "";
+
 		TextWidget();
-		virtual void build(class UIFrame& frame, mat4 proj) override;
+		virtual void build(class UIContext& ctx, mat4 proj) override;
 	};
 
 

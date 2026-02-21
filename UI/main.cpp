@@ -14,7 +14,7 @@ i32 main() {
 	u8 data = 0xff;
 	MK::setTextureData(wt, &data);
 
-	MK::AssetManager::loadFont("JBM", "C:/Dev/Meka/assets/fonts/OpenSans-Regular.ttf", 18);
+	MK::AssetManager::loadFont("JBM", "C:/Dev/Meka/assets/fonts/OpenSans-Regular.ttf", 48);
 
 	MK::Application::pushLayer(MakeRef<MK::UILayer>());
 

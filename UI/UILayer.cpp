@@ -13,8 +13,6 @@ namespace MK {
 	}
 	void UILayer::OnUpdate(f32 dt) {
 
-		glEnable(GL_BLEND);
-		glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_DST_ALPHA);
 		glClearColor(0.1f, 0.1f, 0.1f, 1.0f);
 		glClear(GL_COLOR_BUFFER_BIT);
 
@@ -23,9 +21,11 @@ namespace MK {
 	}
 	void UILayer::OnUIRender(UI::UIContext& ui) {
 
-		ui.text("JBM", "Current FPS = " + std::to_string(FPS), { 16.0f, 16.0f }, { 0.1f, 0.3f, 0.5f, 1.0f });
+		vec2 mpos = Input::GetMousePos();
 
-		ui.image({ 120.0f, 120.0f, 540.0f, 540.0f });
+		ui.quad({ 16.0f, 16.0f, 512.0f, 512.0f }, { 1.0f, 0.0f, 0.0f, 1.0f });
+
+		ui.text("JBM", "Hello World", { mpos.x, mpos.y }, { 0.1f, 0.3f, 0.5f, 1.0f });
 
 	}
 

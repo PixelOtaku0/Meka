@@ -4,6 +4,15 @@
 
 namespace MK::UI {
 
+	UIFrame::UIFrame() {
+		addTexture(AssetManager::getTexture("White")->id);
+	}
+
+	bool UIFrame::addTexture(u32 texID) {
+		if (texCnt < 16) textures[texCnt++] = texID;
+		return false;
+	}
+
 	// UI
 	UIContext::UIContext() {
 		m_box = MakeRef<UI::BoxWidget>();
@@ -13,7 +22,7 @@ namespace MK::UI {
 		m_box->rect = rect;
 		m_stack.push_back(m_box.get());
 	}
-	void UIContext::endFrame(UI::UIFrame& frame) {
+	void UIContext::endFrame() {
 		m_stack.pop_back();
 
 		if (!m_stack.empty()) {
@@ -21,15 +30,11 @@ namespace MK::UI {
 			return;
 		}
 
-		// Build the mesh.
-		frame.textures[0] = AssetManager::getTexture("White")->id;
-		// frame.textures[1] = AssetManager::getFont("JBM")->getAtlasTexture()->id;
+		frames.emplace_back();
 
 		m_box->layout(m_box->rect);
-		m_box->build(frame, m_proj);
-		for (auto& cmd : frame.overlayDrawCmds) {
-			cmd(frame);
-		}
+		m_box->build((*this), m_proj);
+		for (auto& cmd : overlayDrawCmds) cmd(*this);
 	}
 
 	bool UIContext::vbox() {
@@ -47,6 +52,7 @@ namespace MK::UI {
 	bool UIContext::quad(const Rect& rect, const vec4& color) {
 		Ref<UI::PanelWidget> widget = MakeRef<UI::PanelWidget>();
 
+		widget->texID = AssetManager::getTexture("White")->id;
 		widget->rect = rect;
 		widget->color = color;
 		widget->mode = Widget::LayoutMode::ABSOLUTE;
@@ -57,6 +63,7 @@ namespace MK::UI {
 	bool UIContext::panel(const vec4& color) {
 		Ref<UI::PanelWidget> widget = MakeRef<UI::PanelWidget>();
 
+		widget->texID = AssetManager::getTexture("White")->id;
 		widget->color = color;
 
 		m_stack.back()->children.push_back(widget);
@@ -66,6 +73,8 @@ namespace MK::UI {
 	bool UIContext::overlay(const Rect& rect, const vec4& color) {
 		Ref<UI::PanelWidget> widget = MakeRef<UI::PanelWidget>();
 
+
+		widget->texID = AssetManager::getTexture("White")->id;
 		widget->rect = rect;
 		widget->color = color;
 		widget->mode = Widget::LayoutMode::ABSOLUTE;
@@ -77,6 +86,7 @@ namespace MK::UI {
 	bool UIContext::image(const Rect& rect, i32 texID, const vec2& uv0, const vec2& uv1, const vec4& color) {
 		Ref<UI::PanelWidget> widget = MakeRef<UI::PanelWidget>();
 
+		widget->texID = texID;
 		widget->uv0 = uv0;
 		widget->uv1 = uv1;
 		widget->rect = rect;
@@ -89,6 +99,10 @@ namespace MK::UI {
 	bool UIContext::text(const str& font, const str& Text, const vec2& pos, const vec4& color) {
 		Ref<UI::TextWidget> widget = MakeRef<UI::TextWidget>();
 
+		auto ft = AssetManager::getFont(font);
+		if (!ft) return false;
+
+		widget->texID = ft->getAtlasTexture()->id;
 		widget->rect = { pos.x, pos.y, 0.0f, 0.0f };
 		widget->fontID = font;
 		widget->text = Text;
