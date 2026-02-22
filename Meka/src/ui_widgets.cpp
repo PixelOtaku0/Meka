@@ -250,7 +250,7 @@ namespace MK::UI {
 			UIFrame& frame = ctx.frames.back();
 
 			// Rename stuff
-			vec2 o = { rect.pos.x, rect.pos.y };		// The glyps origin
+			vec2 o = { rect.pos.x, rect.pos.y + font->getLineHeight() };		// The glyps origin
 
 			for (char c : text) {
 
@@ -258,7 +258,7 @@ namespace MK::UI {
 				Glyph g = font->getGlyph(c);
 
 				f32 x = o.x + g.bearing.x;
-				f32 y = o.y - (g.size.y - g.bearing.y);
+				f32 y = o.y - g.bearing.y;
 
 				// transform vertices
 				vec3 v0 = vec3(proj * vec4(x + 0       , y + 0       , 0.0f, 1.0f));

@@ -32,8 +32,8 @@ const char* fragSrc = R"(
 
 	uniform sampler2D[16] u_textures;
 
-	void main() {;
-		fragCol = Col * vec4(1.0, 1.0, 1.0, texture(u_textures[int(TexID)], UV).r);
+	void main() {
+		fragCol = vec4(Col.rgb, Col.a * texture(u_textures[int(TexID)], UV).r);
 	}
 )";
 

@@ -67,7 +67,7 @@ namespace MK {
 	void GameLayer::OnUIRender(UI::UIContext& ui) {
 
 		ivec3 pos = ivec3(camController.getPos());
-		ui.text("font0", "Player Pos: [" + std::to_string(pos.x) + ", " + std::to_string(pos.y) +", " + std::to_string(pos.z) +"]", {8.0f, 8.0f}, {0.3f, 0.8f, 0.4f, 1.0f});
+		ui.text("font0", "Player Pos: [" + std::to_string(pos.x) + ", " + std::to_string(pos.y) +", " + std::to_string(pos.z) +"]", {8.0f, 24.0f}, {0.3f, 0.8f, 0.4f, 1.0f});
 
 		if (camController.ShiftLock()) {
 
@@ -78,6 +78,8 @@ namespace MK {
 			// Draw Cross-hair.
 			ui.quad({ c.x - (l / 2), c.y - (w / 2), l, w}, { 0.8f, 0.8f, 0.8f, 1.0f });
 			ui.quad({ c.x - (w / 2), c.y - (l / 2), w, l }, { 0.8f, 0.8f, 0.8f, 1.0f });
+
+			ui.quad({ 32.0f, 32.0f, 256.0f, 256.0f }, { 0.8f, 0.6f, 0.5f, 0.3f });
 
 		}
 

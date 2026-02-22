@@ -29,7 +29,7 @@ namespace MK::UI {
 
 		// Set the pixel sizes we'll be loading.
 		FT_Set_Pixel_Sizes(face, 0, fontSize);
-		this->m_lineHeight = (face->size && face->size->metrics.height) ? face->size && face->size->metrics.height >> 6 : fontSize;
+		this->m_lineHeight = (face->size && face->size->metrics.height) ? face->size->metrics.height >> 6 : fontSize;
 
 		// Texture generation data.
 		i32 padding = 4;

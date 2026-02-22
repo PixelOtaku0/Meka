@@ -60,18 +60,27 @@ namespace MK {
 
             // get the format of the texture
             GLenum format;
+            GLenum internal_format;
+
             if (texture->nrChannels == 1) {
-                format = GL_RED;
+                format = GL_R8;
+                internal_format = GL_RED;
+                glPixelStorei(GL_UNPACK_ALIGNMENT, 1);      // Important for 1 byte rows. This prevents corruption a bit later.
+
+                glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_SWIZZLE_R, GL_RED);
+                glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_SWIZZLE_G, GL_ONE);
+                glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_SWIZZLE_B, GL_ONE);
+                glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_SWIZZLE_A, GL_ONE);
             }
             else if (texture->nrChannels == 3) {
-                format = GL_RGB;
+                format = internal_format = GL_RGB;
             }
             else if (texture->nrChannels == 4) {
-                format = GL_RGBA;
+                format = internal_format = GL_RGBA;
             }
 
             // Set the pixel data then generate a mipmap.
-            glTexImage2D(GL_TEXTURE_2D, 0, format, texture->width, texture->height, 0, format, GL_UNSIGNED_BYTE, pixel_data);
+            glTexImage2D(GL_TEXTURE_2D, 0, format, texture->width, texture->height, 0, internal_format, GL_UNSIGNED_BYTE, pixel_data);
             glGenerateMipmap(GL_TEXTURE_2D);
         }
 	}

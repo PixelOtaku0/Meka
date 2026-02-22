@@ -44,10 +44,12 @@ namespace MK {
 				// user defined logic.
 
 				//===> Configure the OpenGL State for normal rendering.
+				glEnable(GL_DEPTH_TEST);
+				glDepthMask(GL_TRUE);
 				glEnable(GL_CULL_FACE);
 				glCullFace(GL_BACK);
 				glFrontFace(GL_CCW);
-				glEnable(GL_DEPTH_TEST);
+				glDisable(GL_BLEND);
 
 				// update the layers
 				for (Ref<Layer> layer : m_instance->m_layerStack) {
@@ -62,9 +64,9 @@ namespace MK {
 				//===> Configure the OpenGL State for UI rendering.
 				glDisable(GL_DEPTH_TEST);
 				glDisable(GL_CULL_FACE);
-				glEnable(GL_BLEND);
-				glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_DST_ALPHA);
 				glDepthMask(GL_FALSE);
+				glEnable(GL_BLEND);
+				glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
 
 				// update the layers
 				ui.beginFrame({ 0.0f, 0.0f, (f32)dims.x, (f32)dims.y });
@@ -74,7 +76,6 @@ namespace MK {
 				ui.endFrame();
 
 				m_instance->m_renderer->draw(ui);
-				glDepthMask(GL_TRUE);
 
 				// swap buffers
 				glfwSwapBuffers(Window::GetNative());

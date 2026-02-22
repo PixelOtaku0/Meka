@@ -11,7 +11,7 @@ i32 main() {
 	MK::Application::Init(spec);
 
 	// Load font.
-	MK::AssetManager::loadFont("JBM", "assets/fonts/JetBrainsMono-Regular.ttf", 48);
+	MK::AssetManager::loadFont("JBM", "assets/fonts/JetBrainsMono-Regular.ttf", 72);
 
 	MK::Application::pushLayer(MakeRef<MK::UILayer>());
 
