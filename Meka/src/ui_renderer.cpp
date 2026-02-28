@@ -32,8 +32,14 @@ const char* fragSrc = R"(
 
 	uniform sampler2D[16] u_textures;
 
+	float sdfRounding()
+
 	void main() {
-		fragCol = vec4(Col.rgb, Col.a * texture(u_textures[int(TexID)], UV).r);
+		if (int(TexID) == 0) {
+			fragCol = vec4(1.0);
+		} else {
+			fragCol = vec4(Col.rgb, Col.a * texture(u_textures[int(TexID)], UV).r);
+		}
 	}
 )";
 

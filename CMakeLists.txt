@@ -23,4 +23,4 @@ add_subdirectory(extern/freetype2)
 # Project Sub-directories
 add_subdirectory(Meka)
 add_subdirectory(Game)
-add_subdirectory(UI)
+add_subdirectory(Tests)

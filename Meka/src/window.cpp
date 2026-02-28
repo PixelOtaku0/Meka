@@ -68,6 +68,7 @@ namespace MK {
 			// Set viewport
 			m_instance->m_size = { width, height };
 			glViewport(0, 0, width, height);
+			glfwSwapInterval(0);
 
 			// setup callbacks
 			// ...

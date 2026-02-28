@@ -1,5 +1,5 @@
 #include <Meka/Meka.hpp>
-#include "UILayer.hpp"
+#include "TestLayer.hpp"
 
 i32 main() {
 
@@ -11,9 +11,9 @@ i32 main() {
 	MK::Application::Init(spec);
 
 	// Load font.
-	MK::AssetManager::loadFont("JBM", "assets/fonts/JetBrainsMono-Regular.ttf", 72);
+	MK::AssetManager::loadFont("JBM", "assets/fonts/JetBrainsMono-Regular.ttf", 18);
 
-	MK::Application::pushLayer(MakeRef<MK::UILayer>());
+	MK::Application::pushLayer(MakeRef<MK::TestLayer>());
 
 	MK::Application::Run();
 	MK::Application::Shutdown();

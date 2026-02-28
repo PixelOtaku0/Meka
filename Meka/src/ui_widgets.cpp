@@ -254,6 +254,12 @@ namespace MK::UI {
 
 			for (char c : text) {
 
+				// special characters
+				if (c == '\n') {
+					o.x = rect.pos.x;
+					o.y += font->getLineHeight();
+				}
+
 				// Get the glyph
 				Glyph g = font->getGlyph(c);
 

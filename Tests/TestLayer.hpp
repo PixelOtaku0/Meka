@@ -4,9 +4,9 @@
 
 namespace MK {
 
-	class UILayer : public MK::Layer {
+	class TestLayer : public MK::Layer {
 	public:
-		UILayer() = default;
+		TestLayer() = default;
 
 		virtual void OnAttach() override;
 		virtual void OnDetach() override;
