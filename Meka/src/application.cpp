@@ -16,6 +16,9 @@ namespace MK {
 			m_instance->m_cwd = std::filesystem::current_path();
 			m_instance->m_root = (spec.RootDir.empty()) ? m_instance->m_cwd : spec.RootDir;
 
+			// init times
+			Times::Init();
+
 			// init window.
 			Window::Init();
 			Window::Setup(spec.Width, spec.Height, spec.Title);
@@ -33,13 +36,9 @@ namespace MK {
 		if (m_instance) {
 			while (!glfwWindowShouldClose(Window::GetNative())) {
 
-				// update the input
+				// Update subsystems
+				Times::Update();
 				Input::Update();
-
-				// calculate the delta time
-				f32 currentTime = glfwGetTime();
-				f32 dt = currentTime - m_instance->m_lastFrameTime;
-				m_instance->m_lastFrameTime = currentTime;
 
 				// user defined logic.
 
@@ -53,7 +52,7 @@ namespace MK {
 
 				// update the layers
 				for (Ref<Layer> layer : m_instance->m_layerStack) {
-					layer->OnUpdate(dt);
+					layer->OnUpdate(Times::getDeltaTime());
 				}
 
 				// draw ui
@@ -93,6 +92,7 @@ namespace MK {
 			AssetManager::Shutdown();
 			Input::Shutdown();
 			Window::Shutdown();
+			Times::Shutdown();
 
 			//====> Delete Application Instance	
 			delete m_instance;

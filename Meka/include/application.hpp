@@ -1,5 +1,6 @@
 #pragma once
 
+#include "times.hpp"
 #include "window.hpp"
 #include "input.hpp"
 #include "layer.hpp"
@@ -39,7 +40,6 @@ namespace MK {
 
 		std::filesystem::path m_root = {};												// The root directory.
 		std::filesystem::path m_cwd = {};												// The application excecution path.
-		f32 m_lastFrameTime = 0.0f;														// to be used for calculating the delta time between frames.
 
 	private:
 		LayerStack m_layerStack;
