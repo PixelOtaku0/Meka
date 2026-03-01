@@ -22,7 +22,10 @@ namespace MK {
 	void TestLayer::OnUIRender(UI::UIContext& ui) {
 
 		vec2 mpos = Input::GetMousePos();
-		ui.quad({ mpos.x, mpos.y, 512.0f, 512.0f }, { 0.5f, 0.4f, 0.3f, 1.0f });
+		UI::Widget::Style s = {};
+		s.color = { 1.0f, 0.0, 0.0, 1.0 };
+		s.rounding = 12.0f;
+		ui.quad({ mpos.x, mpos.y, 512.0f, 512.0f }, s);
 
 	}
 

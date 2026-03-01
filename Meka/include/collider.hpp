@@ -5,8 +5,8 @@
 namespace MK {
 
 	struct Rect {
-		vec2 pos = {};
-		vec2 size = {};
+		vec2 pos = { 0.0f, 0.0f };
+		vec2 size = { 1.0f, 1.0f };
 
 		Rect() = default;
 		Rect(const vec2& _pos, const vec2& _size);

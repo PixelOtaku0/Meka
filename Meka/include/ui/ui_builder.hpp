@@ -49,11 +49,11 @@ namespace MK::UI {
 
 		bool vbox();
 		bool hbox();
-		bool panel(const vec4& color = { 1.0f, 1.0f, 1.0f, 1.0f });
-		bool quad(const Rect& rect = { 0.0f, 0.0f, 16.0f, 16.0f }, const vec4& color = { 1.0f, 1.0f, 1.0f, 1.0f });
-		bool overlay(const Rect& rect = { 0.0f, 0.0f, 16.0f, 16.0f }, const vec4& color = { 1.0f, 1.0f, 1.0f, 1.0f });
-		bool text(const str& font, const str& Text, const vec2& pos, const vec4& color = { 1.0f, 1.0f, 1.0f, 1.0f });
-		bool image(const Rect& rect = { 0.0f, 0.0f, 16.0f, 16.0f }, i32 texID = 0, const vec2& uv0 = { 0.0f, 0.0f }, const vec2& uv1 = { 1.0f, 1.0f }, const vec4& color = { 1.0f, 1.0f, 1.0f, 1.0f });
+		bool panel(const Widget::Style& style);
+		bool quad(const Rect& rect = {}, const Widget::Style& style = {});
+		bool overlay(const Rect& rect = {}, const Widget::Style& style = {});
+		bool text(const str& font, const str& Text, const vec2& pos, const Widget::Style& style = {});
+		bool image(const Rect& rect = {}, i32 texID = 0, const vec2& uv0 = { 0.0f, 0.0f }, const vec2& uv1 = { 1.0f, 1.0f }, const Widget::Style& style = {});
 		void end();
 
 	private:

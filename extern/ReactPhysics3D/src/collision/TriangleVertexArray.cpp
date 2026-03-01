@@ -157,9 +157,9 @@ Vector3 TriangleVertexArray::getVertex(uint32 vertexIndex) const {
         const double* vertices = static_cast<const double*>(vertexPointer);
         return Vector3(decimal(vertices[0]), decimal(vertices[1]), decimal(vertices[2]));
     }
-    else {
-        assert(false);
-    }
+
+    return Vector3();
+    assert(false);
 }
 
 // Return a vertex normal of the array

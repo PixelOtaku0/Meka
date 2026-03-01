@@ -27,6 +27,14 @@ namespace MK::UI {
 			ABSOLUTE,
 		};
 
+		// Style information
+		struct Style {
+			vec4 color = vec4(1.0f);
+			f32 rounding = 8.0f;
+
+			Style() = default;
+		};
+
 		// Constructor and destructor
 		Widget() = default;
 		virtual ~Widget() = default;
@@ -40,11 +48,14 @@ namespace MK::UI {
 		vec2 uv0 = { 0.0f, 0.0f };
 		vec2 uv1 = { 1.0f, 1.0f };
 		i32 texID = 0;
+		
+		Type type = Type::BOX;
+		LayoutMode mode = LayoutMode::FLOW;
+		
+		Style style;
 
 		std::vector<Ref<Widget>> children;
 
-		Type type = Type::BOX;
-		LayoutMode mode = LayoutMode::FLOW;
 	};
 
 	// Widgets
@@ -52,8 +63,6 @@ namespace MK::UI {
 	//===> Panel
 	class PanelWidget : public Widget {
 	public:
-		vec4 color = { 1.0f, 1.0f, 1.0f, 1.0f };
-
 		PanelWidget();
 		virtual void build(class UIContext& ctx, mat4 proj) override;
 	};
@@ -81,7 +90,6 @@ namespace MK::UI {
 	//===> Text Widget
 	class TextWidget : public Widget {
 	public:
-		vec4 color = { 1.0f, 1.0f, 1.0f, 1.0f };
 		str text = "";
 		str fontID = "";
 

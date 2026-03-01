@@ -11,6 +11,7 @@ target_sources(Meka PRIVATE "${SRC}")
 target_include_directories(Meka PUBLIC
     "${CMAKE_CURRENT_SOURCE_DIR}/include/"
     "${CMAKE_SOURCE_DIR}/extern/freetype2/include/"
+    "${CMAKE_SOURCE_DIR}/extern/ReactPhysics3D/include/"
     "${CMAKE_SOURCE_DIR}/extern/"
     "${CMAKE_SOURCE_DIR}/"
 )
@@ -35,4 +36,5 @@ target_link_libraries(Meka PUBLIC
     glfw
     freetype
     glm
+    reactphysics3d
 )

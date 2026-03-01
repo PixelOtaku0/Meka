@@ -81,10 +81,10 @@ namespace MK::UI {
 			vec3 v3 = vec3(proj * vec4(x + 0, y + h, 0.0f, 1.0f));
 
 			// Add the vertices.
-			frame.vertices[frame.vertCnt++] = { { v0.x, v0.y }, { uv0.x, uv0.y }, { color.x, color.y, color.z, color.w }, { x, y, w, h }, (f32)Idx, 24.0 };
-			frame.vertices[frame.vertCnt++] = { { v1.x, v1.y }, { uv1.x, uv0.y }, { color.x, color.y, color.z, color.w }, { x, y, w, h }, (f32)Idx, 24.0 };
-			frame.vertices[frame.vertCnt++] = { { v2.x, v2.y }, { uv1.x, uv1.y }, { color.x, color.y, color.z, color.w }, { x, y, w, h }, (f32)Idx, 24.0 };
-			frame.vertices[frame.vertCnt++] = { { v3.x, v3.y }, { uv0.x, uv1.y }, { color.x, color.y, color.z, color.w }, { x, y, w, h }, (f32)Idx, 24.0 };
+			frame.vertices[frame.vertCnt++] = { { v0.x, v0.y }, { uv0.x, uv0.y }, { style.color.x, style.color.y, style.color.z, style.color.w }, { x, y, w, h }, (f32)Idx, style.rounding };
+			frame.vertices[frame.vertCnt++] = { { v1.x, v1.y }, { uv1.x, uv0.y }, { style.color.x, style.color.y, style.color.z, style.color.w }, { x, y, w, h }, (f32)Idx, style.rounding };
+			frame.vertices[frame.vertCnt++] = { { v2.x, v2.y }, { uv1.x, uv1.y }, { style.color.x, style.color.y, style.color.z, style.color.w }, { x, y, w, h }, (f32)Idx, style.rounding };
+			frame.vertices[frame.vertCnt++] = { { v3.x, v3.y }, { uv0.x, uv1.y }, { style.color.x, style.color.y, style.color.z, style.color.w }, { x, y, w, h }, (f32)Idx, style.rounding };
 
 			// Add indices.
 			frame.indices[frame.indexCnt++] = (frame.quadCnt * 4) + 0;
@@ -273,10 +273,10 @@ namespace MK::UI {
 				vec3 v3 = vec3(proj * vec4(x + 0       , y + g.size.y, 0.0f, 1.0f));
 
 				// Add the vertices.
-				frame.vertices[frame.vertCnt++] = { { v0.x, v0.y }, { g.uv0.x, g.uv0.y }, { color.x, color.y, color.z, color.w }, { rect.pos.x, rect.pos.y, g.size.x, g.size.y }, (f32)Idx, 0.0f };
-				frame.vertices[frame.vertCnt++] = { { v1.x, v1.y }, { g.uv1.x, g.uv0.y }, { color.x, color.y, color.z, color.w }, { rect.pos.x, rect.pos.y, g.size.x, g.size.y }, (f32)Idx, 0.0f };
-				frame.vertices[frame.vertCnt++] = { { v2.x, v2.y }, { g.uv1.x, g.uv1.y }, { color.x, color.y, color.z, color.w }, { rect.pos.x, rect.pos.y, g.size.x, g.size.y }, (f32)Idx, 0.0f };
-				frame.vertices[frame.vertCnt++] = { { v3.x, v3.y }, { g.uv0.x, g.uv1.y }, { color.x, color.y, color.z, color.w }, { rect.pos.x, rect.pos.y, g.size.x, g.size.y }, (f32)Idx, 0.0f };
+				frame.vertices[frame.vertCnt++] = { { v0.x, v0.y }, { g.uv0.x, g.uv0.y }, { style.color.x, style.color.y, style.color.z, style.color.w }, { rect.pos.x, rect.pos.y, g.size.x, g.size.y }, (f32)Idx, 0.0f };
+				frame.vertices[frame.vertCnt++] = { { v1.x, v1.y }, { g.uv1.x, g.uv0.y }, { style.color.x, style.color.y, style.color.z, style.color.w }, { rect.pos.x, rect.pos.y, g.size.x, g.size.y }, (f32)Idx, 0.0f };
+				frame.vertices[frame.vertCnt++] = { { v2.x, v2.y }, { g.uv1.x, g.uv1.y }, { style.color.x, style.color.y, style.color.z, style.color.w }, { rect.pos.x, rect.pos.y, g.size.x, g.size.y }, (f32)Idx, 0.0f };
+				frame.vertices[frame.vertCnt++] = { { v3.x, v3.y }, { g.uv0.x, g.uv1.y }, { style.color.x, style.color.y, style.color.z, style.color.w }, { rect.pos.x, rect.pos.y, g.size.x, g.size.y }, (f32)Idx, 0.0f };
 
 				// Add indices.
 				frame.indices[frame.indexCnt++] = (frame.quadCnt * 4) + 0;

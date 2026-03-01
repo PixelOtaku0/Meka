@@ -49,16 +49,18 @@ const char* fragSrc = R"(
 	float roundingSDF(vec2 p, vec2 s, float r) {
 		vec2 q = abs(p) - (s * 0.5) + r;
 		float d = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r;
-		return d;
+		float a = 1.0 - smoothstep(0.0, fwidth(d), d);
+		return a;
 	}
 
 	void main() {
-		// fragCol = vec4(Color.rgb, Color.a * texture(u_textures[int(TexID)], UV).r);
 
-		// Rounding SDF
-		float d = roundingSDF(Pos, Rect.zw, Rounding);
-		float a = 1.0 - smoothstep(0.0, fwidth(d), d);
-		fragCol = vec4(1.0 - d, 1.0 - d, 0.0, a);
+		if (int(TexID) == 0) {
+			fragCol = vec4(Color.rgb, Color.a * texture(u_textures[int(TexID)], UV).r * roundingSDF(Pos, Rect.zw, Rounding));
+		} else {
+			fragCol = vec4(Color.rgb, Color.a * texture(u_textures[int(TexID)], UV).r);
+		}
+
 	}
 )";
 

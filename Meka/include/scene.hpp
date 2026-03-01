@@ -5,7 +5,25 @@
 
 namespace MK {
 
-	class Scene;
+	class Entity;
+
+	class Scene {
+	public:
+		Scene() = default;
+
+		// Create a new entity.
+		Entity creatEntity();
+
+		// Delete an entity.
+		void destroyEntity(Entity entity);
+
+		// Get the registry.
+		entt::registry& get();
+
+	private:
+		entt::registry m_registry;
+		friend class Entity;
+	};
 
 	class Entity {
 	public:
@@ -41,8 +59,6 @@ namespace MK {
 			return m_scene->m_registry.all_of<T>(m_id);
 		}
 
-
-
 		//====> Operator overloads
 
 		operator bool() const { return m_id != entt::null; }
@@ -60,24 +76,6 @@ namespace MK {
 		entt::entity m_id = entt::null;
 		Scene* m_scene = nullptr;
 		friend class Scene;
-	};
-
-	class Scene {
-	public:
-		Scene() = default;
-
-		// Create a new entity.
-		Entity creatEntity();
-
-		// Delete an entity.
-		void destroyEntity(Entity entity);
-
-		// Get the registry.
-		entt::registry& get();
-
-	private:
-		entt::registry m_registry;
-		friend class Entity;
 	};
 
 } // MK
