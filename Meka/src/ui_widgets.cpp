@@ -81,10 +81,10 @@ namespace MK::UI {
 			vec3 v3 = vec3(proj * vec4(x + 0, y + h, 0.0f, 1.0f));
 
 			// Add the vertices.
-			frame.vertices[frame.vertCnt++] = { { v0.x, v0.y }, { uv0.x, uv0.y }, { color.x, color.y, color.z, color.w }, { rect.pos.x, rect.pos.y, rect.size.x, rect.size.y }, (f32)Idx, 4.0 };
-			frame.vertices[frame.vertCnt++] = { { v1.x, v1.y }, { uv1.x, uv0.y }, { color.x, color.y, color.z, color.w }, { rect.pos.x, rect.pos.y, rect.size.x, rect.size.y }, (f32)Idx, 4.0 };
-			frame.vertices[frame.vertCnt++] = { { v2.x, v2.y }, { uv1.x, uv1.y }, { color.x, color.y, color.z, color.w }, { rect.pos.x, rect.pos.y, rect.size.x, rect.size.y }, (f32)Idx, 4.0 };
-			frame.vertices[frame.vertCnt++] = { { v3.x, v3.y }, { uv0.x, uv1.y }, { color.x, color.y, color.z, color.w }, { rect.pos.x, rect.pos.y, rect.size.x, rect.size.y }, (f32)Idx, 4.0 };
+			frame.vertices[frame.vertCnt++] = { { v0.x, v0.y }, { uv0.x, uv0.y }, { color.x, color.y, color.z, color.w }, { x, y, w, h }, (f32)Idx, 24.0 };
+			frame.vertices[frame.vertCnt++] = { { v1.x, v1.y }, { uv1.x, uv0.y }, { color.x, color.y, color.z, color.w }, { x, y, w, h }, (f32)Idx, 24.0 };
+			frame.vertices[frame.vertCnt++] = { { v2.x, v2.y }, { uv1.x, uv1.y }, { color.x, color.y, color.z, color.w }, { x, y, w, h }, (f32)Idx, 24.0 };
+			frame.vertices[frame.vertCnt++] = { { v3.x, v3.y }, { uv0.x, uv1.y }, { color.x, color.y, color.z, color.w }, { x, y, w, h }, (f32)Idx, 24.0 };
 
 			// Add indices.
 			frame.indices[frame.indexCnt++] = (frame.quadCnt * 4) + 0;

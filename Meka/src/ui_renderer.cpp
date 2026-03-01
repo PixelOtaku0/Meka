@@ -12,15 +12,19 @@ const char* vertSrc = R"(
 	layout (location = 4) in float aTexID;
 	layout (location = 5) in float aRounding;
 
-	layout (location = 0) out vec2  UV;
-	layout (location = 1) out vec4  Color;
-	layout (location = 2) out vec4  Rect;
-	layout (location = 3) out float TexID;
-	layout (location = 4) out float Rounding;
+	layout (location = 0) out vec2  Pos;
+	layout (location = 1) out vec2  UV;
+	layout (location = 2) out vec4  Color;
+	layout (location = 3) out vec4  Rect;
+	layout (location = 4) out float TexID;
+	layout (location = 5) out float Rounding;
+
+	uniform vec2 u_WindowSize;
 
 	void main() {
 		gl_Position = vec4(aPos, 0.0, 1.0);
-
+		
+		Pos = (vec2(aPos.x, -aPos.y) * 0.5 + 0.5) * u_WindowSize - (aRect.xy + aRect.zw * 0.5);
 		UV = aUV;
 		Color = aColor;
 		Rect = aRect;
@@ -31,18 +35,30 @@ const char* vertSrc = R"(
 const char* fragSrc = R"(
 	#version 430 core
 
-	layout (location = 0) in vec2  UV;
-	layout (location = 1) in vec4  Color;
-	layout (location = 2) in vec4  Rect;
-	layout (location = 3) in float TexID;
-	layout (location = 4) in float Rounding;
+	layout (location = 0) in vec2  Pos;
+	layout (location = 1) in vec2  UV;
+	layout (location = 2) in vec4  Color;
+	layout (location = 3) in vec4  Rect;
+	layout (location = 4) in float TexID;
+	layout (location = 5) in float Rounding;
 
 	layout (location = 0) out vec4 fragCol;
 
 	uniform sampler2D[16] u_textures;
 
+	float roundingSDF(vec2 p, vec2 s, float r) {
+		vec2 q = abs(p) - (s * 0.5) + r;
+		float d = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r;
+		return d;
+	}
+
 	void main() {
-		fragCol = vec4(Color.rgb, Color.a * texture(u_textures[int(TexID)], UV).r);
+		// fragCol = vec4(Color.rgb, Color.a * texture(u_textures[int(TexID)], UV).r);
+
+		// Rounding SDF
+		float d = roundingSDF(Pos, Rect.zw, Rounding);
+		float a = 1.0 - smoothstep(0.0, fwidth(d), d);
+		fragCol = vec4(1.0 - d, 1.0 - d, 0.0, a);
 	}
 )";
 
@@ -81,28 +97,36 @@ namespace MK::UI {
 
 	void UIRenderer::draw(UIContext& ctx) {
 
-		// Bind the shader.
-		if (!ctx.frames.empty()) m_shader.bind();
+		if (!ctx.frames.empty()) {
 
-		// Draw every frame.
-		for (auto& frame : ctx.frames) {
+			// Bind the shader.
+			m_shader.bind();
+			m_shader.SetVec2("u_WindowSize", Window::getSize());
 
-			// Bind OpenGL objects.
-			m_vao.bind();
-			m_vbo.bind();
-			m_ibo.bind();
+			// Draw every frame.
+			for (auto& frame : ctx.frames) {
+				if (frame.indexCnt >= 3) {
 
-			// Upload Vertices and Indices
-			m_vbo.updData(frame.vertCnt * sizeof(UIVert), frame.vertices.data());
-			m_ibo.updData(frame.indexCnt * sizeof(u32), frame.indices.data());
+					// Bind OpenGL objects.
+					m_vao.bind();
+					m_vbo.bind();
+					m_ibo.bind();
 
-			// Set uniforms then draw.
-			for (i32 i = 0; i < texCnt; i++) {
-				m_shader.SetTexture("u_textures[" + std::to_string(i) + "]", frame.textures[i], i);
+					// Upload Vertices and Indices
+					m_vbo.updData(frame.vertCnt * sizeof(UIVert), frame.vertices.data());
+					m_ibo.updData(frame.indexCnt * sizeof(u32), frame.indices.data());
+
+					// Set uniforms then draw.
+					for (i32 i = 0; i < texCnt; i++) {
+						m_shader.SetTexture("u_textures[" + std::to_string(i) + "]", frame.textures[i], i);
+					}
+					glDrawElements(GL_TRIANGLES, frame.indexCnt, GL_UNSIGNED_INT, (void*)0);
+					m_vao.unbind();
+
+				}
 			}
-			glDrawElements(GL_TRIANGLES, frame.indexCnt, GL_UNSIGNED_INT, (void*)0);
-			m_vao.unbind();
 		}
+
 
 	}
 
