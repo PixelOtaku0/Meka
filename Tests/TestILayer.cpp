@@ -9,8 +9,6 @@ namespace MK {
 
 		auto ft = AssetManager::getFont("JBM");
 
-		std::cout << "lineHeight: " << ft->getLineHeight() << std::endl;
-
 	}
 	void TestLayer::OnDetach() {
 
@@ -19,8 +17,6 @@ namespace MK {
 
 		glClearColor(0.1f, 0.1f, 0.1f, 1.0f);
 		glClear(GL_COLOR_BUFFER_BIT);
-
-		FPS = (dt == 0.0f) ? 60.0f : 1.0 / dt;
 
 	}
 	void TestLayer::OnUIRender(UI::UIContext& ui) {

@@ -65,7 +65,7 @@ using mat4 = glm::mat4;
 
 // Constants
 static constexpr f64 PI = 3.1415926536;
-static constexpr f64 Radian = (2.0f * PI) / 360;		// 1 degree in radians (0.01745329252)
+static constexpr f64 Radian = (2.0f * PI) / 360.0;		// 1 degree in radians (0.01745329252)
 
 
 // Shared Pointers
@@ -88,7 +88,7 @@ Scoped<_T> MakeScoped(Args... args) {
 }
 
 // Assertion
-#define m_assert(x, ...) {                                                    \
+#define m_assert(x, ...) {                                                  \
     if (!(x)) {                                                             \
         std::cout << "\033[1;31massert: " << __VA_ARGS__ << "\033[0m\n";    \
         __debugbreak();                                                     \

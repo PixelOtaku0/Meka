@@ -7,39 +7,42 @@ const char* vertSrc = R"(
 	#version 430 core
 	layout (location = 0) in vec2 aPos;
 	layout (location = 1) in vec2 aUV;
-	layout (location = 2) in vec4 aCol;
-	layout (location = 3) in float aTexID;
+	layout (location = 2) in vec4 aColor;
+	layout (location = 3) in vec4 aRect;
+	layout (location = 4) in float aTexID;
+	layout (location = 5) in float aRounding;
 
-	layout (location = 0) out vec2 UV;
-	layout (location = 1) out vec4 Col;
-	layout (location = 2) out float TexID;
+	layout (location = 0) out vec2  UV;
+	layout (location = 1) out vec4  Color;
+	layout (location = 2) out vec4  Rect;
+	layout (location = 3) out float TexID;
+	layout (location = 4) out float Rounding;
 
 	void main() {
 		gl_Position = vec4(aPos, 0.0, 1.0);
+
 		UV = aUV;
-		Col = aCol;
+		Color = aColor;
+		Rect = aRect;
 		TexID = aTexID;
+		Rounding = aRounding;
 	}
 )";
 const char* fragSrc = R"(
 	#version 430 core
 
-	layout (location = 0) in vec2 UV;
-	layout (location = 1) in vec4 Col;
-	layout (location = 2) in float TexID;
+	layout (location = 0) in vec2  UV;
+	layout (location = 1) in vec4  Color;
+	layout (location = 2) in vec4  Rect;
+	layout (location = 3) in float TexID;
+	layout (location = 4) in float Rounding;
 
 	layout (location = 0) out vec4 fragCol;
 
 	uniform sampler2D[16] u_textures;
 
-	float sdfRounding()
-
 	void main() {
-		if (int(TexID) == 0) {
-			fragCol = vec4(1.0);
-		} else {
-			fragCol = vec4(Col.rgb, Col.a * texture(u_textures[int(TexID)], UV).r);
-		}
+		fragCol = vec4(Color.rgb, Color.a * texture(u_textures[int(TexID)], UV).r);
 	}
 )";
 
@@ -56,6 +59,8 @@ namespace MK::UI {
 			AttribType::FLOAT2,
 			AttribType::FLOAT2,
 			AttribType::FLOAT4,
+			AttribType::FLOAT4,
+			AttribType::FLOAT1,
 			AttribType::FLOAT1
 		});
 

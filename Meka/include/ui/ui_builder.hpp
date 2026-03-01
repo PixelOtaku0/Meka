@@ -15,7 +15,9 @@ namespace MK::UI {
 		std::array<f32, 2> position = { 0.0f, 0.0f };
 		std::array<f32, 2> texcoord = { 0.0f, 0.0f };
 		std::array<f32, 4> color = { 0.0f, 0.0f, 0.0f, 0.0f };
+		std::array<f32, 4> rect = { 0.0f, 0.0f, 0.0f, 0.0f };
 		f32 texIndex = 0.0f;
+		f32 rounding = 0.0f;
 	};
 
 	// All the geometry data for a frame.
