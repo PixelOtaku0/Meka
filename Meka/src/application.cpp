@@ -1,5 +1,26 @@
 #include <application.hpp>
 
+
+static struct MemStats {
+
+	bool initialized = false;
+	u64 usage = 0;
+
+	void Init() { initialized = true; }
+	void Shutdown() { initialized = false; }
+
+} memStats;
+
+void* operator new(size_t size) {
+	if (memStats.initialized) memStats.usage += size;
+	return malloc(size);
+}
+
+void operator delete(void* ptr, size_t size) {
+	if (memStats.initialized) memStats.usage -= size;
+	free(ptr);
+}
+
 namespace MK {
 
 	Application* Application::m_instance = nullptr;
@@ -15,6 +36,9 @@ namespace MK {
 			// set some data
 			m_instance->m_cwd = std::filesystem::current_path();
 			m_instance->m_root = (spec.RootDir.empty()) ? m_instance->m_cwd : spec.RootDir;
+
+			// init memStats
+			memStats.Init();
 
 			// init times
 			Times::Init();
@@ -93,10 +117,18 @@ namespace MK {
 			Input::Shutdown();
 			Window::Shutdown();
 			Times::Shutdown();
+			memStats.Shutdown();
 
 			//====> Delete Application Instance	
 			delete m_instance;
 			m_instance = nullptr;
+
+			if (memStats.usage > 0) {
+				std::cout << "You have a " << memStats.usage << " byte(s) memory leak!!\n";
+			}
+			else {
+				std::cout << "All memory successfully freed!!\n";
+			}
 		}
 	}
 

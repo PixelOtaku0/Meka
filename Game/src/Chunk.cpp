@@ -9,10 +9,10 @@ namespace MK {
 	static bool chunkIndicesInitialized = false;
 
 	// Flattened 3D Access.
-	static u32 IndexFrom3D(ivec3 _3DPosition) {
+	static inline u32 IndexFrom3D(ivec3 _3DPosition) {
 		return _3DPosition.x + (ChunkSize * _3DPosition.y) + (ChunkSize * ChunkSize * _3DPosition.z);
 	}
-	static u32 IndexFrom3D(i32 x, i32 y, i32 z) {
+	static inline u32 IndexFrom3D(i32 x, i32 y, i32 z) {
 		return static_cast<i32>(x + (ChunkSize * y) + (ChunkSize * ChunkSize * z));
 	}
 
@@ -101,13 +101,10 @@ namespace MK {
 		m_vao.unbind();
 	}
 
-	bool Chunk::dirty() const {
-		return m_dirty;
-	}
-
 	void Chunk::del() {
-
- 
+		m_ibo.del();
+		m_vbo.del();
+		m_vao.del();
 	}
 
 
@@ -242,6 +239,11 @@ namespace MK {
 	// Terrain
 	void Terrain::init() {
 
+	}
+	Terrain::~Terrain() {
+		for (auto& [k, v] : m_chunks) {
+			v.del();
+		}
 	}
 
 
@@ -430,42 +432,81 @@ namespace MK {
 			for (i32 y = -renderDist; y <= renderDist; y++) {
 				for (i32 x = -renderDist; x <= renderDist; x++) {
 
-					// compute new chunk position
-					ivec3 chunkPos = { cX + x, cY + y, cZ + z };
+					// Check if the chunk falls within the sphere of radius 'renderDist'
+					if (x*x + y*y + z*z > renderDist*renderDist) {
 
-					// create new chunk if it isn't loaded already
-					u64 hash = hashVec3(chunkPos.x, chunkPos.y, chunkPos.z);
+						// get the target chunk's hash in the chunk map.
+						ivec3 chunkPos = { cX + x, cY + y, cZ + z };
+						u64 hash = hashVec3(chunkPos.x, chunkPos.y, chunkPos.z);
 
-					if (m_chunks.find(hash) == m_chunks.end()) {
+						// If the chunk is not found in the map, construct a new chunk.
 
-						// check if the chunk was ever saved.
-						str filePath = "C:/Users/ncube/Other_projects/MineKraft/maps/000/" + std::to_string(x) +  "_" + std::to_string(y) + "_" + std::to_string(z) + ".bin";
-
-						// attempt to load from disk.
-						m_chunks[hash] = Chunk({ x, y, z });
-						loadChunk(filePath, m_chunks[hash]);
+						auto it = m_chunks.find(hash);
+						if (it == m_chunks.end()) {
+							m_chunks.emplace(hash, Chunk(chunkPos));
+						}
 					}
 				}
 			}
 		}
 
-		// go through every chunk and do stuff.
-		for (auto& [_, chunk] : m_chunks) {
-			if (chunk.dirty()) {
-				m_dirtyChunks.push(hashVec3(chunk.m_position));
-				chunk.m_dirty = false;
+
+		// remesh chunks
+		for (auto& [hash, chunk] : m_chunks) {
+
+			// If a chunk is dirty.
+			if (chunk.m_dirty && !chunk.m_inDirtyQueue) {
+				
+				// Add to dirty queue.
+				chunk.m_inDirtyQueue = true;
+				m_dirtyChunks.push(hash);
+			}
+
+			// if the chunks are out of range, add to unload queue.
+			bool in_range = 
+				std::clamp((i64)chunk.m_position.x, cX - renderDist, cX + renderDist) == (i64)chunk.m_position.x &&
+				std::clamp((i64)chunk.m_position.y, cY - renderDist, cY + renderDist) == (i64)chunk.m_position.y &&
+				std::clamp((i64)chunk.m_position.z, cZ - renderDist, cZ + renderDist) == (i64)chunk.m_position.z;
+
+			if (!in_range && !chunk.m_inUnloadQueue) {
+
+				// Add to unload queue
+				chunk.m_inUnloadQueue = true;
+				m_unloadChunks.push(hash);
 			}
 		}
 
-		// remesh chunk
+		// remesh chunks
 		if (!m_dirtyChunks.empty()) {
 
-			// get chunk hash then pop from queue. This makes sure that a chunk won't get reconstructed unnecesserily.
-			i64 hash = m_dirtyChunks.front();
+			// pop chunk hash from dirty queue
+			u64 hash = m_dirtyChunks.front();
 			m_dirtyChunks.pop();
 
-			// reconstruct chunk ... if it still exists.
-			if (m_chunks.find(hash) != m_chunks.end()) m_chunks[hash].reconstruct(*this);
+			// check for the chunk in the chunk map
+			if (m_chunks.find(hash) != m_chunks.end()) {
+				Chunk& chunk = m_chunks[hash];
+				chunk.reconstruct(*this);
+				chunk.m_inDirtyQueue = false;
+			}
+		}
+
+		// load chunks
+		if (!m_unloadChunks.empty()) {
+
+			// pop chunk hash from unload queue
+			u64 hash = m_unloadChunks.front();
+			m_unloadChunks.pop();
+
+			// check if the chunk is in the chunk map
+			if (m_chunks.find(hash) != m_chunks.end()) {
+				Chunk& chunk = m_chunks[hash];
+
+				// TODO: Implement saving to binary file.
+
+				chunk.del();
+				m_chunks.erase(hash);
+			}
 		}
 	}
 
@@ -473,11 +514,14 @@ namespace MK {
 	ivec3 Terrain::getChunkPos(f32 x, f32 y, f32 z) {
 		return ivec3(std::floor(x / ChunkSize), std::floor(y / ChunkSize), std::floor(z / ChunkSize));
 	}
+	i32 Terrain::getChunkCnt() {
+		return m_chunks.size();
+	}
 	bool Terrain::isInDisk(i32 x, i32 y, i32 z) {
 
 		// The folder all the chunks are in
 		std::stringstream ss;
-		ss << "C:/Users/ncube/Other_projects/MineKraft/maps/000/" << x << "_" << y << "_" << z << ".bin";
+		ss << "maps/000/" << x << "_" << y << "_" << z << ".bin";
 
 		// return 
 		return std::filesystem::exists(ss.str());

@@ -86,19 +86,24 @@ namespace MK {
 
 	void GameLayer::OnUIRender(UI::UIContext& ui) {
 
+		UI::Widget::Style s = {};
+		s.color = { 0.1f, 0.3f, 0.5f, 0.5f };
+		s.rounding = 6.0f;
+
 		// Debugging Tab.
 		if (TabOpen) {
-			ui.overlay({ 16.0f, 16.0f, 320.0f, 680.0f }, { 0.3f, 0.2f, 0.1f, 0.5f });
+			ui.overlay({ 16.0f, 16.0f, 320.0f, 680.0f }, s);
 
-				// Panel name and stuff
-				ui.text("font0", "Debug", {4.0f, 4.0f});
-
-				// Frame Rate
-				ui.text("font0", "Current FPS: " + std::to_string((i32)FPS), {4.0f, 22.0f});
-
-				// Player position
 				ivec3 pos = ivec3(camController.getPos());
-				ui.text("font0", "Player Pos: [" + std::to_string(pos.x) + ", " + std::to_string(pos.y) + ", " + std::to_string(pos.z) + "]", { 4.0f, 40.0f });
+
+				std::stringstream ss;
+				ss << "Debug\n";
+				ss << "Current FPS: " << (f32)FPS << "\n";
+				ss << "Player Pos: (" << pos.x << ", " << pos.y << ", " << pos.z << ")\n";
+				ss << "Chunk Count: " << terrain.getChunkCnt() << "\n";
+
+				// Draw text
+				ui.text("font0", ss.str(), {4.0f, 4.0f});
 
 			ui.end();
 		}
@@ -110,8 +115,9 @@ namespace MK {
 			vec2 c = vec2(Window::getSize() / 2);	// center
 
 			// Draw Cross-hair.
-			ui.quad({ c.x - (l / 2), c.y - (w / 2), l, w}, { 0.8f, 0.8f, 0.8f, 1.0f });
-			ui.quad({ c.x - (w / 2), c.y - (l / 2), w, l }, { 0.8f, 0.8f, 0.8f, 1.0f });
+			s.color = vec4(1.0f);
+			ui.quad({ c.x - (l / 2), c.y - (w / 2), l, w}, s);
+			ui.quad({ c.x - (w / 2), c.y - (l / 2), w, l }, s);
 
 		}
 

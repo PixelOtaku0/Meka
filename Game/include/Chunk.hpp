@@ -8,7 +8,7 @@ namespace MK {
 	class Terrain;
 
 	// Constants
-	static constexpr i64 renderDist = 2;
+	static constexpr i64 renderDist = 1;
 	static constexpr u64 ChunkSize = 16;
 	static constexpr u64 TileSize = 16;
 	static constexpr u64 ChunkBlockCnt = 4096;									// ChunkSize ^ 3 = 4096 blocks
@@ -90,7 +90,6 @@ namespace MK {
 		void remove(i32 x, i32 y, i32 z);
 
 		void reconstruct(Terrain& world);
-		bool dirty() const;
 
 	private:
 
@@ -112,6 +111,10 @@ namespace MK {
 
 		// flags
 		bool m_dirty = false;
+		bool m_unload = false;
+
+		bool m_inDirtyQueue = false;
+		bool m_inUnloadQueue = false;
 
 		// Chunk block data
 		std::array<BlockType, ChunkBlockCnt> m_blocks;
@@ -134,6 +137,7 @@ namespace MK {
 
 	public:
 		Terrain() = default;
+		~Terrain();
 
 		void init();
 
@@ -146,10 +150,12 @@ namespace MK {
 		void update(vec3 playerPos);
 
 		ivec3 getChunkPos(f32 x, f32 y, f32 z);
+		i32 getChunkCnt();
 
 	private:
 		std::unordered_map<u64, Chunk> m_chunks;
 		std::queue<u64> m_dirtyChunks;
+		std::queue<u64> m_unloadChunks;
 
 	private:
 		bool loadChunk(str filePath, Chunk& chunk);			// Load chunk from disk
