@@ -1,7 +1,7 @@
 #pragma once
 
 #include <Meka/Meka.hpp>
-#include <Chunk.hpp>
+#include <Terrain.hpp>
 #include <CameraController.hpp>
 
 namespace MK {

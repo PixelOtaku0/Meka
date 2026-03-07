@@ -1,4 +1,4 @@
-#include <Chunk.hpp>
+#include <Terrain.hpp>
 #include <glad/glad.h>
 #include <cstring>
 
@@ -64,7 +64,7 @@ namespace MK {
 
 	void Chunk::add(ivec3 pos, BlockType block) {
 		if ((0 <= pos.x && pos.x <= 15 && 0 <= pos.y && pos.y <= 15 && 0 <= pos.z && pos.z <= 15) != true) return;
-		m_blocks[IndexFrom3D(pos)] = BlockType::DIRT;
+		m_blocks[IndexFrom3D(pos)] = block;
 		m_dirty = true;
 	}
 	void Chunk::add(i32 x, i32 y, i32 z, BlockType block) {
@@ -433,7 +433,7 @@ namespace MK {
 				for (i32 x = -renderDist; x <= renderDist; x++) {
 
 					// Check if the chunk falls within the sphere of radius 'renderDist'
-					if (x*x + y*y + z*z > renderDist*renderDist) {
+					if (x*x + y*y + z*z < renderDist*renderDist) {
 
 						// get the target chunk's hash in the chunk map.
 						ivec3 chunkPos = { cX + x, cY + y, cZ + z };
@@ -461,6 +461,7 @@ namespace MK {
 				chunk.m_inDirtyQueue = true;
 				m_dirtyChunks.push(hash);
 			}
+			chunk.m_dirty = false;
 
 			// if the chunks are out of range, add to unload queue.
 			bool in_range = 

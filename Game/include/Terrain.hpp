@@ -8,7 +8,7 @@ namespace MK {
 	class Terrain;
 
 	// Constants
-	static constexpr i64 renderDist = 1;
+	static constexpr i64 renderDist = 4;
 	static constexpr u64 ChunkSize = 16;
 	static constexpr u64 TileSize = 16;
 	static constexpr u64 ChunkBlockCnt = 4096;									// ChunkSize ^ 3 = 4096 blocks

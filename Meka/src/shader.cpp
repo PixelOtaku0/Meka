@@ -114,6 +114,7 @@ namespace MK {
     }
 
 	void Shader::bind() const {
+        m_assert((m_id != 0), "Attempting to bind to an invalid shader ID");
 		glUseProgram(m_id);
 	}
 	void Shader::reset() {

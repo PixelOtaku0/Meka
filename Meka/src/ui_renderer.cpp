@@ -95,6 +95,8 @@ namespace MK::UI {
 		m_vao.del();
 		m_vbo.del();
 		m_ibo.del();
+
+		m_shader.reset();
 	}
 
 	void UIRenderer::draw(UIContext& ctx) {
