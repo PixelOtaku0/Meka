@@ -8,6 +8,16 @@
 
 namespace MK {
 
+	// A disopable object used to reference an Asset in the AssetManager.
+	struct AssetHandle {
+		u32 id = 0;
+		u32 gen = 0;
+	};
+
+	struct AssetMetadata {
+
+	};
+
 	class AssetManager {
 	public:
 		static void Init();

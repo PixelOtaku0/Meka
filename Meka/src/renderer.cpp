@@ -5,4 +5,21 @@ namespace MK {
 	// Vertex3D
 	Vertex3D::Vertex3D(std::array<f32, 3> position, std::array<f32, 3> normal) : position(position), normal(normal) {}
 
+	// Renderer
+
+	void Renderer::begin(const mat4& Proj, const mat4& View) {
+		m_proj = Proj;
+		m_view = View;
+	}
+	void Renderer::end() {
+
+	}
+
+	void Renderer::submit(const Mesh& model) {
+
+	}
+	void Renderer::submit(const Model& model) {
+
+	}
+
 } // MK

@@ -98,6 +98,7 @@ namespace MK {
 		m_vao.bind();
 		m_ibo.bind();
 		glDrawElements(GL_TRIANGLES, m_indexCnt, GL_UNSIGNED_INT, (const void*)0);
+
 		m_vao.unbind();
 	}
 
