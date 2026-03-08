@@ -14,10 +14,35 @@ namespace MK {
 		u32 gen = 0;
 	};
 
+	// Information related to an Asset. May be used when reloading assets.
 	struct AssetMetadata {
-
+		enum class AssetType {
+			LOADED,
+			PROCEDURAL,
+		};
 	};
 
+	// The base class for all assets in the engine.
+	class Asset : public std::enable_shared_from_this<Asset> {
+	public:
+		virtual ~Asset() = default;
+
+		// return the handle to be used to reference this Asset
+		const AssetHandle getHandle() const;
+
+	private:
+		AssetHandle m_handle = {};
+	};
+
+	// A view into an Asset.
+	struct AssetView {
+		AssetMetadata metadata;
+		WeakRef<Asset> weakRef;
+	};
+
+
+
+	// The Global Asset manager
 	class AssetManager {
 	public:
 		static void Init();

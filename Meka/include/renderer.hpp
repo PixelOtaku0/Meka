@@ -2,7 +2,6 @@
 
 #include "config.hpp"
 #include "camera.hpp"
-#include "model.hpp"
 
 namespace MK {
 
@@ -17,27 +16,25 @@ namespace MK {
 
 
 	// A structure representing a command to draw a single mesh.
-	struct DrawCmd {
-
-	};
+	// struct DrawCmd {
+	// 
+	// };
 
 
 	// A renderer for 3D models and meshes.
 	class Renderer {
 	public:
+		Renderer() = default;
 
 		void begin(const mat4& Proj, const mat4& View);		// begin render data collection for the frame.
 		void end();											// end renderer data collection and draw.
 
-		void submit(const Mesh& model);						// submit a mesh for rendering.
-		void submit(const Model& model);					// submit a model for rendering.
+		void submit(class Mesh& mesh);						// submit a mesh for rendering.
+		void submit(class Model& model);					// submit a model for rendering.
 
 	private:
-
-	private:
-		mat4 m_proj;
-		mat4 m_view;
-
+		mat4 m_proj = mat4(1.0f);
+		mat4 m_view = mat4(1.0f);
 	};
 
 } // MK

@@ -79,6 +79,11 @@ Ref<_T> MakeRef(Args... args) {
 }
 
 
+// Weak Pointers
+template<typename _T>
+using WeakRef = std::weak_ptr<_T>;
+
+
 // Unique Pointers
 template<typename _T>
 using Scoped = std::unique_ptr<_T>;

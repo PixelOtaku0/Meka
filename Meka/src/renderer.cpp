@@ -1,4 +1,5 @@
 #include <renderer.hpp>
+#include <model.hpp>
 
 namespace MK {
 
@@ -15,10 +16,10 @@ namespace MK {
 
 	}
 
-	void Renderer::submit(const Mesh& model) {
+	void Renderer::submit(Mesh& mesh) {
 
 	}
-	void Renderer::submit(const Model& model) {
+	void Renderer::submit(Model& model) {
 
 	}
 
