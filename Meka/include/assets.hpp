@@ -10,16 +10,32 @@ namespace MK {
 
 	// A disopable object used to reference an Asset in the AssetManager.
 	struct AssetHandle {
-		u32 id = 0;
-		u32 gen = 0;
+		u64 id = 0;
+
+		// equality check.
+		bool operator==(const AssetHandle& other) const {
+			return (id == other.id);
+		}
+	};
+
+	// Asset Handle Hash function
+	struct AssetHandleHash {
+		std::size_t operator()(const AssetHandle& handle) const {
+			return handle.id;
+		}
 	};
 
 	// Information related to an Asset. May be used when reloading assets.
 	struct AssetMetadata {
+
+		// The asset's type. The asset could either be loaded from disk or generated proceedurally.
 		enum class AssetType {
 			LOADED,
 			PROCEDURAL,
-		};
+		} type;
+
+		// The asset's path. Uses a default empty string for procedurally generated assets.
+		str path = "";
 	};
 
 	// The base class for all assets in the engine.
@@ -37,7 +53,7 @@ namespace MK {
 	// A view into an Asset.
 	struct AssetView {
 		AssetMetadata metadata;
-		WeakRef<Asset> weakRef;
+		Ref<Asset> asset;
 	};
 
 
@@ -65,9 +81,12 @@ namespace MK {
 		AssetManager() = default;
 		static AssetManager* m_instance;
 
-		std::unordered_map<str, Ref<Texture>> m_textures;		// Textures map
-		std::unordered_map<str, Ref<Shader>> m_shaders;			// Shader map
-		std::unordered_map<str, Ref<UI::Font>> m_fonts;			// Fonts map
+		std::unordered_map<AssetHandle, AssetView, AssetHandleHash> assetViews;			// Views into assets.
+		std::unordered_map<str, AssetHandle> assetHandles;								// Custom identifiers to Handles
+
+		std::unordered_map<str, Ref<Texture>> m_textures;								// Textures map
+		std::unordered_map<str, Ref<Shader>> m_shaders;									// Shader map
+		std::unordered_map<str, Ref<UI::Font>> m_fonts;									// Fonts map
 	};
 
 } // MK

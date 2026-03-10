@@ -143,6 +143,7 @@ namespace MK {
 				}
 			}
 
+			/*
 			std::cout << "current mesh: mesh_" << meshes.size() << std::endl;
 
 			std::cout << "vertices[" << vertices.size() << "] = ";
@@ -152,7 +153,7 @@ namespace MK {
 			std::cout << "indices[" << indices.size() << "] = ";
 			for (auto& i : indices) std::cout << i << " ";
 			std::cout << "\n\n";
-
+			*/
 
 			// create mesh
 			Mesh m = {};
