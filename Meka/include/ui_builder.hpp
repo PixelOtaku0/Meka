@@ -1,6 +1,7 @@
 #pragma once
 
-#include "../config.hpp"
+#include "config.hpp"
+#include "assets.hpp"
 #include "ui_widgets.hpp"
 
 namespace MK::UI {
@@ -49,11 +50,11 @@ namespace MK::UI {
 
 		bool vbox();
 		bool hbox();
-		bool panel(const Widget::Style& style);
+		bool panel(const Widget::Style& style = {});
 		bool quad(const Rect& rect = {}, const Widget::Style& style = {});
 		bool overlay(const Rect& rect = {}, const Widget::Style& style = {});
-		bool text(const str& font, const str& Text, const vec2& pos, const Widget::Style& style = {});
-		bool image(const Rect& rect = {}, i32 texID = 0, const vec2& uv0 = { 0.0f, 0.0f }, const vec2& uv1 = { 1.0f, 1.0f }, const Widget::Style& style = {});
+		bool text(AssetHandle fontHandle, const str& Text, const vec2& pos, const Widget::Style& style = {});
+		bool image(const Rect& rect = {}, AssetHandle texHandle = {}, const vec2& uv0 = {0.0f, 0.0f}, const vec2& uv1 = {1.0f, 1.0f}, const Widget::Style& style = {});
 		void end();
 
 	private:

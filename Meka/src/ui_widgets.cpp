@@ -1,7 +1,9 @@
-#include <ui/ui_widgets.hpp>
-#include <ui/ui_builder.hpp>
-#include <ui/ui_font.hpp>
+#include <ui_widgets.hpp>
+#include <ui_builder.hpp>
+
 #include <assets.hpp>
+#include <font.hpp>
+#include <texture.hpp>
 
 namespace MK::UI {
 
@@ -216,12 +218,12 @@ namespace MK::UI {
 		auto addWidget = [=](UIContext& ctx) {
 
 			// Get the font.
-			Ref<UI::Font> font = AssetManager::getFont(fontID);
+			Ref<Font> font = AssetManager::getFont(fontID);
 			if (!font) {
-				std::cout << "\033[31m" << fontID << "is not a valid font!\033[0m\n";
+				std::cout << "\033[31m" << fontID.id << "is not a valid font!\033[0m\n";
 				return;
 			}
-			texID = font->getAtlasTexture()->id;
+			texID = AssetManager::getTexture(font->getAtlasHandle())->getID();
 
 			// Check for whether or not the current frame has enough space for more quads for each letter.
 			if ((ctx.frames.back().quadCnt + text.size()) >= maxUIQuadCnt) ctx.frames.emplace_back();

@@ -9,12 +9,16 @@ file(GLOB SRC CONFIGURE_DEPENDS
 target_sources(Meka PRIVATE "${SRC}")
 
 target_include_directories(Meka PUBLIC
+
+    # project includes
     "${CMAKE_CURRENT_SOURCE_DIR}/include/"
+    "${CMAKE_SOURCE_DIR}/extern/"
+    "${CMAKE_SOURCE_DIR}/"
+
+    # external includes
     "${CMAKE_SOURCE_DIR}/extern/cgltf/"
     "${CMAKE_SOURCE_DIR}/extern/freetype2/include/"
     "${CMAKE_SOURCE_DIR}/extern/ReactPhysics3D/include/"
-    "${CMAKE_SOURCE_DIR}/extern/"
-    "${CMAKE_SOURCE_DIR}/"
 )
 
 # GLM

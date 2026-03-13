@@ -1,7 +1,8 @@
 #pragma once
 
-#include "../config.hpp"
-#include "../collider.hpp"
+#include "config.hpp"
+#include "collider.hpp"
+#include "assets.hpp"
 
 namespace MK::UI {
 
@@ -91,7 +92,7 @@ namespace MK::UI {
 	class TextWidget : public Widget {
 	public:
 		str text = "";
-		str fontID = "";
+		AssetHandle fontID;
 
 		TextWidget();
 		virtual void build(class UIContext& ctx, mat4 proj) override;

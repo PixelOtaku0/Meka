@@ -2,118 +2,111 @@
 
 #define STB_IMAGE_IMPLEMENTATION
 #include <stb_image/stb_image.h>
-#include <glad/glad.h>
-
 
 
 namespace MK {
 
-	Ref<Texture> createTexture(const char* imagePath, TexConfig cfg) {
-
-        // get then set the pixel data
-        i32 width, height, nrChannels;
-        u8* pixel_data = LoadPixelData(imagePath, width, height, nrChannels);
-
-        // Create a new Texture
-        Ref<Texture> tex = createTexture(width, height, nrChannels, cfg);
-        tex->imagePath = imagePath;
-
-        // Set the new Texture's data.
-        setTextureData(tex, pixel_data);
-
-        // Free the PixelData
-        DeletePixelData(pixel_data);
-
-        // Return the new Sprocket Texture.
-        return tex;
+	Texture::~Texture() {
+		if (id != 0) glDeleteTextures(1, &id);
 	}
-	Ref<Texture> createTexture(i32 width, i32 height, i32 nrChannels, TexConfig cfg) {
 
-        // Generate OpenGL Texture ID
-        u32 texID = 0;
-        glGenTextures(1, &texID);
-        glBindTexture(GL_TEXTURE_2D, texID);
+	Ref<Texture> Texture::Load(const TextureLoadConfig& loadConfig, const TextureSettings& settings) {
 
-        // Set texture wrap/filter options. TODO: Implement a TexConfig thingy for this.
-        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_R, cfg.WRAP_R);
-        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, cfg.WRAP_S);
-        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, cfg.WRAP_T);
-        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, cfg.MIN_FILTER);
-        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, cfg.MAX_FILTER);
+		// get then set the pixel data
+		i32 w = 0, h = 0, nrC = 0;
+		std::vector<u8> pixel_data = LoadPixelData(loadConfig.imagePath, w, h, nrC);
 
-        // Create a new Sprocket Texture
-        Ref<Texture> tex = MakeRef<Texture>();
-        tex->id = texID;
-        tex->width = width;
-        tex->height = height;
-        tex->nrChannels = nrChannels;
+		// Create a new Texture
+		TextureCreateConfig createConfig = {};
+		createConfig.Width = w;
+		createConfig.Height = h;
+		createConfig.Channels = (TextureChannels)nrC;
 
-        // Return the new Sprocket Texture.
-        return tex;
+		Ref<Texture> texture = Create(createConfig, settings);
+
+		// Set the new Texture's data.
+		texture->SetPixelData(pixel_data);
+
+		// Return the new Sprocket Texture.
+		return texture;
 	}
 
 
-	void setTextureData(Ref<Texture> texture, const void* pixel_data) {
+	Ref<Texture> Texture::Create(const TextureCreateConfig& createConfig, const TextureSettings& settings) {
 
-        // Check if the Texture has a registered OpenGL Texture ID.
-        if (texture->id != 0) {
+		// Generate OpenGL Texture ID
+		u32 texID = 0;
+		glGenTextures(1, &texID);
+		glBindTexture(GL_TEXTURE_2D, texID);
 
-            // get the format of the texture
-            GLenum format;
-            GLenum internal_format;
+		// Set texture configurations.
+		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, (GLuint)settings.WRAP_S);
+		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, (GLuint)settings.WRAP_T);
+		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, (GLuint)settings.MIN_FILTER);
+		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, (GLuint)settings.MAG_FILTER);
 
-            if (texture->nrChannels == 1) {
-                format = GL_R8;
-                internal_format = GL_RED;
-                glPixelStorei(GL_UNPACK_ALIGNMENT, 1);      // Important for 1 byte rows. This prevents corruption a bit later.
+		// Create a new Texture
+		Ref<Texture> texture = MakeRef<Texture>();
+		texture->id = texID;
+		texture->width = createConfig.Width;
+		texture->height = createConfig.Height;
+		texture->nrChannels = (i32)createConfig.Channels;
 
-                glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_SWIZZLE_R, GL_RED);
-                glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_SWIZZLE_G, GL_ONE);
-                glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_SWIZZLE_B, GL_ONE);
-                glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_SWIZZLE_A, GL_ONE);
-            }
-            else if (texture->nrChannels == 3) {
-                format = internal_format = GL_RGB;
-            }
-            else if (texture->nrChannels == 4) {
-                format = internal_format = GL_RGBA;
-            }
-
-            // Set the pixel data then generate a mipmap.
-            glTexImage2D(GL_TEXTURE_2D, 0, format, texture->width, texture->height, 0, internal_format, GL_UNSIGNED_BYTE, pixel_data);
-            glGenerateMipmap(GL_TEXTURE_2D);
-        }
-	}
-	void setTextureData(Ref<Texture> texture, u32 format, const void* pixel_data) {
-
-        // Check if the Texture has a registered OpenGL Texture ID.
-        if (texture->id != 0) {
-
-            // Set the pixel data then generate a mipmap.
-            glTexImage2D(GL_TEXTURE_2D, 0, format, texture->width, texture->height, 0, format, GL_UNSIGNED_BYTE, pixel_data);
-            glGenerateMipmap(GL_TEXTURE_2D);
-        }
+		// Return the new Sprocket Texture.
+		return texture;
 	}
 
+	std::vector<u8> Texture::LoadPixelData(str imagePath, i32& width, i32& height, i32 nrChannels) {
 
-	void freeTexture(Ref<Texture> texture) {
-        if (texture) {
-            if (texture->id != 0) glDeleteTextures(1, &texture->id);
-            texture->id = 0;
-        }
+		// load data from disk.
+		u8* raw_data = stbi_load(imagePath.c_str(), &width, &height, &nrChannels, 0);
+
+		// check if the data is valid
+		m_assert(raw_data, "Could not load pixel data from: '" + imagePath + "'\n");
+
+		// put all the data into an std::vector.
+		u64 size = width * height;
+		std::vector<u8> data(size);
+		for (u64 i = 0; i < size; i++) data[i] = raw_data[i];
+
+		// free the raw_data pointer.
+		stbi_image_free(raw_data);
+
+		// return pixel data
+		return data;
+	}
+
+	void Texture::SetPixelData(std::vector<u8>& pixelData) const {
+
+		// Check if the texture has a valid OpenGL texture ID.
+		m_assert(id == 0, "Attempting to write to an uninitialized texture!");
+
+		// Figure out the texture's format
+		GLenum format;
+
+		// TODO: Actually add a format member to the TextureSettings struct.
+		switch (nrChannels) {
+		case 1: format = GL_RED;
+		case 2: format = GL_RG;
+		case 3: format = GL_RGB;
+		case 4: format = GL_RGBA;
+		}
+
+		// Set the pixel data then generate a mipmap.
+		glTexImage2D(GL_TEXTURE_2D, 0, format, width, height, 0, format, GL_UNSIGNED_BYTE, pixelData.data());
+		glGenerateMipmap(GL_TEXTURE_2D);
 	}
 
 
-	u8* LoadPixelData(const char* image_path, i32& width, i32& height, i32& nrChannels) {
-
-        // Get the pixel data using stb_image, assert if we failed to load the image, then return the data if we didn't fail to load the data.
-        u8* data = stbi_load(image_path, &width, &height, &nrChannels, 0);
-
-        if (data == nullptr) std::cout << "Failed to load image: " << image_path << std::endl;
-        return data;
+	u32 Texture::getID() const {
+		return id;
 	}
-	void DeletePixelData(u8* pixel_data) {
-        stbi_image_free(pixel_data);
+	ivec2 Texture::getSize() const {
+		return ivec2(width, height);
 	}
+	i32 Texture::getChannelCnt() const {
+		return nrChannels;
+	}
+
 
 } // MK

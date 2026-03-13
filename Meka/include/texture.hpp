@@ -1,42 +1,85 @@
 #pragma once
 
 #include "config.hpp"
+#include "asset_base.hpp"
+#include <glad/glad.h>
 
 namespace MK {
 
-	struct TexConfig {
-		i32 WRAP_R = 0x2901;
-		i32 WRAP_S = 0x2901;
-		i32 WRAP_T = 0x2901;
-		i32 MIN_FILTER = 0x2600;
-		i32 MAX_FILTER = 0x2600;
+	// Texture wrapping types.
+	enum class TextureWrap : u32 {
+		REPEAT					= GL_REPEAT,										// Repeat the texture (default). useful for 'fract' tiling.
+		MIRRORED_REPEAT			= GL_MIRRORED_REPEAT,								// Mirrors texture with each repeat.
+		CLAMP_TO_EDGE			= GL_CLAMP_TO_EDGE,									// Clamp to edge
 	};
 
-	struct Texture {
+	enum class TextureMinFilter : u32 {
+		NEAREST					= GL_NEAREST,
+		NEAREST_MIPMAP_NEAREST	= GL_NEAREST_MIPMAP_NEAREST,
+		NEAREST_MIPMAP_LINEAR	= GL_NEAREST_MIPMAP_LINEAR,
+		LINEAR					= GL_LINEAR,
+		LINEAR_MIPMAP_NEAREST	= GL_LINEAR_MIPMAP_NEAREST,
+		LINEAR_MIPMAP_LINEAR	= GL_LINEAR_MIPMAP_LINEAR,
+	};
 
-		u32 id = 0;							// The OpenGL texture id
-		i32 width = 0;						// The width of the texture
-		i32 height = 0;						// The height of the texture
-		i32 nrChannels = 0;					// The number of channels in the texture
+	enum class TextureMagFilter : u32 {
+		NEAREST					= GL_NEAREST,
+		LINEAR					= GL_LINEAR,
+	};
 
-		const char* imagePath = "";			// The path to the physical file in disk.
+	enum class TextureChannels : u32 {
+		R = 1,																		// 1-component texture with only a RED channel
+		RG,																			// 2-component texture with a RED and GREEN channel
+		RGB,																		// 3-component texture with a RED, GREEN and BLUE channel
+		RGBA,																		// 4-component texture with a RED, GREEN, BLUE and ALPHA channel (default)
+	};
 
+	// Configurable settings ALL textures require. TODO: Add a format member to this struct.
+	struct TextureSettings {
+		TextureWrap WRAP_S			= TextureWrap::REPEAT;							// X axis wrapping settings.
+		TextureWrap WRAP_T			= TextureWrap::REPEAT;							// Y axis wrapping settings.
+		TextureMinFilter MIN_FILTER = TextureMinFilter::NEAREST_MIPMAP_LINEAR;		// Minimize filter.
+		TextureMagFilter MAG_FILTER = TextureMagFilter::LINEAR;						// Magnification filter.
+	};
+
+	// Configuration settings used when loading a texture from disk;
+	struct TextureLoadConfig {
+		str imagePath = "";															// The path to the image on disk.
+	};
+
+	// Configuration settings used when creating a procedural texture.
+	struct TextureCreateConfig {
+		i32 Width = 16;																// the width of the texture.
+		i32 Height = 16;															// the height of the texture.
+		TextureChannels Channels = TextureChannels::RGBA;							// number of Channels.
+	};
+
+	class Texture : public Asset {
+	public:
 		Texture() = default;
+		~Texture();
+
+		// create a texture using data from an image in disk.
+		static Ref<Texture> Load(const TextureLoadConfig& loadConfig, const TextureSettings& settings);
+
+		// create an empty texture.
+		static Ref<Texture> Create(const TextureCreateConfig& createConfig, const TextureSettings& settings);
+
+		// load pixel data from an image on disk.
+		static std::vector<u8> LoadPixelData(str imagePath, i32& width, i32& height, i32 nrChannels);
+
+		// set a texture's pixel data
+		void SetPixelData(std::vector<u8>& pixeldata) const;
+
+		u32 getID() const;															// get the OpenGL texture ID
+		ivec2 getSize() const;														// get the dimensions
+		i32 getChannelCnt() const;													// get the channel count
+
+	private:
+		u32 id = 0;																	// The OpenGL texture ID
+		i32 width = 1;																// The texture's width
+		i32 height = 1;																// the tetxure's height
+		i32 nrChannels = 1;															// the number of channels the texture has
 	};
-
-
-	Ref<Texture> createTexture(const char* imagePath, TexConfig cfg = {});										// create a texture using image data from disk.
-	Ref<Texture> createTexture(i32 width, i32 height, i32 nrChannels, TexConfig cfg = {});						// create an empty texture with certain dimensions and channel count.
-
-
-	void setTextureData(Ref<Texture> texture, const void* pixel_data);						// set a texture's data.
-	void setTextureData(Ref<Texture> texture, u32 format, const void* pixel_data);			// set a texture's data.
-
-
-	void freeTexture(Ref<Texture> texture);													// free a texture from memory.
-
-
-	u8* LoadPixelData(const char* image_path, i32& width, i32& height, i32& nrChannels);	// load pixel data from and image in memory.
-	void DeletePixelData(u8* pixel_data);													// delete pixel data from memory.
 
 } // MK

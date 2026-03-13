@@ -17,65 +17,64 @@ int main() {
 	MK::Application::Init(spec);
 
 	// Load Assets
-	MK::AssetManager::loadTexture("terrain_diffuse", "C:\\Dev\\Meka\\assets\\images\\diffuse.png");
 
-	// Make Shaders
-	MK::AssetManager::makeShader("UI",
-		R"(
+	// ===> Textures
+	MK::TextureSettings settings = {};
+	settings.MIN_FILTER = MK::TextureMinFilter::NEAREST;
+	settings.MAG_FILTER = MK::TextureMagFilter::NEAREST;
+
+	MK::AssetManager::loadTexture("terrain_diffuse", {"assets/images/diffuse.png"}, settings);
+
+
+
+
+	// ===> Fonts
+	MK::UI::FontLoadConfig fontLoadConfig = {};
+	fontLoadConfig.fontPath = "assets/fonts/JetBrainsMono-Regular.ttf";
+	fontLoadConfig.fontSize = 18;
+
+	MK::AssetManager::loadFont("font0", fontLoadConfig);
+
+
+
+
+	// ===> Shaders
+	MK::ShaderCreateConfig shaderCreateConfig = {};
+
+	shaderCreateConfig.vertSrc = R"(
 		#version 430 core
-		layout (location = 0) in vec2 aPos;
+
+		layout (location = 0) in vec3 aPos;
+		layout (location = 1) in vec3 aNorm;
+		layout (location = 2) in vec2 aUV;
+
+		layout (location = 0) out vec3 normal;
+		layout (location = 1) out vec2 uv;
+
+		uniform	mat4 u_VP;
+		uniform	mat4 u_M;
 
 		void main() {
-			gl_Position = vec4(aPos.x, aPos.y, 0.0, 1.0);
-		})",
-
-		R"(
+			gl_Position = u_VP * u_M * vec4(aPos, 1.0);
+			normal = aNorm;
+			uv = aUV;
+		}
+	)";
+	shaderCreateConfig.fragSrc = R"(
 		#version 430 core
+	
+		layout (location = 0) in vec3 normal;
+		layout (location = 1) in vec2 uv;
+
 		layout (location = 0) out vec4 fragCol;
 
+		uniform sampler2D u_diffuse;
+
 		void main() {
-			fragCol = vec4(1.0, 0.0, 0.0, 1.0);
-		})"
-	);
-	MK::AssetManager::makeShader("phong shader",
-		R"(
-			#version 430 core
-
-			layout (location = 0) in vec3 aPos;
-			layout (location = 1) in vec3 aNorm;
-			layout (location = 2) in vec2 aUV;
-
-			layout (location = 0) out vec3 normal;
-			layout (location = 1) out vec2 uv;
-
-			uniform	mat4 u_VP;
-			uniform	mat4 u_M;
-
-			void main() {
-				gl_Position = u_VP * u_M * vec4(aPos, 1.0);
-				normal = aNorm;
-				uv = aUV;
-			}
-		)",
-
-		R"(
-			#version 430 core
-				
-			layout (location = 0) in vec3 normal;
-			layout (location = 1) in vec2 uv;
-
-			layout (location = 0) out vec4 fragCol;
-
-			uniform sampler2D u_diffuse;
-
-			void main() {
-				fragCol = vec4(texture(u_diffuse, uv).rgb, 1.0);
-			}
-		)"
-	);
-
-	// Load the font
-	MK::AssetManager::loadFont("font0", "assets/fonts/JetBrainsMono-Regular.ttf", 18);
+			fragCol = vec4(texture(u_diffuse, uv).rgb, 1.0);
+		}
+	)";
+	MK::AssetManager::makeShader("phong shader", shaderCreateConfig);
 
 
 	// Push Layers

@@ -78,7 +78,6 @@ Ref<_T> MakeRef(Args... args) {
     return std::make_shared<_T>(args...);
 }
 
-
 // Weak Pointers
 template<typename _T>
 using WeakRef = std::weak_ptr<_T>;
@@ -93,6 +92,10 @@ Scoped<_T> MakeScoped(Args... args) {
     return std::make_unique<_T>(args...);
 }
 
+// template as string
+template<typename T> const char* getTypeName();
+#define TEMPLATE_NAME(T) template<> const char* getTypeName<T>() { return #T; }
+
 // Assertion
 #define m_assert(x, ...) {                                                  \
     if (!(x)) {                                                             \
@@ -101,8 +104,6 @@ Scoped<_T> MakeScoped(Args... args) {
     }                                                                       \
 }
 
-
-// Helpers
 namespace MK {
 
     // Check if a value is in a vector of other values of the same type. O(n) time complexity.

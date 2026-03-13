@@ -1,12 +1,16 @@
+#include <ui_builder.hpp>
 
-#include <ui/ui_widgets.hpp>
-#include <ui/ui_builder.hpp>
-#include <assets.hpp>
+#include <font.hpp>
+#include <texture.hpp>
 
 namespace MK::UI {
 
+	// Asset handles
+	static AssetHandle WhiteTexture = {};
+
 	UIFrame::UIFrame() {
-		addTexture(AssetManager::getTexture("White")->id);
+		if (WhiteTexture.is_null()) WhiteTexture = AssetManager::getHandle("white");
+		addTexture(AssetManager::getTexture(WhiteTexture)->getID());
 	}
 
 	bool UIFrame::addTexture(u32 texID) {
@@ -53,7 +57,7 @@ namespace MK::UI {
 	bool UIContext::quad(const Rect& rect, const Widget::Style& style) {
 		Ref<UI::PanelWidget> widget = MakeRef<UI::PanelWidget>();
 
-		widget->texID = AssetManager::getTexture("White")->id;
+		widget->texID = AssetManager::getTexture(WhiteTexture)->getID();
 		widget->rect = rect;
 		widget->style = style;
 		widget->mode = Widget::LayoutMode::ABSOLUTE;
@@ -64,7 +68,7 @@ namespace MK::UI {
 	bool UIContext::panel(const Widget::Style& style) {
 		Ref<UI::PanelWidget> widget = MakeRef<UI::PanelWidget>();
 
-		widget->texID = AssetManager::getTexture("White")->id;
+		widget->texID = AssetManager::getTexture(WhiteTexture)->getID();
 		widget->style = style;
 
 		m_stack.back()->children.push_back(widget);
@@ -75,7 +79,7 @@ namespace MK::UI {
 		Ref<UI::PanelWidget> widget = MakeRef<UI::PanelWidget>();
 
 
-		widget->texID = AssetManager::getTexture("White")->id;
+		widget->texID = AssetManager::getTexture(WhiteTexture)->getID();
 		widget->rect = rect;
 		widget->style = style;
 		widget->mode = Widget::LayoutMode::ABSOLUTE;
@@ -84,10 +88,12 @@ namespace MK::UI {
 		m_stack.push_back(widget.get());
 		return true;
 	}
-	bool UIContext::image(const Rect& rect, i32 texID, const vec2& uv0, const vec2& uv1, const Widget::Style& style) {
+	bool UIContext::image(const Rect& rect, AssetHandle texHandle, const vec2& uv0, const vec2& uv1, const Widget::Style& style) {
+		if (texHandle.is_null()) return false;
+
 		Ref<UI::PanelWidget> widget = MakeRef<UI::PanelWidget>();
 
-		widget->texID = texID;
+		widget->texID = AssetManager::getTexture(texHandle)->getID();
 		widget->uv0 = uv0;
 		widget->uv1 = uv1;
 		widget->rect = rect;
@@ -97,15 +103,14 @@ namespace MK::UI {
 		m_stack.back()->children.push_back(widget);
 		return true;
 	}
-	bool UIContext::text(const str& font, const str& Text, const vec2& pos, const Widget::Style& style) {
+	bool UIContext::text(AssetHandle fontHandle, const str& Text, const vec2& pos, const Widget::Style& style) {
+		if (fontHandle.is_null()) return false;
+
 		Ref<UI::TextWidget> widget = MakeRef<UI::TextWidget>();
 
-		auto ft = AssetManager::getFont(font);
-		if (!ft) return false;
-
-		widget->texID = ft->getAtlasTexture()->id;
+		widget->texID = AssetManager::getTexture(AssetManager::getFont(fontHandle)->getAtlasHandle())->getID();		// TODO: fix this, like just change the entire API
 		widget->rect = { pos.x, pos.y, 0.0f, 0.0f };
-		widget->fontID = font;
+		widget->fontID = fontHandle;
 		widget->text = Text;
 		widget->style = style;
 		widget->mode = Widget::LayoutMode::ABSOLUTE;

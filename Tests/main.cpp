@@ -1,6 +1,8 @@
 #include <Meka/Meka.hpp>
 #include "TestLayer.hpp"
 
+#define __DEBUG__
+
 i32 main() {
 
 	MK::AppSpec spec = {};
@@ -11,7 +13,10 @@ i32 main() {
 	MK::Application::Init(spec);
 
 	// Load font.
-	MK::AssetManager::loadFont("JBM", "assets/fonts/JetBrainsMono-Regular.ttf", 18);
+	MK::FontLoadConfig loadConfig = {};
+	loadConfig.fontPath = "assets/fonts/JetBrainsMono-Regular.ttf";
+	loadConfig.fontSize = 18;
+	MK::AssetManager::loadFont("font0", loadConfig);
 
 	MK::Application::pushLayer(MakeRef<MK::TestLayer>());
 

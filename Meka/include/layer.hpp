@@ -1,7 +1,9 @@
 #pragma once
 
 #include "config.hpp"
-#include "ui/ui.hpp"
+#include "ui_widgets.hpp"
+#include "ui_builder.hpp"
+#include "ui_renderer.hpp"
 
 namespace MK {
 

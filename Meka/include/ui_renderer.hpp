@@ -1,10 +1,7 @@
 #pragma once
 
-#include "../config.hpp"
-#include "../objects.hpp"
-#include "../shader.hpp"
-#include "ui_widgets.hpp"
-#include "ui_builder.hpp"
+#include "config.hpp"
+#include "objects.hpp"
 
 namespace MK::UI {
 
@@ -15,11 +12,9 @@ namespace MK::UI {
 		UIRenderer();
 		~UIRenderer();
 
-		void draw(UIContext& ctx);
+		void draw(class UIContext& ctx);
 
 	private:
-		Shader m_shader;
-
 		VertexArray m_vao;
 		VertexBuffer m_vbo;
 		IndexBuffer m_ibo;

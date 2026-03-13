@@ -1,22 +1,9 @@
 #pragma once
 
 #include "config.hpp"
-#include "texture.hpp"
-#include "shader.hpp"
-#include "ui/ui_font.hpp"
-
+#include "asset_base.hpp"
 
 namespace MK {
-
-	// A disopable object used to reference an Asset in the AssetManager.
-	struct AssetHandle {
-		u64 id = 0;
-
-		// equality check.
-		bool operator==(const AssetHandle& other) const {
-			return (id == other.id);
-		}
-	};
 
 	// Asset Handle Hash function
 	struct AssetHandleHash {
@@ -25,68 +12,38 @@ namespace MK {
 		}
 	};
 
-	// Information related to an Asset. May be used when reloading assets.
-	struct AssetMetadata {
-
-		// The asset's type. The asset could either be loaded from disk or generated proceedurally.
-		enum class AssetType {
-			LOADED,
-			PROCEDURAL,
-		} type;
-
-		// The asset's path. Uses a default empty string for procedurally generated assets.
-		str path = "";
-	};
-
-	// The base class for all assets in the engine.
-	class Asset : public std::enable_shared_from_this<Asset> {
-	public:
-		virtual ~Asset() = default;
-
-		// return the handle to be used to reference this Asset
-		const AssetHandle getHandle() const;
-
-	private:
-		AssetHandle m_handle = {};
-	};
-
-	// A view into an Asset.
-	struct AssetView {
-		AssetMetadata metadata;
-		Ref<Asset> asset;
-	};
-
-
-
 	// The Global Asset manager
 	class AssetManager {
 	public:
 		static void Init();
 		static void Shutdown();
 
-		// Textures
-		static Ref<Texture> loadTexture(str id, str imagePath);
-		static Ref<Texture> makeTexture(str id, i32 width, i32 height, i32 nrChannels);
-		static Ref<Texture> getTexture(str id);
+		// get asset handle using the debug id
+		static AssetHandle getHandle(str id);
 
 		// Textures
-		static Ref<Shader> makeShader(str id, str vertSrc, str fragSrc);
-		static Ref<Shader> getShader(str id);
+		static AssetHandle loadTexture(str id, const struct TextureLoadConfig& loadConfig, const struct TextureSettings& settings);
+		static AssetHandle makeTexture(str id, const struct TextureCreateConfig& createConfig, const struct TextureSettings& settings);
+		static Ref<class Texture> getTexture(AssetHandle handle);
+
+		// Shaders
+		static AssetHandle loadShader(str id, const struct ShaderLoadConfig& loadConfig);
+		static AssetHandle makeShader(str id, const struct ShaderCreateConfig& createConfig);
+		static Ref<class Shader> getShader(AssetHandle handle);
 
 		// Font
-		static Ref<UI::Font> loadFont(str id, str fontPath, i32 fontSize);
-		static Ref<UI::Font> getFont(str id);
+		static AssetHandle loadFont(str id, const struct FontLoadConfig& loadConfig);
+		static Ref<class Font> getFont(AssetHandle handle);
 
 	private:
 		AssetManager() = default;
 		static AssetManager* m_instance;
 
-		std::unordered_map<AssetHandle, AssetView, AssetHandleHash> assetViews;			// Views into assets.
-		std::unordered_map<str, AssetHandle> assetHandles;								// Custom identifiers to Handles
+		// a map of asset handle to asset metadata + asset.
+		std::unordered_map<AssetHandle, AssetView, AssetHandleHash> assetViews;
 
-		std::unordered_map<str, Ref<Texture>> m_textures;								// Textures map
-		std::unordered_map<str, Ref<Shader>> m_shaders;									// Shader map
-		std::unordered_map<str, Ref<UI::Font>> m_fonts;									// Fonts map
+		// a map of custom string id to asset handle.
+		std::unordered_map<str, AssetHandle> assetHandles;								// Custom identifiers to Handles
 	};
 
 } // MK

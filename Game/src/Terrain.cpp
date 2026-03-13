@@ -1,10 +1,14 @@
 #include <Terrain.hpp>
 #include <glad/glad.h>
 #include <cstring>
+#include <assets.hpp>
 
 namespace MK {
 
 	// static stuff
+	static AssetHandle PhongShader = {};
+	static AssetHandle TerrainDiffuse = {};
+
 	static std::array<u32, MaxChunkIndices> chunkIndices = {};
 	static bool chunkIndicesInitialized = false;
 
@@ -60,6 +64,10 @@ namespace MK {
 		m_ibo.setData(chunkIndices.data(), sizeof(chunkIndices));
 
 		m_vao.unbind();
+
+		// cache asset handles
+		PhongShader = AssetManager::getHandle("phong shader");
+		TerrainDiffuse = AssetManager::getHandle("terrain_diffuse");
 	}
 
 	void Chunk::add(ivec3 pos, BlockType block) {
@@ -157,11 +165,12 @@ namespace MK {
 		if ((m_vertCnt + 4) >= MaxChunkVertices || (m_indexCnt + 6) >= MaxChunkIndices) return;
 
 		// TODO: Decide on a fixed atlas width
-		Ref<Texture> tex = AssetManager::getTexture("terrain_diffuse");
+		Ref<Texture> tex = AssetManager::getTexture(TerrainDiffuse);
 
 		// Get the number of tiles in the Horizontal and Vertical directions
-		i32 CntW = static_cast<i32>(tex->width / TileSize);
-		i32 CntH = static_cast<i32>(tex->height / TileSize);
+		ivec2 Size = tex->getSize();
+		i32 CntW = static_cast<i32>(Size.x / TileSize);
+		i32 CntH = static_cast<i32>(Size.y / TileSize);
 
 		// Get the Tile index using the BlockType and BlockFace. TODO: implement that flag thing for faces that need directions.
 		i32 Idx = (static_cast<i32>(type) - 1) * 6 + static_cast<i32>(face);
@@ -408,13 +417,13 @@ namespace MK {
 	void Terrain::draw(vec3 viewPos, const mat4& VP) {
 
 		// get the shader
-		Ref<Shader> shader = AssetManager::getShader("phong shader");
+		Ref<Shader> shader = AssetManager::getShader(PhongShader);
 		shader->bind();
 		shader->SetMat4("u_VP", VP);
 
 		// get the textures
-		Ref<Texture> tex0 = AssetManager::getTexture("terrain_diffuse");
-		shader->SetTexture("u_diffuse", tex0->id, 0);
+		Ref<Texture> tex0 = AssetManager::getTexture(TerrainDiffuse);
+		shader->SetTexture("u_diffuse", tex0->getID(), 0);
 
 		// Draw all the chunk meshes. TODO: implement some kind of frustum culling thingy.
 		for (auto& [_, chunk] : m_chunks) {

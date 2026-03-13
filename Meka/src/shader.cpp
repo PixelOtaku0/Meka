@@ -1,5 +1,4 @@
 #include <shader.hpp>
-
 #include <glad/glad.h>
 
 namespace MK {
@@ -58,75 +57,84 @@ namespace MK {
         reset();
     }
 
-	void Shader::create_from_src(const char* vert_shader_src, const char* frag_shader_src) {
+    Ref<Shader> Shader::Create(const ShaderCreateConfig& createConfig) {
+
+        // TODO: when necessary, re-implement this entire part when I finally add the geometry and compute shaders.
+
+        // Create shader.
+        Ref<Shader> shader = MakeRef<Shader>();
+
+        const char* vs = createConfig.vertSrc.c_str();
+        const char* fs = createConfig.fragSrc.c_str();
 
         // Compile vert shader
         GLuint vert_shader = 0;
         vert_shader = glCreateShader(GL_VERTEX_SHADER);
-        glShaderSource(vert_shader, 1, &vert_shader_src, NULL);
+        glShaderSource(vert_shader, 1, &vs, NULL);
         glCompileShader(vert_shader);
 
         if (!checkStatus(vert_shader, ShaderCompType::VERT)) {
             glDeleteShader(vert_shader);
-            return;
+            return nullptr;
         }
-
 
         // Compile frag shader
         GLuint frag_shader = 0;
         frag_shader = glCreateShader(GL_FRAGMENT_SHADER);
-        glShaderSource(frag_shader, 1, &frag_shader_src, NULL);
+        glShaderSource(frag_shader, 1, &fs, NULL);
         glCompileShader(frag_shader);
 
         if (!checkStatus(frag_shader, ShaderCompType::FRAG)) {
             glDeleteShader(vert_shader);
             glDeleteShader(frag_shader);
-            return;
+            return nullptr;
         }
-
 
         // Link shader program
-        m_id = glCreateProgram();
-        glAttachShader(m_id, vert_shader);
-        glAttachShader(m_id, frag_shader);
-        glLinkProgram(m_id);
+        shader->id = glCreateProgram();
+        glAttachShader(shader->id, vert_shader);
+        glAttachShader(shader->id, frag_shader);
+        glLinkProgram(shader->id);
 
-        if (!checkStatus(m_id, ShaderCompType::PROG)) {
+        if (!checkStatus(shader->id, ShaderCompType::PROG)) {
             glDeleteShader(vert_shader);
             glDeleteShader(frag_shader);
-            return;
+            return nullptr;
         }
-
 
         // Cleanup.
         glDeleteShader(vert_shader);
         glDeleteShader(frag_shader);
 
+        // return the shader
+        return shader;
+
     }
-	void Shader::create_from_file(const char* vert_shader_path, const char* frag_shader_path) {
+    Ref<Shader> Shader::Load(const ShaderLoadConfig& loadConfig) {
 
         // Get shader source code from disk.
-        str vert_src = readF(vert_shader_path);
-        str frag_src = readF(frag_shader_path);
+        ShaderCreateConfig createConfig = {};
+        createConfig.vertSrc = readF(loadConfig.vertPath);
+        createConfig.fragSrc = readF(loadConfig.vertPath);
 
         // Create the shader
-        create_from_src(vert_src.c_str(), frag_src.c_str());
+        return Create(createConfig);
     }
 
 	void Shader::bind() const {
-        m_assert((m_id != 0), "Attempting to bind to an invalid shader ID");
-		glUseProgram(m_id);
+        m_assert((id != 0), "Attempting to bind to an invalid shader ID");
+		glUseProgram(id);
 	}
 	void Shader::reset() {
-		if (m_id != 0) {
-			glDeleteProgram(m_id);
-			m_id = 0;
+		if (id != 0) {
+			glDeleteProgram(id);
+			id = 0;
 		}
 	}
 
 
     i32 Shader::GetUniformLocation(const str& name) const {
-        return (i32)glGetUniformLocation(m_id, name.c_str());
+        return (i32)glGetUniformLocation(id, name.c_str());
     }
 
 
@@ -136,37 +144,37 @@ namespace MK {
         glBindTexture(GL_TEXTURE_2D, texture_ID);
     };
     void Shader::SetBool(const str& name, bool value) const {
-        glUniform1i(glGetUniformLocation(m_id, name.c_str()), (int)value);
+        glUniform1i(glGetUniformLocation(id, name.c_str()), (int)value);
     };
     void Shader::SetInt(const str& name, i32 value) const {
-        glUniform1i(glGetUniformLocation(m_id, name.c_str()), value);
+        glUniform1i(glGetUniformLocation(id, name.c_str()), value);
     };
     void Shader::SetInt(const str& name, u32 value) const {
-        glUniform1i(glGetUniformLocation(m_id, name.c_str()), value);
+        glUniform1i(glGetUniformLocation(id, name.c_str()), value);
     };
     void Shader::SetFloat(const str& name, f32 value) const {
-        glUniform1f(glGetUniformLocation(m_id, name.c_str()), value);
+        glUniform1f(glGetUniformLocation(id, name.c_str()), value);
     };
     void Shader::SetVec2(const str& name, f32 x, f32 y) const {
-        glUniform2f(glGetUniformLocation(m_id, name.c_str()), x, y);
+        glUniform2f(glGetUniformLocation(id, name.c_str()), x, y);
     };
     void Shader::SetVec2(const str& name, vec2 vector) const {
-        glUniform2f(glGetUniformLocation(m_id, name.c_str()), vector.x, vector.y);
+        glUniform2f(glGetUniformLocation(id, name.c_str()), vector.x, vector.y);
     };
     void Shader::SetVec3(const str& name, f32 x, f32 y, f32 z) const {
-        glUniform3f(glGetUniformLocation(m_id, name.c_str()), x, y, z);
+        glUniform3f(glGetUniformLocation(id, name.c_str()), x, y, z);
     };
     void Shader::SetVec3(const str& name, vec3 vector) const {
-        glUniform3f(glGetUniformLocation(m_id, name.c_str()), vector.x, vector.y, vector.z);
+        glUniform3f(glGetUniformLocation(id, name.c_str()), vector.x, vector.y, vector.z);
     };
     void Shader::SetVec4(const str& name, f32 x, f32 y, f32 z, f32 w) const {
-        glUniform4f(glGetUniformLocation(m_id, name.c_str()), x, y, z, w);
+        glUniform4f(glGetUniformLocation(id, name.c_str()), x, y, z, w);
     }
     void Shader::SetVec4(const str& name, vec4 vector) const {
-        glUniform4f(glGetUniformLocation(m_id, name.c_str()), vector.x, vector.y, vector.z, vector.w);
+        glUniform4f(glGetUniformLocation(id, name.c_str()), vector.x, vector.y, vector.z, vector.w);
     }
     void Shader::SetMat4(const str& name, mat4 value) const {
-        glUniformMatrix4fv(glGetUniformLocation(m_id, name.c_str()), 1, GL_FALSE, glm::value_ptr(value));
+        glUniformMatrix4fv(glGetUniformLocation(id, name.c_str()), 1, GL_FALSE, glm::value_ptr(value));
     }
 
 } // MK

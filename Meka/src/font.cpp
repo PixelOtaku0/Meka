@@ -1,35 +1,35 @@
-#include <ui/ui_font.hpp>
 #include <ft2build.h>
 #include FT_FREETYPE_H
 #include <glad/glad.h>
 
+#include <assets.hpp>
+#include <texture.hpp>
+#include <font.hpp>
+
 constexpr i32 TEX_SIZE = 512;
 
 
-namespace MK::UI {
+namespace MK {
 
-	bool Font::load(const str& filePath, i32 fontSize) {
+	Ref<Font> Font::Load(const FontLoadConfig& loadConfig) {
+
+		// make the font reference.
+		Ref<Font> font = MakeRef<Font>();
 
 		// Initialize FreeType. TODO: Find a better way to do this, I doubt initializing and deleting a FT_Library is cheap!
 		FT_Library ft;
-		if (FT_Init_FreeType(&ft)) {
-			std::cout << "\033[31mFailed to initialize FreeType!\033[0m\n";
-			return false;
-		}
+		m_assert((FT_Init_FreeType(&ft) != 0), "Failed to initialize FreeType!");
 
 		// Load the font face.
 		FT_Face face;
-		if (FT_New_Face(ft, filePath.c_str(), 0, &face)) {
-			std::cout << "\033[31mFailed to load font!\033[0m\n";
-
-			// Uninitialize FreeType.
+		if (FT_New_Face(ft, loadConfig.fontPath.c_str(), 0, &face)) {
 			FT_Done_FreeType(ft);
-			return false;
+			m_assert(0, "Failed to load font!");
 		}
 
 		// Set the pixel sizes we'll be loading.
-		FT_Set_Pixel_Sizes(face, 0, fontSize);
-		this->m_lineHeight = fontSize;
+		FT_Set_Pixel_Sizes(face, 0, loadConfig.fontSize);
+		font->lineHeight = static_cast<f32>(loadConfig.fontSize);
 
 		// Texture generation data.
 		i32 padding = 4;
@@ -37,7 +37,7 @@ namespace MK::UI {
 		i32 cursorY = padding;
 		i32 rowHeight = 0;
 
-		u8 texBuffer[TEX_SIZE * TEX_SIZE] = {};
+		std::vector<u8> texBuffer(TEX_SIZE * TEX_SIZE);
 
 		// Iterate through every printable ACSII (32-126) character and create the Glyph with the appropriate data.
 		for (unsigned char c = 32; c <= 126; c++) {
@@ -71,7 +71,7 @@ namespace MK::UI {
 					// Uninitialize Face and FreeType.
 					FT_Done_Face(face);
 					FT_Done_FreeType(ft);
-					return false;
+					m_assert(0, "Font might be too big. Font Atlas if full. Consider increasing the size of the fon atlas or decreasing the size of the font.");
 				}
 			}
 
@@ -88,39 +88,42 @@ namespace MK::UI {
 			// Update cursor.
 			cursorX += g.size.x + padding;
 			rowHeight = std::max(rowHeight, (i32)g.size.y);
-			this->m_lineHeight = std::max(this->m_lineHeight, (f32)rowHeight);
+			font->lineHeight = std::max(font->lineHeight, (f32)rowHeight);
 
 			// Add the glyph into the glyph map.
-			m_glyphs[c] = g;
+			font->glyphs[c] = g;
 		}
 
-		// Create texture
-		// TODO: Implement a TexConfig thingy to specify texture wrap, and all that other texture stuff.
-		TexConfig cfg = {};
-		cfg.MIN_FILTER = GL_LINEAR;
-		cfg.MAX_FILTER = GL_LINEAR;
-		m_atlas = createTexture(TEX_SIZE, TEX_SIZE, 1, cfg);
-		setTextureData(m_atlas, texBuffer);
+		// Create texture and set the pixel data
+		TextureSettings settings = {};					// The defaults will work just fine.
 
-		// On success, unload FreeType stuff and return true.
+		TextureCreateConfig createConfig = {};
+		createConfig.Width = TEX_SIZE;
+		createConfig.Height = TEX_SIZE;
+		createConfig.Channels = TextureChannels::R;
+
+		font->atlasHandle = AssetManager::makeTexture(loadConfig.fontPath + "_fontAtlas", createConfig, settings);
+		Ref<Texture> atlasTexture = AssetManager::getTexture(font->atlasHandle);
+
+		atlasTexture->SetPixelData(texBuffer);
+
+		// On success, unload FreeType stuff.
 		FT_Done_Face(face);
 		FT_Done_FreeType(ft);
-		return true;
+
+		// return font
+		return font;
 	}
 
-	void Font::del() {
-		freeTexture(m_atlas);
-	}
-
-	Ref<Texture> Font::getAtlasTexture() {
-		return m_atlas;
+	AssetHandle Font::getAtlasHandle() {
+		return atlasHandle;
 	}
 	Glyph Font::getGlyph(char character) {
-		if (m_glyphs.find(character) != m_glyphs.end()) return m_glyphs[character];
+		if (glyphs.find(character) != glyphs.end()) return glyphs[character];
 		return {};
 	}
 	f32 Font::getLineHeight() const {
-		return m_lineHeight;
+		return lineHeight;
 	}
 
 } // MK::UI
