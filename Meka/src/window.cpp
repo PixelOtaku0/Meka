@@ -70,6 +70,9 @@ namespace MK {
 			glViewport(0, 0, width, height);
 			glfwSwapInterval(0);
 
+			// this is for textures a bit later
+			glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
+
 			// setup callbacks
 			// ...
 

@@ -79,22 +79,32 @@ namespace MK {
 	void Texture::SetPixelData(std::vector<u8>& pixelData) const {
 
 		// Check if the texture has a valid OpenGL texture ID.
-		m_assert(id == 0, "Attempting to write to an uninitialized texture!");
+		m_assert((id != 0), "Attempting to write to an uninitialized texture!");
+		m_assert((width * height * nrChannels == pixelData.size()), "Texture size and pixel data size mismatch!");
 
 		// Figure out the texture's format
 		GLenum format;
+		GLenum internal_format;
 
 		// TODO: Actually add a format member to the TextureSettings struct.
 		switch (nrChannels) {
-		case 1: format = GL_RED;
-		case 2: format = GL_RG;
-		case 3: format = GL_RGB;
-		case 4: format = GL_RGBA;
+		case 1:
+			format = GL_RED;
+			internal_format = GL_R8;
+			break;
+		case 2: format = internal_format = GL_RG; break;
+		case 3: format = internal_format = GL_RGB; break;
+		case 4: format = internal_format = GL_RGBA; break;
+		default: return;
 		}
 
 		// Set the pixel data then generate a mipmap.
-		glTexImage2D(GL_TEXTURE_2D, 0, format, width, height, 0, format, GL_UNSIGNED_BYTE, pixelData.data());
+		glBindTexture(GL_TEXTURE_2D, id);
+		glTexImage2D(GL_TEXTURE_2D, 0, internal_format, width, height, 0, format, GL_UNSIGNED_BYTE, pixelData.data());
+		m_assert((glGetError() == GL_NO_ERROR), "'glTexImage2D' is the culprit");
+
 		glGenerateMipmap(GL_TEXTURE_2D);
+		m_assert((glGetError() == GL_NO_ERROR), "'glGenerateMipmap' is the culprit");
 	}
 
 

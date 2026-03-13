@@ -18,13 +18,15 @@ namespace MK {
 
 		// Initialize FreeType. TODO: Find a better way to do this, I doubt initializing and deleting a FT_Library is cheap!
 		FT_Library ft;
-		m_assert((FT_Init_FreeType(&ft) != 0), "Failed to initialize FreeType!");
+		if (FT_Init_FreeType(&ft)) {
+			m_assert(0, "Failed to initialize FreeType!");
+		}
 
 		// Load the font face.
 		FT_Face face;
 		if (FT_New_Face(ft, loadConfig.fontPath.c_str(), 0, &face)) {
 			FT_Done_FreeType(ft);
-			m_assert(0, "Failed to load font!");
+			m_assert(0, "Failed to load font from: " + loadConfig.fontPath);
 		}
 
 		// Set the pixel sizes we'll be loading.

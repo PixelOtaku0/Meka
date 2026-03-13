@@ -14,7 +14,7 @@ i32 main() {
 
 	// Load font.
 	MK::FontLoadConfig loadConfig = {};
-	loadConfig.fontPath = "assets/fonts/JetBrainsMono-Regular.ttf";
+	loadConfig.fontPath = "C:/Dev/Meka/assets/fonts/whitrabt.ttf";
 	loadConfig.fontSize = 18;
 	MK::AssetManager::loadFont("font0", loadConfig);
 
