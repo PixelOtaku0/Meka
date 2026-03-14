@@ -12,10 +12,22 @@ i32 main() {
 
 	MK::Application::Init(spec);
 
+	// Load Texture.
+	MK::TextureSettings settings = {};
+	settings.MIN_FILTER = MK::TextureMinFilter::NEAREST;
+	settings.MAG_FILTER = MK::TextureMagFilter::NEAREST;
+
+	MK::AssetManager::loadTexture("test",
+		{ "assets/images/YT_icon.png" },
+		settings
+	);
+
 	// Load font.
 	MK::FontLoadConfig loadConfig = {};
-	loadConfig.fontPath = "C:/Dev/Meka/assets/fonts/whitrabt.ttf";
+	loadConfig.fontPath = "assets/fonts/JetBrainsMono-Regular.ttf";
 	loadConfig.fontSize = 18;
+	loadConfig.atlasSize = 256;
+
 	MK::AssetManager::loadFont("font0", loadConfig);
 
 	MK::Application::pushLayer(MakeRef<MK::TestLayer>());

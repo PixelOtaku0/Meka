@@ -66,7 +66,7 @@ namespace MK {
 		static Ref<Texture> Create(const TextureCreateConfig& createConfig, const TextureSettings& settings);
 
 		// load pixel data from an image on disk.
-		static std::vector<u8> LoadPixelData(str imagePath, i32& width, i32& height, i32 nrChannels);
+		static std::vector<u8> LoadPixelData(str imagePath, i32& width, i32& height, i32& nrChannels);
 
 		// set a texture's pixel data
 		void SetPixelData(std::vector<u8>& pixeldata) const;

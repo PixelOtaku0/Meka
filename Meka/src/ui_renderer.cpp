@@ -8,7 +8,6 @@
 
 namespace MK::UI {
 
-	static AssetHandle UIRendererShader = {};
 
 	UIRenderer::UIRenderer() {
 
@@ -18,12 +17,12 @@ namespace MK::UI {
 		m_vbo.bind();
 		m_vbo.setData(maxUIVertCnt * sizeof(UIVert));
 		m_vbo.setLayout({
-			AttribType::FLOAT2,
-			AttribType::FLOAT2,
-			AttribType::FLOAT4,
-			AttribType::FLOAT4,
-			AttribType::FLOAT1,
-			AttribType::FLOAT1
+			AttribType::FLOAT2,		// Position
+			AttribType::FLOAT2,		// UV
+			AttribType::FLOAT4,		// Color
+			AttribType::FLOAT4,		// Rect
+			AttribType::FLOAT1,		// TexID
+			AttribType::FLOAT1		// Rounding
 		});
 
 		m_ibo.bind();
@@ -33,6 +32,7 @@ namespace MK::UI {
 
 		// create shader
 		ShaderCreateConfig createConfig = {};
+
 		createConfig.vertSrc = R"(
 			#version 430 core
 
@@ -63,6 +63,7 @@ namespace MK::UI {
 				Rounding = aRounding;
 			}
 		)";
+
 		createConfig.fragSrc = R"(
 			#version 430 core
 
@@ -85,16 +86,15 @@ namespace MK::UI {
 			}
 
 			void main() {
-
 				if (int(TexID) == 0) {
 					fragCol = vec4(Color.rgb, Color.a * texture(u_textures[int(TexID)], UV).r * roundingSDF(Pos, Rect.zw, Rounding));
 				} else {
-					fragCol = vec4(Color.rgb, Color.a * texture(u_textures[int(TexID)], UV).r);
+					fragCol = texture(u_textures[int(TexID)], UV).rgba * Color;
 				}
 			}
 		)";
 
-		UIRendererShader = AssetManager::makeShader("UIRendererShader", createConfig);
+		m_shaderHandle = AssetManager::makeShader("UIRendererShader", createConfig);
 	}
 	UIRenderer::~UIRenderer() {
 		// Delete OpenGL objects
@@ -105,15 +105,18 @@ namespace MK::UI {
 
 	void UIRenderer::draw(UIContext& ctx) {
 
-		if (!ctx.frames.empty() && !UIRendererShader.is_null()) {
+		if (!ctx.frames.empty() && !m_shaderHandle.is_null()) {
 
 			// Bind the shader.
-			Ref<Shader> shader = AssetManager::getShader(UIRendererShader);
+			Ref<Shader> shader = AssetManager::getShader(m_shaderHandle);
 			shader->bind();
 			shader->SetVec2("u_WindowSize", Window::getSize());
 
 			// Draw every frame.
 			for (auto& frame : ctx.frames) {
+
+				// std::cout << "frames: " << ctx.frames.size() << std::endl;
+
 				if (frame.indexCnt >= 3) {
 
 					// Bind OpenGL objects.

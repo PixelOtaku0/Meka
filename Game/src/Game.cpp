@@ -13,6 +13,7 @@ constexpr i32 FPS_logCnt = 32;
 static i32 FPS_logSize = 0;
 static f32 FPSs[FPS_logCnt] = { 0.0f };
 
+static MK::AssetHandle font0 = {};
 
 namespace MK {
 
@@ -23,19 +24,21 @@ namespace MK {
 		terrain.init();
 		camController.init();
 
+		font0 = AssetManager::getHandle("font0");
+
 	}
 	void GameLayer::OnDetach() {
 
 	}
 	void GameLayer::OnUpdate(f32 dt) {
 
+		// Update FPS counter
 		for (i32 i = FPS_logCnt - 1; i >= 0; i--) {
 			FPSs[i + 1] = FPSs[i];
 		}
 		FPS_logSize = std::clamp(FPS_logSize + 1, 0, FPS_logCnt);
 		FPSs[0] = (dt == 0.0f) ? 60.0f : 1.0 / dt;
 
-		// Update FPS
 		FPS = 0.0;
 		for (i32 i = 0; i < FPS_logSize; i++) FPS += FPSs[i];
 		FPS /= FPS_logSize;
@@ -79,23 +82,23 @@ namespace MK {
 	void GameLayer::OnUIRender(UI::UIContext& ui) {
 
 		UI::Widget::Style s = {};
-		s.color = { 0.1f, 0.3f, 0.5f, 0.5f };
-		s.rounding = 6.0f;
+		s.color = { 0.4f, 0.3f, 0.2f, 0.5f };
+		s.rounding = 12.0f;
 
 		// Debugging Tab.
 		if (TabOpen) {
 			ui.overlay({ 16.0f, 16.0f, 320.0f, 680.0f }, s);
 
-				ivec3 pos = ivec3(camController.getPos());
+			ivec3 pos = ivec3(camController.getPos());
 
-				std::stringstream ss;
-				ss << "Debug\n";
-				ss << "Current FPS: " << (f32)FPS << "\n";
-				ss << "Player Pos: (" << pos.x << ", " << pos.y << ", " << pos.z << ")\n";
-				ss << "Chunk Count: " << terrain.getChunkCnt() << "\n";
+			std::stringstream ss;
+			ss << "Debug\n";
+			ss << "Current FPS: " << (f32)FPS << "\n";
+			ss << "Player Pos: (" << pos.x << ", " << pos.y << ", " << pos.z << ")\n";
+			ss << "Chunk Count: " << terrain.getChunkCnt() << "\n";
 
-				// Draw text
-				ui.text("font0", ss.str(), {4.0f, 4.0f});
+			// Draw text
+			ui.text(font0, ss.str(), { 4.0f, 4.0f });
 
 			ui.end();
 		}
@@ -108,8 +111,8 @@ namespace MK {
 
 			// Draw Cross-hair.
 			s.color = vec4(1.0f);
-			ui.quad({ c.x - (l / 2), c.y - (w / 2), l, w}, s);
-			ui.quad({ c.x - (w / 2), c.y - (l / 2), w, l }, s);
+			ui.quad({ c.x - (l / 2), c.y - (w / 2), l, w }, {});
+			ui.quad({ c.x - (w / 2), c.y - (l / 2), w, l }, {});
 
 		}
 

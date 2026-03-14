@@ -24,9 +24,9 @@ namespace MK {
 			createConfig.Height = 1;
 			createConfig.Channels = TextureChannels::RGBA;
 
-			std::vector<u8> data = { 0xff, 0xff, 0xff, 0xff };
-
-			makeTexture("white", createConfig, settings);
+			std::vector<u8> pixelData = { 0xff, 0xff, 0xff, 0xff };
+			AssetHandle white = makeTexture("white", createConfig, settings);
+			AssetManager::getTexture(white)->SetPixelData(pixelData);
 		}
 	}
 	void AssetManager::Shutdown() {
@@ -50,7 +50,7 @@ namespace MK {
 			}
 		}
 
-		// return a null handle
+		m_assert(0, "Failed to get handle, the string key is invalid!");
 		return {};
 	}
 
@@ -208,7 +208,7 @@ namespace MK {
 			metadata.createType = AssetMetadata::AssetCreateType::LOADED;
 
 			// make a new texture.
-			Ref<Font> font = Font::Load(loadConfig);
+			Ref<Font> font = Font::Load(id, loadConfig);
 
 			// create asset view.
 			m_instance->assetViews[handle] = { metadata, font };

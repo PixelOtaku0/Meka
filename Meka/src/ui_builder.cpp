@@ -57,7 +57,7 @@ namespace MK::UI {
 	bool UIContext::quad(const Rect& rect, const Widget::Style& style) {
 		Ref<UI::PanelWidget> widget = MakeRef<UI::PanelWidget>();
 
-		widget->texID = AssetManager::getTexture(WhiteTexture)->getID();
+		widget->texID = 1; // AssetManager::getTexture(WhiteTexture)->getID();
 		widget->rect = rect;
 		widget->style = style;
 		widget->mode = Widget::LayoutMode::ABSOLUTE;

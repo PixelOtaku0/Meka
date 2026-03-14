@@ -45,6 +45,12 @@ namespace MK {
 		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, (GLuint)settings.MIN_FILTER);
 		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, (GLuint)settings.MAG_FILTER);
 
+		// Set texture swizzle (for single-channel textures)
+		if (createConfig.Channels == TextureChannels::R) {
+			GLint swizzle[4] = {GL_ONE, GL_ONE, GL_ONE, GL_RED};		// map r, g, and b to 1.0 then a to RED
+			glTextureParameteriv(texID, GL_TEXTURE_SWIZZLE_RGBA, swizzle);
+		}
+
 		// Create a new Texture
 		Ref<Texture> texture = MakeRef<Texture>();
 		texture->id = texID;
@@ -56,7 +62,7 @@ namespace MK {
 		return texture;
 	}
 
-	std::vector<u8> Texture::LoadPixelData(str imagePath, i32& width, i32& height, i32 nrChannels) {
+	std::vector<u8> Texture::LoadPixelData(str imagePath, i32& width, i32& height, i32& nrChannels) {
 
 		// load data from disk.
 		u8* raw_data = stbi_load(imagePath.c_str(), &width, &height, &nrChannels, 0);
@@ -65,7 +71,7 @@ namespace MK {
 		m_assert(raw_data, "Could not load pixel data from: '" + imagePath + "'\n");
 
 		// put all the data into an std::vector.
-		u64 size = width * height;
+		u64 size = width * height * nrChannels;
 		std::vector<u8> data(size);
 		for (u64 i = 0; i < size; i++) data[i] = raw_data[i];
 
@@ -92,19 +98,33 @@ namespace MK {
 			format = GL_RED;
 			internal_format = GL_R8;
 			break;
-		case 2: format = internal_format = GL_RG; break;
-		case 3: format = internal_format = GL_RGB; break;
-		case 4: format = internal_format = GL_RGBA; break;
-		default: return;
+
+		case 2:
+			format = GL_RG;
+			internal_format = GL_RG8;
+			break;
+
+		case 3:
+			format = GL_RGB;
+			internal_format = GL_RGB8;
+			break;
+
+		case 4:
+			format = GL_RGBA;
+			internal_format = GL_RGBA8;
+			break;
+
+		default:
+			return;
 		}
 
 		// Set the pixel data then generate a mipmap.
 		glBindTexture(GL_TEXTURE_2D, id);
 		glTexImage2D(GL_TEXTURE_2D, 0, internal_format, width, height, 0, format, GL_UNSIGNED_BYTE, pixelData.data());
-		m_assert((glGetError() == GL_NO_ERROR), "'glTexImage2D' is the culprit");
+		// m_assert((glGetError() == GL_NO_ERROR), "'glTexImage2D' is the culprit");
 
 		glGenerateMipmap(GL_TEXTURE_2D);
-		m_assert((glGetError() == GL_NO_ERROR), "'glGenerateMipmap' is the culprit");
+		// m_assert((glGetError() == GL_NO_ERROR), "'glGenerateMipmap' is the culprit");
 	}
 
 

@@ -2,6 +2,7 @@
 
 #include "config.hpp"
 #include "objects.hpp"
+#include "assets.hpp"
 
 namespace MK::UI {
 
@@ -18,6 +19,8 @@ namespace MK::UI {
 		VertexArray m_vao;
 		VertexBuffer m_vbo;
 		IndexBuffer m_ibo;
+
+		AssetHandle m_shaderHandle = {};
 	};
 
 } // MK

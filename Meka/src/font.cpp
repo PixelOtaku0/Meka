@@ -6,12 +6,10 @@
 #include <texture.hpp>
 #include <font.hpp>
 
-constexpr i32 TEX_SIZE = 512;
-
 
 namespace MK {
 
-	Ref<Font> Font::Load(const FontLoadConfig& loadConfig) {
+	Ref<Font> Font::Load(str name, const FontLoadConfig& loadConfig) {
 
 		// make the font reference.
 		Ref<Font> font = MakeRef<Font>();
@@ -34,12 +32,12 @@ namespace MK {
 		font->lineHeight = static_cast<f32>(loadConfig.fontSize);
 
 		// Texture generation data.
-		i32 padding = 4;
+		i32 padding = 2;
 		i32 cursorX = padding;
 		i32 cursorY = padding;
 		i32 rowHeight = 0;
 
-		std::vector<u8> texBuffer(TEX_SIZE * TEX_SIZE);
+		std::vector<u8> texBuffer((loadConfig.atlasSize * loadConfig.atlasSize), 0);
 
 		// Iterate through every printable ACSII (32-126) character and create the Glyph with the appropriate data.
 		for (unsigned char c = 32; c <= 126; c++) {
@@ -56,24 +54,24 @@ namespace MK {
 			g.advance = face->glyph->advance.x >> 6;
 
 			// Compute UVs
-			g.uv0.x = (f32)cursorX / (f32)TEX_SIZE;
-			g.uv0.y = (f32)cursorY / (f32)TEX_SIZE;
-			g.uv1.x = (f32)(cursorX + g.size.x) / (f32)TEX_SIZE;
-			g.uv1.y = (f32)(cursorY + g.size.y) / (f32)TEX_SIZE;
+			g.uv0.x = (f32)cursorX / (f32)loadConfig.atlasSize;
+			g.uv0.y = (f32)cursorY / (f32)loadConfig.atlasSize;
+			g.uv1.x = (f32)(cursorX + g.size.x) / (f32)loadConfig.atlasSize;
+			g.uv1.y = (f32)(cursorY + g.size.y) / (f32)loadConfig.atlasSize;
 
 			// Check if we can fit another glyph in the atlas.
-			if ((cursorX + g.size.x + padding) > TEX_SIZE) {
+			if ((cursorX + g.size.x + padding) > loadConfig.atlasSize) {
 				cursorX = padding;
 				cursorY += rowHeight + padding;
 				rowHeight = 0;
 
-				if ((cursorY + g.size.y + padding) > TEX_SIZE) {
+				if ((cursorY + g.size.y + padding) > loadConfig.atlasSize) {
 
 					// There's no more space in the font atlas.
 					// Uninitialize Face and FreeType.
 					FT_Done_Face(face);
 					FT_Done_FreeType(ft);
-					m_assert(0, "Font might be too big. Font Atlas if full. Consider increasing the size of the fon atlas or decreasing the size of the font.");
+					m_assert(0, "Failed to generate font atlas for: '" + loadConfig.fontPath + "'. font atlas overflow, consider increasing the size of the font!");
 				}
 			}
 
@@ -83,7 +81,7 @@ namespace MK {
 
 					// copy the data from the glyph onto the texture buffer.
 					// NB: The FreeType glyph's bitmap uses 'x + pitch * y' instead of the usual 'x + w * y' for indexing.
-					texBuffer[(cursorX + x) + TEX_SIZE * (cursorY + y)] = face->glyph->bitmap.buffer[x + face->glyph->bitmap.pitch * y];
+					texBuffer[(cursorX + x) + loadConfig.atlasSize * (cursorY + y)] = face->glyph->bitmap.buffer[x + face->glyph->bitmap.pitch * y];
 				}
 			}
 
@@ -97,14 +95,12 @@ namespace MK {
 		}
 
 		// Create texture and set the pixel data
-		TextureSettings settings = {};					// The defaults will work just fine.
-
 		TextureCreateConfig createConfig = {};
-		createConfig.Width = TEX_SIZE;
-		createConfig.Height = TEX_SIZE;
+		createConfig.Width = loadConfig.atlasSize;
+		createConfig.Height = loadConfig.atlasSize;
 		createConfig.Channels = TextureChannels::R;
 
-		font->atlasHandle = AssetManager::makeTexture(loadConfig.fontPath + "_fontAtlas", createConfig, settings);
+		font->atlasHandle = AssetManager::makeTexture(name + "_fontAtlas", createConfig, {});
 		Ref<Texture> atlasTexture = AssetManager::getTexture(font->atlasHandle);
 
 		atlasTexture->SetPixelData(texBuffer);

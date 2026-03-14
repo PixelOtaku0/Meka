@@ -5,12 +5,14 @@ static f32 FPS = 60.0f;
 namespace MK {
 
 	static AssetHandle font0 = {};
+	static AssetHandle test = {};
 
 
 	void TestLayer::OnAttach() {
 
-		// get font handle.
+		// get handles.
 		font0 = AssetManager::getHandle("font0");
+		test = AssetManager::getHandle("test");
 
 	}
 	void TestLayer::OnDetach() {
@@ -23,18 +25,24 @@ namespace MK {
 
 	}
 	void TestLayer::OnUIRender(UI::UIContext& ui) {
+		
+		ivec2 m = Input::GetMousePos();
 
-		// configure widget style.
+		AssetHandle fontAtlasHandle = AssetManager::getFont(font0)->getAtlasHandle();
+
+
+		UI::Widget::Style panelStyle = {};
+		panelStyle.color = { 0.5f, 0.4f, 0.3f, 0.6f };
+		panelStyle.rounding = 12.0f;
+		ui.overlay({ 0.0, 0.0, 640.0f, 640.0f }, panelStyle);
+			ui.image({ 4.0f, 4.0f, 256.0f, 256.0f }, fontAtlasHandle);
+			ui.text(font0, "0123456789.\nthe quick brown fox jumped over the lazy dog.\nTHE QUICK BROWN FOX JUMPED OVER THE LAZY DOG.", { 8.0f, 264.0f }, {});
+		ui.end();
+
 		UI::Widget::Style s = {};
 		s.color = { 1.0f, 0.0, 0.0, 1.0 };
-		s.rounding = 12.0f;
-
-		// draw a quad in the mouse position.
-		vec2 mpos = Input::GetMousePos();
-		ui.quad({ mpos.x, mpos.y, 512.0f, 512.0f }, s);
-
-		// draw text on topleft
-		ui.text(font0, "Hello World", { 4.0f, 4.0f }, {});
+		s.rounding = 16.0f;
+		ui.quad({ (f32)m.x, (f32)m.y, 64.0f, 64.0f }, s);
 
 	}
 

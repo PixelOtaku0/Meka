@@ -13,8 +13,6 @@ namespace MK {
 		virtual void OnUpdate(f32 dt) override;
 		virtual void OnUIRender(UI::UIContext& ui) override;
 
-	private:
-		UI::UIRenderer m_renderer;
 	};
 
 } // ui

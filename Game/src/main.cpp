@@ -18,24 +18,20 @@ int main() {
 
 	// Load Assets
 
-	// ===> Textures
 	MK::TextureSettings settings = {};
 	settings.MIN_FILTER = MK::TextureMinFilter::NEAREST;
 	settings.MAG_FILTER = MK::TextureMagFilter::NEAREST;
 
-	MK::AssetManager::loadTexture("terrain_diffuse", {"assets/images/diffuse.png"}, settings);
+	MK::AssetManager::loadTexture("terrain_diffuse",
+		{ "assets/images/diffuse.png" },
+		settings
+	);
 
-
-
-
-	// ===> Fonts
-	MK::UI::FontLoadConfig fontLoadConfig = {};
-	fontLoadConfig.fontPath = "assets/fonts/JetBrainsMono-Regular.ttf";
+	MK::FontLoadConfig fontLoadConfig = {};
+	fontLoadConfig.fontPath = "assets/fonts/whitrabt.ttf";
 	fontLoadConfig.fontSize = 18;
 
 	MK::AssetManager::loadFont("font0", fontLoadConfig);
-
-
 
 
 	// ===> Shaders
