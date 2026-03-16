@@ -1,4 +1,5 @@
 #include "TestLayer.hpp"
+#include <model.hpp>
 
 static f32 FPS = 60.0f;
 
@@ -13,6 +14,10 @@ namespace MK {
 		// get handles.
 		font0 = AssetManager::getHandle("font0");
 		test = AssetManager::getHandle("test");
+
+		Model model = {};
+		model.loadModelData("assets/models/ball.glb");
+		model.deleteModelData();
 
 	}
 	void TestLayer::OnDetach() {

@@ -20,6 +20,7 @@ set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Release>:Release>")
 add_subdirectory(extern/glfw)
 add_subdirectory(extern/freetype2)
 add_subdirectory(extern/reactphysics3d)
+add_subdirectory(extern/assimp)
 
 # Project Sub-directories
 add_subdirectory(Meka)

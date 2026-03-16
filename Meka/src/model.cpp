@@ -143,17 +143,7 @@ namespace MK {
 				}
 			}
 
-			/*
-			std::cout << "current mesh: mesh_" << meshes.size() << std::endl;
 
-			std::cout << "vertices[" << vertices.size() << "] = ";
-			for (auto& i : vertices) std::cout << "(" << i.position[0] << "," << i.position[1] << "," << i.position[2] << " " << i.normal[0] << "," << ") ";
-			std::cout << "\n\n";
-
-			std::cout << "indices[" << indices.size() << "] = ";
-			for (auto& i : indices) std::cout << i << " ";
-			std::cout << "\n\n";
-			*/
 
 			// create mesh
 			Mesh m = {};

@@ -19,6 +19,7 @@ target_include_directories(Meka PUBLIC
     "${CMAKE_SOURCE_DIR}/extern/cgltf/"
     "${CMAKE_SOURCE_DIR}/extern/freetype2/include/"
     "${CMAKE_SOURCE_DIR}/extern/ReactPhysics3D/include/"
+    "${CMAKE_SOURCE_DIR}/extern/assimp/include/"
 )
 
 # GLM
