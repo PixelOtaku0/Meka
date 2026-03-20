@@ -19,6 +19,17 @@ namespace MK {
 		Ref<Scene> scene;
 		CamController camController;
 		Terrain terrain;
+
+		// Currently Selected Block
+		BlockType selectedBlock = BlockType::DIRT;
+
+		// Asset Handles
+		AssetHandle font0 = {};
+		AssetHandle shader0 = {};
+		AssetHandle model0 = {};
+
+		// UI
+		bool TabOpen = false;
 	};
 
 } // MK

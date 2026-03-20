@@ -2,20 +2,12 @@
 #include <Components.hpp>
 #include <model.hpp>
 
-// TODO: add a bunch of this to their own classes before this becomes spagetti. But as of right now it works just fine.
-static MK::BlockType selectedBlock = MK::BlockType::DIRT;
-
-static bool TabOpen = false;
-
-static f32 FPS = 60.0f;
 
 constexpr i32 FPS_logCnt = 32;
+static f32 FPS = 60.0f;
 static i32 FPS_logSize = 0;
 static f32 FPSs[FPS_logCnt] = { 0.0f };
 
-static MK::AssetHandle font0 = {};
-static MK::AssetHandle shader0 = {};
-static MK::AssetHandle model0 = {};
 
 namespace MK {
 
@@ -26,6 +18,7 @@ namespace MK {
 		terrain.init();
 		camController.init();
 
+		// Get Handles
 		font0 = AssetManager::getHandle("font0");
 		shader0 = AssetManager::getHandle("shader0");
 		model0 = AssetManager::getHandle("model0");
@@ -51,10 +44,26 @@ namespace MK {
 		terrain.update(camController.getPos());
 
 		// DDA testing
-		if (Input::IsKeyPressed(KEY_J)) {
-			std::cout << "just pressed 'J'\n";
+		if (Input::IsKeyJustPressed(KEY_J)) {
+			std::cout << "Adding block:\n    type: ";
+
+			switch (selectedBlock) {
+			case BlockType::AIR:
+				std::cout << "\033[1;36m'AIR'\033[0m\n";
+				break;
+			case BlockType::DIRT:
+				std::cout << "\033[1;36m'AIR'\033[0m\n";
+				break;
+			case BlockType::GRASS:
+				std::cout << "\033[1;36m'AIR'\033[0m\n";
+				break;
+			default:
+				std::cout << "\033[31mINVALID BLOCK TYPE\033[0m :" << static_cast<i32>(selectedBlock) << std::endl;
+				break;
+			}
+
 			vec3 p = camController.getPos();
-			terrain.add(p.x, p.y, p.z, selectedBlock);
+			terrain.add(p.x, p.y, p.z, BlockType::GRASS);
 		}
 		if (Input::IsKeyPressed(KEY_O)) {
 			auto ht = terrain.traverseGrid(camController.getPos(), camController.getForward(), 16);

@@ -117,7 +117,7 @@ namespace MK {
 		bool m_inUnloadQueue = false;
 
 		// Chunk block data
-		std::array<BlockType, ChunkBlockCnt> m_blocks;
+		std::array<BlockType, ChunkBlockCnt> m_blocks = { BlockType::AIR };
 	};
 
 

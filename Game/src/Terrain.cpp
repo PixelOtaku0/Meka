@@ -79,6 +79,8 @@ namespace MK {
 		if ((0 <= x && x <= 15 && 0 <= y && y <= 15 && 0 <= z && z <= 15) != true) return;
 		m_blocks[IndexFrom3D(x, y, z)] = block;
 		m_dirty = true;
+
+		std::cout << "block added to chunk\n";
 	}
 
 	void Chunk::remove(ivec3 pos) {
@@ -121,6 +123,8 @@ namespace MK {
 
 	void Chunk::reconstruct(Terrain& world) {
 
+		std::cout << "remeshing\n";
+
 		// reset everything.
 		m_vertCnt = m_indexCnt = 0;
 	
@@ -131,6 +135,22 @@ namespace MK {
 	
 					// Get the current block type
 					BlockType blockType = m_blocks[IndexFrom3D(x, y, z)];
+
+					std::cout << "adding to [" << x << ", " << y << ", " << z << "]\ntype: ";
+					switch (blockType) {
+					case BlockType::AIR:
+						std::cout << "\033[1;36m'AIR'\033[0m\n";
+						break;
+					case BlockType::DIRT:
+						std::cout << "\033[1;36m'AIR'\033[0m\n";
+						break;
+					case BlockType::GRASS:
+						std::cout << "\033[1;36m'AIR'\033[0m\n";
+						break;
+					default:
+						std::cout << "\033[31mINVALID BLOCK TYPE\033[0m\n";
+						break;
+					}
 	
 					// exit early if the current block is air
 					if (blockType == BlockType::AIR) continue;
@@ -158,6 +178,9 @@ namespace MK {
 			m_vertices.data()
 		);
 		m_vao.unbind();
+
+		std::cout << "vert cnt: " << m_vertCnt << std::endl;
+		std::cout << "index cnt: " << m_indexCnt << std::endl;
 	}
 
 	void Chunk::emitFace(ivec3 pos, BlockType type, Face face) {
@@ -392,6 +415,8 @@ namespace MK {
 
 		// add the block to the chunk (NB: at this point, we've already confirmed that the chunk exists)
 		Chunk& chk = m_chunks.at(HashKey);
+
+		std::cout << "adding block to chunk\n";
 		chk.add(bX, bY, bZ, type);
 
 	}
@@ -461,6 +486,8 @@ namespace MK {
 				}
 			}
 		}
+
+		if (!m_dirtyChunks.empty()) std::cout << "remesh queue size: " << m_dirtyChunks.size() << std::endl;
 
 
 		// remesh chunks
