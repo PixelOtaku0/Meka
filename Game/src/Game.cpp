@@ -15,7 +15,6 @@ namespace MK {
 
 		// initialize stuff
 		scene = MakeRef<Scene>();
-		terrain.init();
 		camController.init();
 
 		// Get Handles
@@ -89,26 +88,6 @@ namespace MK {
 
 		// Draw terrain.
 		terrain.draw(camController.getPos(), camController.getProj() * camController.getView());
-
-		Ref<Shader> _shader0 = AssetManager::getShader(AssetManager::getHandle("shader0"));
-		if (_shader0) {
-			_shader0->bind();
-			_shader0->SetMat4("MV", camController.getProj() * camController.getView());
-		}
-		else std::cout << "failed to get the shader!!!\n";
-
-		Ref<Model> _model0 = AssetManager::getModel(model0);
-		if (_model0) {
-			for (auto& mesh : _model0->meshes) {
-				mesh.vao.bind();
-				mesh.vbo.bind();
-				mesh.ibo.bind();
-				glDrawElements(GL_TRIANGLES, mesh.indices.size(), GL_UNSIGNED_INT, (const void*)0);
-				mesh.vao.unbind();
-			}
-		}
-		else std::cout << "failed to get the model!!!\n";
-
 	}
 
 	void GameLayer::OnUIRender(UI::UIContext& ui) {

@@ -5,10 +5,6 @@
 
 namespace MK {
 
-	// static stuff
-	static AssetHandle PhongShader = {};
-	static AssetHandle TerrainDiffuse = {};
-
 	static std::array<u32, MaxChunkIndices> chunkIndices = {};
 	static bool chunkIndicesInitialized = false;
 
@@ -64,10 +60,6 @@ namespace MK {
 		m_ibo.setData(chunkIndices.data(), sizeof(chunkIndices));
 
 		m_vao.unbind();
-
-		// cache asset handles
-		PhongShader = AssetManager::getHandle("phong shader");
-		TerrainDiffuse = AssetManager::getHandle("terrain_diffuse");
 	}
 
 	void Chunk::add(ivec3 pos, BlockType block) {
@@ -79,8 +71,6 @@ namespace MK {
 		if ((0 <= x && x <= 15 && 0 <= y && y <= 15 && 0 <= z && z <= 15) != true) return;
 		m_blocks[IndexFrom3D(x, y, z)] = block;
 		m_dirty = true;
-
-		std::cout << "block added to chunk\n";
 	}
 
 	void Chunk::remove(ivec3 pos) {
@@ -98,8 +88,6 @@ namespace MK {
 
 		// don't do anything if there's nothing to draw.
 		if (m_indexCnt == 0) return;
-
-		std::cout << "drawing chunk!\n";
 
 		// move the chunk mesh to it's world-space position.
 		vec3 chunkPos = m_position * static_cast<f32>(ChunkSize);
@@ -123,90 +111,66 @@ namespace MK {
 
 	void Chunk::reconstruct(Terrain& world) {
 
-		std::cout << "remeshing\n";
-
 		// reset everything.
 		m_vertCnt = m_indexCnt = 0;
-	
+
+		// get diffuse texture handle
+		AssetHandle handle = AssetManager::getHandle("TerrainDiffuseTexture");
+
 		// go through every block in the world (adjacent to the current chunk).
 		for (i32 z = 0; z < ChunkSize; z++) {
 			for (i32 y = 0; y < ChunkSize; y++) {
 				for (i32 x = 0; x < ChunkSize; x++) {
-	
+
 					// Get the current block type
 					BlockType blockType = m_blocks[IndexFrom3D(x, y, z)];
 
-					std::cout << "adding to [" << x << ", " << y << ", " << z << "]\ntype: ";
-					switch (blockType) {
-					case BlockType::AIR:
-						std::cout << "\033[1;36m'AIR'\033[0m\n";
-						break;
-					case BlockType::DIRT:
-						std::cout << "\033[1;36m'AIR'\033[0m\n";
-						break;
-					case BlockType::GRASS:
-						std::cout << "\033[1;36m'AIR'\033[0m\n";
-						break;
-					default:
-						std::cout << "\033[31mINVALID BLOCK TYPE\033[0m\n";
-						break;
-					}
-	
 					// exit early if the current block is air
 					if (blockType == BlockType::AIR) continue;
-	
+
 					// check the 6 neighbors and add the corresponing face if necessary.
 					for (i32 i = 0; i < 6; i++) {
 						ivec3 testBlockPos = ivec3(x, y, z) + FaceDir[i];
-	
-						// check if the test block is within the chunk
+
+						// check if the test block is within the chunk (faster) else check it from the neighboring chunk.
 						if (0 <= (testBlockPos.x) && (testBlockPos.x) <= 15 && 0 <= (testBlockPos.y) && (testBlockPos.y) <= 15 && 0 <= (testBlockPos.z) && (testBlockPos.z) <= 15) {
-							if (m_blocks[IndexFrom3D(testBlockPos)] == BlockType::AIR) emitFace(ivec3(x, y, z), blockType, (Face)i);
+							if (m_blocks[IndexFrom3D(testBlockPos)] == BlockType::AIR) emitFace(ivec3(x, y, z), blockType, (Face)i, handle);
 						}
 						else {
-							if (world.getBlock(testBlockPos.x, testBlockPos.y, testBlockPos.z) == BlockType::AIR) emitFace(ivec3(x, y, z), blockType, (Face)i);
+							if (world.getBlock(testBlockPos.x, testBlockPos.y, testBlockPos.z) == BlockType::AIR) emitFace(ivec3(x, y, z), blockType, (Face)i, handle);
 						}
 					}
 				}
 			}
 		}
-	
+
 		// upload the vertices to the dynamic vertex buffer.
 		m_vao.bind();
-		m_vbo.updData(
-			m_vertCnt * sizeof(Vertex),
-			m_vertices.data()
-		);
+		m_vbo.updData(m_vertCnt * sizeof(Vertex), m_vertices.data());
 		m_vao.unbind();
-
-		std::cout << "vert cnt: " << m_vertCnt << std::endl;
-		std::cout << "index cnt: " << m_indexCnt << std::endl;
 	}
 
-	void Chunk::emitFace(ivec3 pos, BlockType type, Face face) {
+	void Chunk::emitFace(ivec3 pos, BlockType type, Face face, AssetHandle handle) {
 
 		// checks
 		if ((0 <= pos.x && pos.x <= 15 && 0 <= pos.y && pos.y <= 15 && 0 <= pos.z && pos.z <= 15) != true) return;
 		if ((m_vertCnt + 4) >= MaxChunkVertices || (m_indexCnt + 6) >= MaxChunkIndices) return;
 
 		// TODO: Decide on a fixed atlas width
-		Ref<Texture> tex = AssetManager::getTexture(TerrainDiffuse);
+		Ref<Texture> tex = AssetManager::getTexture(handle);
 
 		// Get the number of tiles in the Horizontal and Vertical directions
-		ivec2 Size = tex->getSize();
-		i32 CntW = static_cast<i32>(Size.x / TileSize);
-		i32 CntH = static_cast<i32>(Size.y / TileSize);
+		i32 Cnt = static_cast<i32>(terrainTextureSize / TileSize);
 
 		// Get the Tile index using the BlockType and BlockFace. TODO: implement that flag thing for faces that need directions.
 		i32 Idx = (static_cast<i32>(type) - 1) * 6 + static_cast<i32>(face);
 
 		// Get the grid position of the image in original texture
-		i32 CellX = (Idx % CntW);
-		i32 CellY = (static_cast<i32>(Idx / CntW) % CntH);
+		i32 CellX = (Idx % Cnt);
+		i32 CellY = (static_cast<i32>(Idx / Cnt) % Cnt);
 
 		// Calculate UV sizes
-		f32 TSX = 1.0f / CntW;
-		f32 TSY = 1.0f / CntH;
+		f32 TS = 1.0f / Cnt;
 
 		// Calculate the UV co-ordinates.
 		/*
@@ -216,10 +180,10 @@ namespace MK {
 		std::array<f32, 2> uv10 = { (CellX + 1) * TSX, (CellY + 0) * TSY };		// bottom-left
 		*/
 
-		std::array<f32, 2> uv00 = { (CellX + 0) * TSX, (CellY + 1) * TSY };		// top-left
-		std::array<f32, 2> uv01 = { (CellX + 1) * TSX, (CellY + 1) * TSY };		// top-right
-		std::array<f32, 2> uv11 = { (CellX + 1) * TSX, (CellY + 0) * TSY };		// bottom-right
-		std::array<f32, 2> uv10 = { (CellX + 0) * TSX, (CellY + 0) * TSY };		// bottom-left
+		std::array<f32, 2> uv00 = { (CellX + 0) * TS, (CellY + 1) * TS };		// top-left
+		std::array<f32, 2> uv01 = { (CellX + 1) * TS, (CellY + 1) * TS };		// top-right
+		std::array<f32, 2> uv11 = { (CellX + 1) * TS, (CellY + 0) * TS };		// bottom-right
+		std::array<f32, 2> uv10 = { (CellX + 0) * TS, (CellY + 0) * TS };		// bottom-left
 
 		// Push the appropriate face and increment vertex count.
 		switch (face) {
@@ -272,7 +236,63 @@ namespace MK {
 
 
 	// Terrain
-	void Terrain::init() {
+	Terrain::Terrain() {
+
+		// Load Textures
+		TextureSettings textureSettings = {};
+		textureSettings.MIN_FILTER = TextureMinFilter::NEAREST;
+		textureSettings.MAG_FILTER = TextureMagFilter::NEAREST;
+
+		TextureLoadConfig textureLoadConfig = {};
+		textureLoadConfig.imagePath = "assets/images/diffuse.png";
+
+		TerrainDiffuseTexture = AssetManager::loadTexture("TerrainDiffuseTexture", textureLoadConfig, textureSettings);
+
+		ivec2 size = AssetManager::getTexture(TerrainDiffuseTexture)->getSize();
+		std::stringstream ss;
+		ss << " The terrain texture 'assets/images/diffuse.png' must strictly have a size of '" << terrainTextureSize << "x" << terrainTextureSize << "'";
+		str err = ss.str();
+		m_assert( (size.x == terrainTextureSize && size.y == terrainTextureSize), err);
+
+
+		// Make Terrain Shader
+		ShaderCreateConfig shaderCreateConfig = {};
+
+		shaderCreateConfig.vertSrc = R"(
+			#version 430 core
+
+			layout (location = 0) in vec3 aPos;
+			layout (location = 1) in vec3 aNorm;
+			layout (location = 2) in vec2 aUV;
+
+			layout (location = 0) out vec3 normal;
+			layout (location = 1) out vec2 uv;
+
+			uniform	mat4 u_VP;
+			uniform	mat4 u_M;
+
+			void main() {
+				gl_Position = u_VP * u_M * vec4(aPos, 1.0);
+				normal = aNorm;
+				uv = aUV;
+			}
+		)";
+
+		shaderCreateConfig.fragSrc = R"(
+			#version 430 core
+	
+			layout (location = 0) in vec3 normal;
+			layout (location = 1) in vec2 uv;
+
+			layout (location = 0) out vec4 fragCol;
+
+			uniform sampler2D u_diffuse;
+
+			void main() {
+				fragCol = vec4(texture(u_diffuse, uv).rgb, 1.0);
+			}
+		)";
+		TerrainShader = AssetManager::makeShader("TerrainShader", shaderCreateConfig);
 
 	}
 	Terrain::~Terrain() {
@@ -303,8 +323,7 @@ namespace MK {
 	}
 	Terrain::HitTestResult Terrain::traverseGrid(vec3 ro, vec3 rd, f32 maxDist) {
 
-		// data
-		// ~step size along 1 unit axis.~
+		// step size along 1 unit axis.
 		vec3 rUnitStepSize = {
 			(rd.x == 0.0) ? 1e30f : fabs(1.0f / rd.x),
 			(rd.y == 0.0) ? 1e30f : fabs(1.0f / rd.y),
@@ -325,7 +344,8 @@ namespace MK {
 		if (rd.x < 0.0f) {
 			rStep.x = -1;
 			rLength.x = (ro.x - (f32)blockPos.x) * rUnitStepSize.x;
-		} else {
+		}
+		else {
 			rStep.x = 1;
 			rLength.x = ((f32)blockPos.x + 1 - ro.x) * rUnitStepSize.x;
 		}
@@ -415,8 +435,6 @@ namespace MK {
 
 		// add the block to the chunk (NB: at this point, we've already confirmed that the chunk exists)
 		Chunk& chk = m_chunks.at(HashKey);
-
-		std::cout << "adding block to chunk\n";
 		chk.add(bX, bY, bZ, type);
 
 	}
@@ -444,12 +462,12 @@ namespace MK {
 	void Terrain::draw(vec3 viewPos, const mat4& VP) {
 
 		// get the shader
-		Ref<Shader> shader = AssetManager::getShader(PhongShader);
+		Ref<Shader> shader = AssetManager::getShader(TerrainShader);
 		shader->bind();
 		shader->SetMat4("u_VP", VP);
 
 		// get the textures
-		Ref<Texture> tex0 = AssetManager::getTexture(TerrainDiffuse);
+		Ref<Texture> tex0 = AssetManager::getTexture(TerrainDiffuseTexture);
 		shader->SetTexture("u_diffuse", tex0->getID(), 0);
 
 		// Draw all the chunk meshes. TODO: implement some kind of frustum culling thingy.
@@ -470,7 +488,7 @@ namespace MK {
 				for (i32 x = -renderDist; x <= renderDist; x++) {
 
 					// Check if the chunk falls within the sphere of radius 'renderDist'
-					if (x*x + y*y + z*z < renderDist*renderDist) {
+					if (x * x + y * y + z * z < renderDist * renderDist) {
 
 						// get the target chunk's hash in the chunk map.
 						ivec3 chunkPos = { cX + x, cY + y, cZ + z };
@@ -487,15 +505,12 @@ namespace MK {
 			}
 		}
 
-		if (!m_dirtyChunks.empty()) std::cout << "remesh queue size: " << m_dirtyChunks.size() << std::endl;
-
-
 		// remesh chunks
 		for (auto& [hash, chunk] : m_chunks) {
 
 			// If a chunk is dirty.
 			if (chunk.m_dirty && !chunk.m_inDirtyQueue) {
-				
+
 				// Add to dirty queue.
 				chunk.m_inDirtyQueue = true;
 				m_dirtyChunks.push(hash);
@@ -503,7 +518,7 @@ namespace MK {
 			chunk.m_dirty = false;
 
 			// if the chunks are out of range, add to unload queue.
-			bool in_range = 
+			bool in_range =
 				std::clamp((i64)chunk.m_position.x, cX - renderDist, cX + renderDist) == (i64)chunk.m_position.x &&
 				std::clamp((i64)chunk.m_position.y, cY - renderDist, cY + renderDist) == (i64)chunk.m_position.y &&
 				std::clamp((i64)chunk.m_position.z, cZ - renderDist, cZ + renderDist) == (i64)chunk.m_position.z;
@@ -571,7 +586,7 @@ namespace MK {
 	bool Terrain::loadChunk(str filePath, Chunk& chunk) {
 		std::ifstream in(filePath, std::ios::binary);
 		if (!in) {
-			// std::cout << "Failed to open file for loading chunk!";
+			std::cout << "Failed to open file for loading chunk!";
 			chunk.m_blocks.fill(BlockType::AIR);
 			return false;
 		}
@@ -592,7 +607,7 @@ namespace MK {
 	bool Terrain::saveChunk(str filePath, Chunk& chunk) {
 		std::ofstream out(filePath, std::ios::binary);
 		if (!out) {
-			// std::cout << "Failed to open file for saving chunk!";
+			std::cout << "Failed to open file for saving chunk!";
 			return false;
 		}
 

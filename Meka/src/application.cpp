@@ -41,21 +41,12 @@ namespace MK {
 			m_instance->m_cwd = std::filesystem::current_path();
 			m_instance->m_root = (spec.RootDir.empty()) ? m_instance->m_cwd : spec.RootDir;
 
-			// init memStats
-			memStats.Init();
-
-			// init times
-			Times::Init();
-
-			// init window.
-			Window::Init();
+			memStats.Init();										// init memStats
+			Times::Init();											// init Times
+			Window::Init();											// init Window
 			Window::Setup(spec.Width, spec.Height, spec.Title);
-
-			// init input
-			Input::Init();
-
-			// init asset manager
-			AssetManager::Init();
+			Input::Init();											// init Input
+			AssetManager::Init();									// init AssetManager
 
 			// Init UIRenderer
 			m_instance->m_renderer = MakeRef<UI::UIRenderer>();
@@ -83,7 +74,7 @@ namespace MK {
 				//===> Configure the OpenGL State for normal rendering.
 				glEnable(GL_DEPTH_TEST);
 				glDepthMask(GL_TRUE);
-				// glEnable(GL_CULL_FACE);
+				glEnable(GL_CULL_FACE);
 				glCullFace(GL_BACK);
 				glFrontFace(GL_CCW);
 				glDisable(GL_BLEND);
@@ -125,11 +116,11 @@ namespace MK {
 		m_instance->m_layerStack.clear();
 
 		//====> Shutdown Subsystems
-		AssetManager::Shutdown();
-		Input::Shutdown();
-		Window::Shutdown();
-		Times::Shutdown();
-		memStats.Shutdown();
+		AssetManager::Shutdown();					// shutdown asset manager
+		Input::Shutdown();							// shutdown input
+		Window::Shutdown();							// shutdown window
+		Times::Shutdown();							// shutdown times
+		memStats.Shutdown();						// shutdown memStats
 
 		//====> Delete Application Instance	
 		delete m_instance;

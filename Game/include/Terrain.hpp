@@ -16,6 +16,8 @@ namespace MK {
 	static constexpr u64 MaxVisibleQuads  = 3072;								// The absolute maximum number of quads the chunk could consist of, This'll happen if every block doesn't have a neighbor, so (8 * 8 * 8) blocks * 6 faces = 3072
 	static constexpr u64 MaxChunkIndices  = MaxVisibleQuads * 6;				// The maximum number of visible indices, MaxVisibleQuads * 6
 	static constexpr u64 MaxChunkVertices = MaxVisibleQuads * 4;				// The maximum number of visible indices, MaxVisibleQuads * 4
+	
+	static constexpr i64 terrainTextureSize = 512;								// size of one side of the terrain texture.
 
 	// The block type. TODO: Implement a Block struct to encompass the BlockType as well as a few additional flags like facing direction and all that.
 	enum class BlockType : u8 {
@@ -94,7 +96,7 @@ namespace MK {
 	private:
 
 		// emit face
-		void emitFace(ivec3 pos, BlockType type, Face face);
+		void emitFace(ivec3 pos, BlockType type, Face face, AssetHandle handle);
 
 	private:
 		vec3 m_position;
@@ -136,10 +138,8 @@ namespace MK {
 		};
 
 	public:
-		Terrain() = default;
+		Terrain();
 		~Terrain();
-
-		void init();
 
 		BlockType getBlock(f32 x, f32 y, f32 z);
 		HitTestResult traverseGrid(vec3 ro, vec3 rd, f32 maxDist);
@@ -152,10 +152,17 @@ namespace MK {
 		ivec3 getChunkPos(f32 x, f32 y, f32 z);
 		i32 getChunkCnt();
 
+
 	private:
+
+		// Chunks and Queues
 		std::unordered_map<u64, Chunk> m_chunks;
 		std::queue<u64> m_dirtyChunks;
 		std::queue<u64> m_unloadChunks;
+
+		// Asset Handles
+		AssetHandle TerrainShader = {};
+		AssetHandle TerrainDiffuseTexture = {};
 
 	private:
 		bool loadChunk(str filePath, Chunk& chunk);			// Load chunk from disk
