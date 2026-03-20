@@ -105,7 +105,7 @@ namespace MK::UI {
 
 	void UIRenderer::draw(UIContext& ctx) {
 
-		if (!ctx.frames.empty() && !m_shaderHandle.is_null()) {
+		if (!ctx.frames.empty() && (bool)m_shaderHandle) {
 
 			// Bind the shader.
 			Ref<Shader> shader = AssetManager::getShader(m_shaderHandle);

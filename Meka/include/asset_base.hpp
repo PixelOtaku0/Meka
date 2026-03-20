@@ -10,9 +10,9 @@ namespace MK {
 	struct AssetHandle {
 		u64 id = 0;
 
-		// is the handle null?
-		bool is_null() const {
-			return id == 0;
+		// bool operator
+		explicit operator bool() const {
+			return (id == 0) ? false : true;
 		}
 
 		// equality check.
@@ -34,6 +34,7 @@ namespace MK {
 			TEXTURE,
 			SHADER,
 			FONT,
+			MODEL,
 		} type;
 
 		// The asset's path. Uses a default empty string for procedurally generated assets.

@@ -14,6 +14,8 @@ static i32 FPS_logSize = 0;
 static f32 FPSs[FPS_logCnt] = { 0.0f };
 
 static MK::AssetHandle font0 = {};
+static MK::AssetHandle shader0 = {};
+static MK::AssetHandle model0 = {};
 
 namespace MK {
 
@@ -25,7 +27,8 @@ namespace MK {
 		camController.init();
 
 		font0 = AssetManager::getHandle("font0");
-
+		shader0 = AssetManager::getHandle("shader0");
+		model0 = AssetManager::getHandle("model0");
 	}
 	void GameLayer::OnDetach() {
 
@@ -49,6 +52,7 @@ namespace MK {
 
 		// DDA testing
 		if (Input::IsKeyPressed(KEY_J)) {
+			std::cout << "just pressed 'J'\n";
 			vec3 p = camController.getPos();
 			terrain.add(p.x, p.y, p.z, selectedBlock);
 		}
@@ -77,9 +81,29 @@ namespace MK {
 		// Draw terrain.
 		terrain.draw(camController.getPos(), camController.getProj() * camController.getView());
 
+		Ref<Shader> _shader0 = AssetManager::getShader(AssetManager::getHandle("shader0"));
+		if (_shader0) {
+			_shader0->bind();
+			_shader0->SetMat4("MV", camController.getProj() * camController.getView());
+		}
+		else std::cout << "failed to get the shader!!!\n";
+
+		Ref<Model> _model0 = AssetManager::getModel(model0);
+		if (_model0) {
+			for (auto& mesh : _model0->meshes) {
+				mesh.vao.bind();
+				mesh.vbo.bind();
+				mesh.ibo.bind();
+				glDrawElements(GL_TRIANGLES, mesh.indices.size(), GL_UNSIGNED_INT, (const void*)0);
+				mesh.vao.unbind();
+			}
+		}
+		else std::cout << "failed to get the model!!!\n";
+
 	}
 
 	void GameLayer::OnUIRender(UI::UIContext& ui) {
+
 
 		UI::Widget::Style s = {};
 		s.color = { 0.4f, 0.3f, 0.2f, 0.5f };

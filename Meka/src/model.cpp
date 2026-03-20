@@ -1,13 +1,18 @@
-#define CGLTF_IMPLEMENTATION
+
 #include <model.hpp>
+
 
 namespace MK {
 
-	void Mesh::mesh(std::vector<Vertex3D> v, std::vector<u32> i) {
+	// Mesh
+	void Mesh::del() {
+		std::cout << "deleting mesh!\n";
+		ibo.del();
+		vbo.del();
+		vao.del();
+	}
 
-		// get data.
-		vertices = v;
-		indices = i;
+	void Mesh::setupMesh() {
 
 		// bind vertex array.
 		vao.bind();
@@ -21,6 +26,7 @@ namespace MK {
 		vbo.setLayout({
 			AttribType::FLOAT3,
 			AttribType::FLOAT3,
+			AttribType::FLOAT2
 		});
 
 		// bind and setup index buffer.
@@ -32,124 +38,116 @@ namespace MK {
 
 		// unbind vertex array.
 		vao.unbind();
-
-		std::cout << "Mesh Created\n";
-	}
-	void Mesh::del() {
-		std::cout << "Deleting Mesh!\n";
-		ibo.del();
-		vbo.del();
-		vao.del();
 	}
 
-	bool Model::loadModelData(const char* path) {
 
-		// initialize cgltf stuff.
-		cgltf_options opts = {};
-		cgltf_data* data = nullptr;
-		cgltf_result result = cgltf_parse_file(&opts, path, &data);
 
-		// check for errors.
-		if (result != cgltf_result_success) {
-			std::cout << "failed to parse the file: " << path << std::endl;
-			return false;
-		}
-
-		// load the buffers from the glTF/glB file.
-		result = cgltf_load_buffers(&opts, data, path);
-		if (result != cgltf_result_success) {
-			std::cout << "failed to load buffers from the file: " << path << std::endl;
-			cgltf_free(data);
-			return false;
-		}
-
-		std::cout << "loading model from: " << path << std::endl;
-
-		// recursively vist all the nodes as well as their children.
-		for (u64 i = 0; i < data->nodes_count; i++) visitNode(&data->nodes[i]);
-
-		// free data.
-		cgltf_free(data);
-		return true;
-
-	}
-	void Model::deleteModelData() {
-		for (auto& mesh : meshes) {
-			mesh.del();
-		}
-		meshes.clear();
+	// Model
+	Model::~Model() {
+		std::cout << "destroying model!\n";
+		for (auto& mesh : meshes) mesh.del();
 	}
 
-	void Model::visitNode(cgltf_node* node) {
+	Ref<Model> Model::Load(const ModelLoadConfig& loadConfig) {
 
-		// process this node
-		processNode(node);
+		// Create importer
+		Scoped<Assimp::Importer> importer = MakeScoped<Assimp::Importer>();
+		const aiScene* scene = importer->ReadFile(loadConfig.modelPath, aiProcess_Triangulate);
 
-		// process all of the node's children
-		for (u64 i = 0; i < node->children_count; i++) {
-			visitNode(node->children[i]);
-		}
+		// Check if the model was loaded successfully.
+		if (!scene || scene->mFlags & AI_SCENE_FLAGS_INCOMPLETE || !scene->mRootNode)
+			m_assert(0, "Failed to load mesh: '" + loadConfig.modelPath + "'\n[Assimp] " + importer->GetErrorString());
+
+		// Process root node and recursively process children.
+		Ref<Model> model = MakeRef<Model>();
+		model->processNode(scene->mRootNode, scene);
+
+		// return model
+		std::cout << "successfully loaded mesh: \033[32m'" << loadConfig.modelPath << "'\033[0m\n";
+		return model;
 	}
-	void Model::processNode(cgltf_node* node) {
 
-		// check if the node is pointing to a mesh.
-		if (node->mesh) {
-			cgltf_mesh* mesh = node->mesh;
+	void Model::processNode(aiNode* assimp_node, const aiScene* assimp_scene) {
 
-			// create the vertex and index arrays.
-			std::vector<Vertex3D> vertices;
-			std::vector<u32> indices;
+		// if the current node has any meshes, process then add them.
+		for (unsigned int i = 0; i < assimp_node->mNumMeshes; i++) {
+			processMesh(assimp_scene->mMeshes[assimp_node->mMeshes[i]], assimp_scene);
+		};
 
-			// iterate over all primitives (triangles in most if not all cases) in the mesh.
-			for (u64 i = 0; i < mesh->primitives_count; i++) {
-				cgltf_primitive primitive = mesh->primitives[i];
+		// Process children of Meshes
+		for (unsigned int i = 0; i < assimp_node->mNumChildren; i++) {
+			processNode(assimp_node->mChildren[i], assimp_scene);
+		};
+	}
 
-				// get the vertex data
-				for (u64 j = 0; j < primitive.attributes_count; j++) {
-					cgltf_attribute attribute = primitive.attributes[j];
-					cgltf_accessor* accessor = attribute.data;
+	void Model::processMesh(aiMesh* assimp_mesh, const aiScene* assimp_scene) {
+		std::cout << "processing mesh ..." << std::endl;
 
-					// resize vertices array
-					i32 count = accessor->count;
-					vertices.resize(count);
+		Mesh mesh = {};
 
-					// get the positions.
-					if (attribute.type == cgltf_attribute_type_position) {
-						for (u64 k = 0; k < count; k++) {
-							cgltf_accessor_read_float(accessor, k, &(vertices[k].position[0]), 3);
-						}
-					}
+		// Process Vertex positions, Indices and TexCoords
+		for (unsigned int i = 0; i < assimp_mesh->mNumVertices; i++) {
 
-					// get the normals.
-					if (attribute.type == cgltf_attribute_type_normal) {
-						for (u64 k = 0; k < count; k++) {
-							cgltf_accessor_read_float(accessor, k, &(vertices[k].normal[0]), 3);
-						}
-					}
-				}
+			Vertex3D vertex = {};
 
-				// get index data, if it exists
-				cgltf_accessor* accessor = primitive.indices;
-				if (accessor) {
+			// Get Vertex Position
+			std::cout << "position: [" << assimp_mesh->mVertices[i].x << ", " << assimp_mesh->mVertices[i].y << ", " << assimp_mesh->mVertices[i].z << "]\n";
+			vertex.position[0] = assimp_mesh->mVertices[i].x;
+			vertex.position[1] = assimp_mesh->mVertices[i].y;
+			vertex.position[2] = assimp_mesh->mVertices[i].z;
 
-					// resize indices array
-					i32 count = accessor->count;
-					indices.resize(count);
+			// Get Normal
+			std::cout << "normal: [" << assimp_mesh->mNormals[i].x << ", " << assimp_mesh->mNormals[i].y << ", " << assimp_mesh->mNormals[i].z << "]\n";
+			vertex.normal[0] = assimp_mesh->mNormals[i].x;
+			vertex.normal[0] = assimp_mesh->mNormals[i].x;
+			vertex.normal[0] = assimp_mesh->mNormals[i].x;
 
-					// get the indices
-					for (u64 j = 0; j < count; j++) {
-						indices[j] = cgltf_accessor_read_index(accessor, j);
-					}
-				}
+			// Get TexCoord
+			if (assimp_mesh->mTextureCoords[0]) {
+				std::cout << "texcoord: [" << assimp_mesh->mTextureCoords[0][i].x << ", " << assimp_mesh->mTextureCoords[0][i].y << "]\n";
+				vertex.uv[0] = assimp_mesh->mTextureCoords[0][i].x;
+				vertex.uv[1] = assimp_mesh->mTextureCoords[0][i].y;
 			}
 
+			// Add Vertex to VerticesArray
+			mesh.vertices.push_back(vertex);
+		};
 
+		std::cout << std::endl;
 
-			// create mesh
-			Mesh m = {};
-			m.mesh(vertices, indices);
-			meshes.push_back(m);
-		}
+		// Process Indices
+		std::cout << "indices: [\n";
+		for (unsigned int i = 0; i < assimp_mesh->mNumFaces; i++) {
+			aiFace face = assimp_mesh->mFaces[i];
+
+			for (unsigned int j = 0; j < face.mNumIndices; j++) {
+				std::cout << face.mIndices[j] << ", ";
+				mesh.indices.push_back(face.mIndices[j]);
+			};
+			std::cout << "\n";
+		};
+		std::cout << "]\n";
+
+		// Process Materials
+		/*
+		if (mesh->mMaterialIndex >= 0) {
+			aiMaterial* material = scene->mMaterials[mesh->mMaterialIndex];
+
+			// Load Diffuse Maps
+			std::vector<Texture> diffuseMaps = loadMaterialTextures(material, aiTextureType_DIFFUSE, "texture_diffuse");
+			textures.insert(textures.end(), diffuseMaps.begin(), diffuseMaps.end());
+
+			// Load Diffuse Maps
+			std::vector<Texture> specularMaps = loadMaterialTextures(material, aiTextureType_SPECULAR, "texture_specular");
+			textures.insert(textures.end(), specularMaps.begin(), specularMaps.end());
+		};
+		*/
+
+		// Add Mesh
+		meshes.push_back(mesh);
+	}
+	void Model::loadMaterialTextures(aiMaterial* assimp_material, aiTextureType type, std::string typeName) {
+
 	}
 
 } // MK

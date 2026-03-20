@@ -2,6 +2,7 @@
 #include <texture.hpp>
 #include <shader.hpp>
 #include <font.hpp>
+#include <model.hpp>
 
 namespace MK {
 
@@ -233,6 +234,52 @@ namespace MK {
 
 			// return the appropriately casted asset.
 			return std::dynamic_pointer_cast<Font>(it->second.asset);
+		}
+		return nullptr;
+	}
+
+
+
+	// Model
+	AssetHandle AssetManager::loadModel(str id, const struct ModelLoadConfig& loadConfig) {
+		if (m_instance != nullptr) {
+
+			// generate asset handle.
+			AssetHandle handle = { nextHandle++ };
+			m_instance->assetHandles[id] = handle;
+
+			// capture asset metadata.
+			AssetMetadata metadata = {};
+			metadata.path = loadConfig.modelPath;
+			metadata.type = AssetMetadata::AssetType::MODEL;
+			metadata.createType = AssetMetadata::AssetCreateType::LOADED;
+
+			// make a new texture.
+			Ref<Model> model = Model::Load(loadConfig);
+
+			// create asset view.
+			m_instance->assetViews[handle] = { metadata, model };
+
+			// return handle
+			return handle;
+
+		}
+		return {};
+	}
+	Ref<class Model> AssetManager::getModel(AssetHandle handle) {
+		if (m_instance != nullptr) {
+			auto it = m_instance->assetViews.find(handle);
+
+			// return nullptr if the asset handle does not exist.
+			if (it == m_instance->assetViews.end()) return nullptr;
+
+			AssetView& view = it->second;
+
+			// check if the asset is of the appropriate type.
+			m_assert((view.metadata.type == AssetMetadata::AssetType::MODEL), "attempted to retrieve a font with a handle that is assigned to an asset of a different type!");
+
+			// return the appropriately casted asset.
+			return std::dynamic_pointer_cast<Model>(it->second.asset);
 		}
 		return nullptr;
 	}

@@ -7,7 +7,10 @@
 namespace MK {
 
 	Texture::~Texture() {
-		if (id != 0) glDeleteTextures(1, &id);
+		if (id != 0) {
+			glDeleteTextures(1, &id);
+			std::cout << "\033[1;31mDestroyed Texture\033[0m\n";
+		}
 	}
 
 	Ref<Texture> Texture::Load(const TextureLoadConfig& loadConfig, const TextureSettings& settings) {
@@ -59,6 +62,7 @@ namespace MK {
 		texture->nrChannels = (i32)createConfig.Channels;
 
 		// Return the new Sprocket Texture.
+		std::cout << "\033[1;32mCreated Texture\033[0m\n";
 		return texture;
 	}
 

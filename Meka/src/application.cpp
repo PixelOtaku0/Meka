@@ -63,6 +63,14 @@ namespace MK {
 	}
 
 	void Application::Run() {
+
+		// Early return if Application not initialized
+		if (m_instance == nullptr) return;
+
+		// Call all the layers' 'OnAttach' methods
+		for (auto& layer : m_instance->m_layerStack) layer->OnAttach();
+
+		// Enter mainloop.
 		if (m_instance) {
 			while (!glfwWindowShouldClose(Window::GetNative())) {
 
@@ -81,7 +89,7 @@ namespace MK {
 				glDisable(GL_BLEND);
 
 				// update the layers
-				for (Ref<Layer> layer : m_instance->m_layerStack) layer->OnUpdate(Times::getDeltaTime());
+				for (auto& layer : m_instance->m_layerStack) layer->OnUpdate(Times::getDeltaTime());
 
 				// draw ui
 				ivec2 dims = Window::getSize();
@@ -97,7 +105,7 @@ namespace MK {
 
 				// update the layers
 				ui.beginFrame({ 0.0f, 0.0f, (f32)dims.x, (f32)dims.y });
-				for (Ref<Layer> layer : m_instance->m_layerStack) layer->OnUIRender(ui);
+				for (auto& layer : m_instance->m_layerStack) layer->OnUIRender(ui);
 				ui.endFrame();
 
 				m_instance->m_renderer->draw(ui);
@@ -109,28 +117,29 @@ namespace MK {
 	}
 
 	void Application::Shutdown() {
-		if (m_instance) {
 
-			//====> Clear LayerStack
-			m_instance->m_layerStack.clear();
+		// Early return if Application not initialized
+		if (m_instance == nullptr) return;
 
-			//====> Shutdown Subsystems
-			AssetManager::Shutdown();
-			Input::Shutdown();
-			Window::Shutdown();
-			Times::Shutdown();
-			memStats.Shutdown();
+		//====> Clear LayerStack
+		m_instance->m_layerStack.clear();
 
-			//====> Delete Application Instance	
-			delete m_instance;
-			m_instance = nullptr;
+		//====> Shutdown Subsystems
+		AssetManager::Shutdown();
+		Input::Shutdown();
+		Window::Shutdown();
+		Times::Shutdown();
+		memStats.Shutdown();
 
-			if (memStats.usage > 0) {
-				std::cout << "You have a " << memStats.usage << " byte(s) memory leak!!\n";
-			}
-			else {
-				std::cout << "All memory successfully freed!!\n";
-			}
+		//====> Delete Application Instance	
+		delete m_instance;
+		m_instance = nullptr;
+
+		if (memStats.usage > 0) {
+			std::cout << "You have a " << memStats.usage << " byte(s) memory leak!!\n";
+		}
+		else {
+			std::cout << "All memory successfully freed!!\n";
 		}
 	}
 

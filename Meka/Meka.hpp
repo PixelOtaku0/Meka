@@ -14,6 +14,7 @@
 #include "include/shader.hpp"
 #include "include/texture.hpp"
 #include "include/font.hpp"
+#include "include/model.hpp"
 
 #include "ui_widgets.hpp"
 #include "ui_builder.hpp"

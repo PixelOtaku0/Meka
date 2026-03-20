@@ -4,7 +4,8 @@
 namespace MK {
 
 	// Vertex3D
-	Vertex3D::Vertex3D(std::array<f32, 3> position, std::array<f32, 3> normal) : position(position), normal(normal) {}
+	Vertex3D::Vertex3D(std::array<f32, 3> position, std::array<f32, 3> normal, std::array<f32, 2> uv)
+		: position(position), normal(normal), uv(uv) {}
 
 	// Renderer
 

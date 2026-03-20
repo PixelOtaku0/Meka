@@ -97,6 +97,8 @@ namespace MK {
 		// don't do anything if there's nothing to draw.
 		if (m_indexCnt == 0) return;
 
+		std::cout << "drawing chunk!\n";
+
 		// move the chunk mesh to it's world-space position.
 		vec3 chunkPos = m_position * static_cast<f32>(ChunkSize);
 		mat4 model = glm::translate(mat4(1.0f), chunkPos);

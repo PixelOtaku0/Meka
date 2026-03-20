@@ -6,7 +6,6 @@ namespace MK {
 	void LayerStack::pushLayer(Ref<Layer> layer) {
 		if (m_layerInsertIndex <= m_layers.size()) {
 			m_layers.insert(m_layers.begin() + m_layerInsertIndex, layer);
-			layer->OnAttach();
 		}
 	}
 	void LayerStack::popLayer(Ref<Layer> layer) {
@@ -21,7 +20,6 @@ namespace MK {
 
 	void LayerStack::pushOverlay(Ref<Layer> layer) {
 		m_layers.push_back(layer);
-		layer->OnAttach();
 	}
 	void LayerStack::popOverlay(Ref<Layer> layer) {
 		auto it = std::find(m_layers.begin(), m_layers.end(), layer);

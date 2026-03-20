@@ -9,7 +9,7 @@ namespace MK::UI {
 	static AssetHandle WhiteTexture = {};
 
 	UIFrame::UIFrame() {
-		if (WhiteTexture.is_null()) WhiteTexture = AssetManager::getHandle("white");
+		WhiteTexture = AssetManager::getHandle("white");
 		addTexture(AssetManager::getTexture(WhiteTexture)->getID());
 	}
 
@@ -89,7 +89,7 @@ namespace MK::UI {
 		return true;
 	}
 	bool UIContext::image(const Rect& rect, AssetHandle texHandle, const vec2& uv0, const vec2& uv1, const Widget::Style& style) {
-		if (texHandle.is_null()) return false;
+		if (!texHandle) return false;
 
 		Ref<UI::PanelWidget> widget = MakeRef<UI::PanelWidget>();
 
@@ -104,7 +104,7 @@ namespace MK::UI {
 		return true;
 	}
 	bool UIContext::text(AssetHandle fontHandle, const str& Text, const vec2& pos, const Widget::Style& style) {
-		if (fontHandle.is_null()) return false;
+		if (!fontHandle) return false;
 
 		Ref<UI::TextWidget> widget = MakeRef<UI::TextWidget>();
 

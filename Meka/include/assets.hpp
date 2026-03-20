@@ -35,6 +35,10 @@ namespace MK {
 		static AssetHandle loadFont(str id, const struct FontLoadConfig& loadConfig);
 		static Ref<class Font> getFont(AssetHandle handle);
 
+		// Model
+		static AssetHandle loadModel(str id, const struct ModelLoadConfig& loadConfig);
+		static Ref<class Model> getModel(AssetHandle handle);
+
 	private:
 		AssetManager() = default;
 		static AssetManager* m_instance;

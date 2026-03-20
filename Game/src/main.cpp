@@ -35,9 +35,8 @@ int main() {
 
 
 	// ===> Shaders
-	MK::ShaderCreateConfig shaderCreateConfig = {};
-
-	shaderCreateConfig.vertSrc = R"(
+	MK::ShaderCreateConfig scc0 = {};
+	scc0.vertSrc = R"(
 		#version 430 core
 
 		layout (location = 0) in vec3 aPos;
@@ -56,7 +55,7 @@ int main() {
 			uv = aUV;
 		}
 	)";
-	shaderCreateConfig.fragSrc = R"(
+	scc0.fragSrc = R"(
 		#version 430 core
 	
 		layout (location = 0) in vec3 normal;
@@ -70,14 +69,49 @@ int main() {
 			fragCol = vec4(texture(u_diffuse, uv).rgb, 1.0);
 		}
 	)";
-	MK::AssetManager::makeShader("phong shader", shaderCreateConfig);
+	MK::AssetManager::makeShader("phong shader", scc0);
+
+
+	MK::ShaderCreateConfig scc1 = {};
+	scc1.vertSrc = R"(
+		#version 430 core
+
+		layout (location = 0) in vec3 aPos;
+		layout (location = 1) in vec3 aNorm;
+		layout (location = 2) in vec2 aUV;
+
+		layout (location = 0) out vec3 Norm;
+		layout (location = 1) out vec2 UV;
+
+		uniform mat4 MV;
+
+		void main() {
+			gl_Position = MV * vec4(aPos, 1.0);
+			Norm = aNorm;
+			UV = aUV;
+		}
+	)";
+	scc1.fragSrc = R"(
+		#version 430 core
+
+		layout (location = 0) in vec3 Norm;
+		layout (location = 1) in vec2 UV;
+
+		layout (location = 0) out vec4 fragCol;
+
+		void main() {
+			fragCol = vec4(abs(Norm), 1.0);
+		}
+	)";
+	MK::AssetManager::makeShader("shader0", scc1);
+
+
+	// Load model
+	MK::AssetManager::loadModel("model0", { "assets/models/cube.glb" });
 
 
 	// Push Layers
-	MK::Application::pushLayer(
-		MakeRef<MK::GameLayer>()
-	);
-
+	MK::Application::pushLayer(MakeRef<MK::GameLayer>());
 	MK::Application::Run();
 	MK::Application::Shutdown();
 

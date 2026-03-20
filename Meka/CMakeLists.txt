@@ -43,4 +43,5 @@ target_link_libraries(Meka PUBLIC
     freetype
     glm
     reactphysics3d
+    assimp
 )
