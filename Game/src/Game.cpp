@@ -8,6 +8,8 @@ static f32 FPS = 60.0f;
 static i32 FPS_logSize = 0;
 static f32 FPSs[FPS_logCnt] = { 0.0f };
 
+static f32 Y = 0.0f;
+
 
 namespace MK {
 
@@ -19,7 +21,6 @@ namespace MK {
 
 		// Get Handles
 		font0 = AssetManager::getHandle("font0");
-		shader0 = AssetManager::getHandle("shader0");
 		model0 = AssetManager::getHandle("model0");
 	}
 	void GameLayer::OnDetach() {
@@ -44,23 +45,6 @@ namespace MK {
 
 		// DDA testing
 		if (Input::IsKeyJustPressed(KEY_J)) {
-			std::cout << "Adding block:\n    type: ";
-
-			switch (selectedBlock) {
-			case BlockType::AIR:
-				std::cout << "\033[1;36m'AIR'\033[0m\n";
-				break;
-			case BlockType::DIRT:
-				std::cout << "\033[1;36m'AIR'\033[0m\n";
-				break;
-			case BlockType::GRASS:
-				std::cout << "\033[1;36m'AIR'\033[0m\n";
-				break;
-			default:
-				std::cout << "\033[31mINVALID BLOCK TYPE\033[0m :" << static_cast<i32>(selectedBlock) << std::endl;
-				break;
-			}
-
 			vec3 p = camController.getPos();
 			terrain.add(p.x, p.y, p.z, selectedBlock);
 		}
@@ -80,7 +64,16 @@ namespace MK {
 		if (Input::IsKeyJustPressed(KEY_2)) {
 			selectedBlock = BlockType::GRASS;
 		}
-		if (Input::IsKeyJustPressed(KEY_TAB)) TabOpen = !TabOpen;
+		if (Input::IsKeyJustPressed(KEY_TAB)) {
+			TabOpen = !TabOpen;
+		}
+
+		if (Input::IsKeyPressed(KEY_P)) {
+			Y += 1.0f;
+		}
+		if (Input::IsKeyPressed(KEY_L)) {
+			Y -= 1.0f;
+		}
 
 		// Clear screen.
 		glClearColor(0.2f, 0.3f, 0.35f, 1.0f);
@@ -92,7 +85,7 @@ namespace MK {
 		// Draw model.
 		renderer.begin(camController.getProj(), camController.getView());
 
-		renderer.submit(model0);
+		renderer.submit(model0, {0.0f, Y, 0.0f});
 
 		renderer.end();
 	}
@@ -115,6 +108,7 @@ namespace MK {
 			ss << "Current FPS: " << (f32)FPS << "\n";
 			ss << "Player Pos: (" << pos.x << ", " << pos.y << ", " << pos.z << ")\n";
 			ss << "Chunk Count: " << terrain.getChunkCnt() << "\n";
+			ss << "Y offset: " << Y << "\n";
 
 			// Draw text
 			ui.text(font0, ss.str(), { 4.0f, 4.0f });

@@ -22,10 +22,10 @@ namespace MK {
 			layout (location = 1) in vec3 aNorm;
 			layout (location = 2) in vec2 aUV;
 
-			uniform mat4 u_VP;
+			uniform mat4 u_MVP;
 
 			void main() {
-				gl_Position = u_VP * vec4(aPos, 1.0);
+				gl_Position = u_MVP * vec4(aPos, 1.0);
 			}
 		)";
 
@@ -51,7 +51,7 @@ namespace MK {
 
 	}
 
-	void Renderer::submit(AssetHandle handle) const {
+	void Renderer::submit(AssetHandle handle, vec3 position) const {
 
 		// Get the required assets
 		Ref<Shader> shader = AssetManager::getShader(ModelShader);
@@ -59,7 +59,9 @@ namespace MK {
 
 		// Bind shader and set shared uniforms
 		shader->bind();
-		shader->SetMat4("u_VP", m_proj * m_view);
+
+		mat4 m_model = glm::translate(mat4(1.0f), position);
+		shader->SetMat4("u_MVP", m_proj * m_view * m_model);
 
 		// Go through every mesh in the model
 		for (auto& mesh : model->meshes) {

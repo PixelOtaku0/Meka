@@ -28,7 +28,6 @@ namespace MK {
 
 		// Asset Handles
 		AssetHandle font0 = {};
-		AssetHandle shader0 = {};
 		AssetHandle model0 = {};
 
 		// UI
