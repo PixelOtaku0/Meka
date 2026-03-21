@@ -62,7 +62,7 @@ namespace MK {
 			}
 
 			vec3 p = camController.getPos();
-			terrain.add(p.x, p.y, p.z, BlockType::GRASS);
+			terrain.add(p.x, p.y, p.z, selectedBlock);
 		}
 		if (Input::IsKeyPressed(KEY_O)) {
 			auto ht = terrain.traverseGrid(camController.getPos(), camController.getForward(), 16);
@@ -88,6 +88,13 @@ namespace MK {
 
 		// Draw terrain.
 		terrain.draw(camController.getPos(), camController.getProj() * camController.getView());
+
+		// Draw model.
+		renderer.begin(camController.getProj(), camController.getView());
+
+		renderer.submit(model0);
+
+		renderer.end();
 	}
 
 	void GameLayer::OnUIRender(UI::UIContext& ui) {

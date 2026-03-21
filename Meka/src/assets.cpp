@@ -60,6 +60,12 @@ namespace MK {
 	AssetHandle AssetManager::loadTexture(str id, const TextureLoadConfig& loadConfig, const TextureSettings& settings) {
 		if (m_instance != nullptr) {
 
+			// check if asset ID is in use.
+			if (m_instance->assetHandles.find(id) != m_instance->assetHandles.end()) {
+				std::cout << "\033[31mAttempting to create an asset with an ID that's already in use!\033[0m\n";
+				return {};
+			}
+
 			// generate asset handle.
 			AssetHandle handle = { nextHandle++ };
 			m_instance->assetHandles[id] = handle;
@@ -84,6 +90,12 @@ namespace MK {
 	}
 	AssetHandle AssetManager::makeTexture(str id, const TextureCreateConfig& createConfig, const TextureSettings& settings) {
 		if (m_instance != nullptr) {
+
+			// check if asset ID is in use.
+			if (m_instance->assetHandles.find(id) != m_instance->assetHandles.end()) {
+				std::cout << "\033[31mAttempting to create an asset with an ID that's already in use!\033[0m\n";
+				return {};
+			}
 
 			// generate asset handle.
 			AssetHandle handle = { nextHandle++ };
@@ -129,6 +141,12 @@ namespace MK {
 	AssetHandle AssetManager::loadShader(str id, const ShaderLoadConfig& loadConfig) {
 		if (m_instance != nullptr) {
 
+			// check if asset ID is in use.
+			if (m_instance->assetHandles.find(id) != m_instance->assetHandles.end()) {
+				std::cout << "\033[31mAttempting to create an asset with an ID that's already in use!\033[0m\n";
+				return {};
+			}
+
 			// generate asset handle.
 			AssetHandle handle = { nextHandle++ };
 			m_instance->assetHandles[id] = handle;
@@ -153,6 +171,12 @@ namespace MK {
 	}
 	AssetHandle AssetManager::makeShader(str id, const ShaderCreateConfig& createConfig) {
 		if (m_instance != nullptr) {
+
+			// check if asset ID is in use.
+			if (m_instance->assetHandles.find(id) != m_instance->assetHandles.end()) {
+				std::cout << "\033[31mAttempting to create an asset with an ID that's already in use!\033[0m\n";
+				return {};
+			}
 
 			// generate asset handle.
 			AssetHandle handle = { nextHandle++ };
@@ -197,6 +221,12 @@ namespace MK {
 	// Fonts
 	AssetHandle AssetManager::loadFont(str id, const FontLoadConfig& loadConfig) {
 		if (m_instance != nullptr) {
+
+			// check if asset ID is in use.
+			if (m_instance->assetHandles.find(id) != m_instance->assetHandles.end()) {
+				std::cout << "\033[31mAttempting to create an asset with an ID that's already in use!\033[0m\n";
+				return {};
+			}
 
 			// generate asset handle.
 			AssetHandle handle = { nextHandle++ };
@@ -243,6 +273,12 @@ namespace MK {
 	// Model
 	AssetHandle AssetManager::loadModel(str id, const struct ModelLoadConfig& loadConfig) {
 		if (m_instance != nullptr) {
+
+			// check if asset ID is in use.
+			if (m_instance->assetHandles.find(id) != m_instance->assetHandles.end()) {
+				std::cout << "\033[31mAttempting to create an asset with an ID that's already in use!\033[0m\n";
+				return {};
+			}
 
 			// generate asset handle.
 			AssetHandle handle = { nextHandle++ };

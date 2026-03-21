@@ -3,6 +3,7 @@
 #include <Meka/Meka.hpp>
 #include <Terrain.hpp>
 #include <CameraController.hpp>
+#include <renderer.hpp>
 
 namespace MK {
 
@@ -19,6 +20,8 @@ namespace MK {
 		Ref<Scene> scene;
 		CamController camController;
 		Terrain terrain;
+
+		Renderer renderer;
 
 		// Currently Selected Block
 		BlockType selectedBlock = BlockType::DIRT;

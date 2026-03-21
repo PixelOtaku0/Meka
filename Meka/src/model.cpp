@@ -6,7 +6,7 @@ namespace MK {
 
 	// Mesh
 	void Mesh::del() {
-		std::cout << "deleting mesh!\n";
+		std::cout << "\033[31mDeleting mesh!\033[0m\n";
 		ibo.del();
 		vbo.del();
 		vao.del();
@@ -44,7 +44,7 @@ namespace MK {
 
 	// Model
 	Model::~Model() {
-		std::cout << "destroying model!\n";
+		std::cout << "\033[1;31mDestroying model!\033[0m\n";
 		for (auto& mesh : meshes) mesh.del();
 	}
 
@@ -56,14 +56,15 @@ namespace MK {
 
 		// Check if the model was loaded successfully.
 		if (!scene || scene->mFlags & AI_SCENE_FLAGS_INCOMPLETE || !scene->mRootNode)
-			m_assert(0, "Failed to load mesh: '" + loadConfig.modelPath + "'\n[Assimp] " + importer->GetErrorString());
+			m_assert(0, "Failed to load scene from the file: '" + loadConfig.modelPath + "'\n[Assimp] " + importer->GetErrorString());
 
 		// Process root node and recursively process children.
+		std::cout << "\nLoading mesh ...\n";
 		Ref<Model> model = MakeRef<Model>();
 		model->processNode(scene->mRootNode, scene);
+		std::cout << "Successfully loaded mesh: \033[32m'" << loadConfig.modelPath << "'\033[0m\n";
 
 		// return model
-		std::cout << "successfully loaded mesh: \033[32m'" << loadConfig.modelPath << "'\033[0m\n";
 		return model;
 	}
 
@@ -81,7 +82,6 @@ namespace MK {
 	}
 
 	void Model::processMesh(aiMesh* assimp_mesh, const aiScene* assimp_scene) {
-		std::cout << "processing mesh ..." << std::endl;
 
 		Mesh mesh = {};
 
@@ -91,20 +91,17 @@ namespace MK {
 			Vertex3D vertex = {};
 
 			// Get Vertex Position
-			std::cout << "position: [" << assimp_mesh->mVertices[i].x << ", " << assimp_mesh->mVertices[i].y << ", " << assimp_mesh->mVertices[i].z << "]\n";
 			vertex.position[0] = assimp_mesh->mVertices[i].x;
 			vertex.position[1] = assimp_mesh->mVertices[i].y;
 			vertex.position[2] = assimp_mesh->mVertices[i].z;
 
 			// Get Normal
-			std::cout << "normal: [" << assimp_mesh->mNormals[i].x << ", " << assimp_mesh->mNormals[i].y << ", " << assimp_mesh->mNormals[i].z << "]\n";
 			vertex.normal[0] = assimp_mesh->mNormals[i].x;
 			vertex.normal[0] = assimp_mesh->mNormals[i].x;
 			vertex.normal[0] = assimp_mesh->mNormals[i].x;
 
 			// Get TexCoord
 			if (assimp_mesh->mTextureCoords[0]) {
-				std::cout << "texcoord: [" << assimp_mesh->mTextureCoords[0][i].x << ", " << assimp_mesh->mTextureCoords[0][i].y << "]\n";
 				vertex.uv[0] = assimp_mesh->mTextureCoords[0][i].x;
 				vertex.uv[1] = assimp_mesh->mTextureCoords[0][i].y;
 			}
@@ -113,41 +110,24 @@ namespace MK {
 			mesh.vertices.push_back(vertex);
 		};
 
-		std::cout << std::endl;
-
 		// Process Indices
-		std::cout << "indices: [\n";
 		for (unsigned int i = 0; i < assimp_mesh->mNumFaces; i++) {
 			aiFace face = assimp_mesh->mFaces[i];
 
-			for (unsigned int j = 0; j < face.mNumIndices; j++) {
-				std::cout << face.mIndices[j] << ", ";
-				mesh.indices.push_back(face.mIndices[j]);
-			};
-			std::cout << "\n";
+			// Every face is guaranteed to have 3 indicies because we triangulated the mesh while loading.
+			for (unsigned int j = 0; j < face.mNumIndices; j++) mesh.indices.push_back(face.mIndices[j]);
 		};
-		std::cout << "]\n";
 
-		// Process Materials
-		/*
-		if (mesh->mMaterialIndex >= 0) {
-			aiMaterial* material = scene->mMaterials[mesh->mMaterialIndex];
-
-			// Load Diffuse Maps
-			std::vector<Texture> diffuseMaps = loadMaterialTextures(material, aiTextureType_DIFFUSE, "texture_diffuse");
-			textures.insert(textures.end(), diffuseMaps.begin(), diffuseMaps.end());
-
-			// Load Diffuse Maps
-			std::vector<Texture> specularMaps = loadMaterialTextures(material, aiTextureType_SPECULAR, "texture_specular");
-			textures.insert(textures.end(), specularMaps.begin(), specularMaps.end());
-		};
-		*/
+		// Debug
+		std::cout << "Processed mesh \033[1;36m'" << assimp_mesh->mName.C_Str() << "'\033[0m:\n";
+		std::cout << "    vertex count: \033[1;36m" << mesh.vertices.size() << "\033[0m\n";
+		std::cout << "    index count: \033[1;36m" << mesh.indices.size() << "\033[0m\n\n";
 
 		// Add Mesh
 		meshes.push_back(mesh);
 	}
-	void Model::loadMaterialTextures(aiMaterial* assimp_material, aiTextureType type, std::string typeName) {
-
+	void Model::loadMaterialTextures(aiMaterial* assimp_material, aiTextureType type, str typeName) {
+		// TODO: Load textures and stuff
 	}
 
 } // MK

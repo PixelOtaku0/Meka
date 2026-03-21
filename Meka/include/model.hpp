@@ -13,26 +13,39 @@
 
 namespace MK {
 
+	// A point in space with an X, Y, and Z coordinate plus some extra information.
+	struct Vertex3D {
+		std::array<f32, 3> position = { 0.0f, 0.0f, 0.0f };
+		std::array<f32, 3> normal = { 0.0f, 0.0f, 0.0f };
+		std::array<f32, 2> uv = { 0.0f, 0.0f };
+
+		Vertex3D() = default;
+		Vertex3D(std::array<f32, 3> position, std::array<f32, 3> normal, std::array<f32, 2> uv);
+	};
+	
+
+	// Contains the data related to a scene from a model file (glTF, glB, fbx, etc.)
 	class Model;
 
+	// Info needed to load a Model from disk.
 	struct ModelLoadConfig {
 		str modelPath = "";
 	};
 
-	// The drawable part of the model
+
+	// Contains all the information needed to draw a mesh, this includes the vertices, indicies, textures, etc.
 	class Mesh {
 		friend class Model;
 		friend class Renderer;
 	public:
 		Mesh() = default;
 
-		// delete mesh data.
-		void del();
+		void del();	// delete mesh data.
 
-	// private:
+	private:
 		void setupMesh();
 
-	// private:
+	private:
 		std::vector<Vertex3D> vertices;
 		std::vector<u32> indices;
 		std::vector<AssetHandle> textures;
@@ -43,20 +56,20 @@ namespace MK {
 		VertexArray vao;
 	};
 
-	// conatains data loaded from a .glTF/.glB file and manages that data.
-	class Model: public Asset {
+
+	class Model : public Asset {
 		friend class Renderer;
 	public:
 		Model() = default;
 		~Model();
 
-		// load model (glTF, glB, FBX, obj, etc.) from disk.
+		// load scene data from a model file (glTF, glB, FBX, obj, etc.) from disk.
 		static Ref<Model> Load(const ModelLoadConfig& loadConfig);
 
 	// private:
-		void processNode(aiNode* assimp_node, const aiScene* assimp_scene);															// Process a node from the scene heirachy
-		void processMesh(aiMesh* assimp_mesh, const aiScene* assimp_scene);															// Process a mesh
-		void loadMaterialTextures(aiMaterial* assimp_material, aiTextureType type, std::string typeName);										// Load textures.
+		void processNode(aiNode* assimp_node, const aiScene* assimp_scene);										// Process a node from the scene heirachy
+		void processMesh(aiMesh* assimp_mesh, const aiScene* assimp_scene);										// Process a mesh
+		void loadMaterialTextures(aiMaterial* assimp_material, aiTextureType type, str typeName);				// Load textures.
 		
 	// private:
 		std::vector<Mesh> meshes;
