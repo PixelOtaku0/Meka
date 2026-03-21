@@ -64,10 +64,6 @@ namespace MK {
 		// Go through every mesh in the model
 		for (auto& mesh : model->meshes) {
 
-			std::cout << "Drawing mesh ...\n";
-			std::cout << "    vertex cnt: " << mesh.vertices.size() << std::endl;
-			std::cout << "    index cnt: " << mesh.indices.size() << std::endl << std::endl;
-
 			// don't draw if there's not enough geometry to work with.
 			if (mesh.indices.size() < 3) continue;
 

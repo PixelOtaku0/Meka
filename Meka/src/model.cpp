@@ -19,10 +19,7 @@ namespace MK {
 
 		// bind and setup vertex buffer.
 		vbo.bind();
-		vbo.setData(
-			vertices.data(),
-			vertices.size() * sizeof(Vertex3D)
-		);
+		vbo.setData(vertices.data(), vertices.size() * sizeof(Vertex3D));
 		vbo.setLayout({
 			AttribType::FLOAT3,
 			AttribType::FLOAT3,
@@ -31,10 +28,7 @@ namespace MK {
 
 		// bind and setup index buffer.
 		ibo.bind();
-		ibo.setData(
-			indices.data(),
-			indices.size() * sizeof(Vertex3D)
-		);
+		ibo.setData(indices.data(), indices.size() * sizeof(Vertex3D));
 
 		// unbind vertex array.
 		vao.unbind();
@@ -118,10 +112,34 @@ namespace MK {
 			for (unsigned int j = 0; j < face.mNumIndices; j++) mesh.indices.push_back(face.mIndices[j]);
 		};
 
+		// Setup mesh
+		mesh.setupMesh();
+
 		// Debug
 		std::cout << "Processed mesh \033[1;36m'" << assimp_mesh->mName.C_Str() << "'\033[0m:\n";
+
+		// ~vertices
 		std::cout << "    vertex count: \033[1;36m" << mesh.vertices.size() << "\033[0m\n";
-		std::cout << "    index count: \033[1;36m" << mesh.indices.size() << "\033[0m\n\n";
+		for (u64 i = 0; i < mesh.vertices.size(); i++) {
+
+			std::cout << "        vertex[" << i << "]: ";
+			Vertex3D& v = mesh.vertices[i];
+
+			std::cout << "\033[1;31m" << v.position[0] << ", " << v.position[1] << ", " << v.position[2] << "\033[0m, ";
+			std::cout << "\033[1;32m" << v.normal[0] << ", " << v.normal[1] << ", " << v.normal[2] << "\033[0m, ";
+			std::cout << "\033[1;36m" << v.uv[0] << ", " << v.uv[1] << "\033[0m\n";
+		}
+
+		std::cout << std::endl;
+
+		// ~indices
+		std::cout << "    index count: \033[1;36m" << mesh.indices.size() << "\033[0m";
+		for (u64 i = 0; i < mesh.indices.size(); i++) {
+
+			if (i % 3 == 0) std::cout << "\n\t";
+			std::cout << "\033[4" << (static_cast<u64>(i / 3) % 4) + 1 << "m" << mesh.indices[i] << " \033[0m";
+		}
+		std::cout << std::endl << std::endl;
 
 		// Add Mesh
 		meshes.push_back(mesh);

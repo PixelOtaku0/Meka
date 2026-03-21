@@ -60,7 +60,7 @@ int main() {
 
 
 	// Load model
-	MK::AssetManager::loadModel("model0", { "assets/models/cube.glb" });
+	MK::AssetManager::loadModel("model0", { "assets/models/pyramid.glb" });
 
 
 	// Push Layers

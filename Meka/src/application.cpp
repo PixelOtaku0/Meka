@@ -75,8 +75,8 @@ namespace MK {
 				glEnable(GL_DEPTH_TEST);
 				glDepthMask(GL_TRUE);
 				// glEnable(GL_CULL_FACE);
-				glCullFace(GL_BACK);
-				glFrontFace(GL_CCW);
+				// glCullFace(GL_BACK);
+				// glFrontFace(GL_CCW);
 				glDisable(GL_BLEND);
 
 				// update the layers
