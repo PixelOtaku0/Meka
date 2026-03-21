@@ -7,6 +7,7 @@ namespace MK {
 
 	class Entity;
 
+	// Contains the entities within the world
 	class Scene {
 	public:
 		Scene() = default;
@@ -21,10 +22,17 @@ namespace MK {
 		entt::registry& get();
 
 	private:
+
+		// Entity registry
 		entt::registry m_registry;
 		friend class Entity;
+
+		// Physics world
 	};
 
+
+
+	// An object that can contain components and can be used in systems. It is really just an identifier into an ECS registry.
 	class Entity {
 	public:
 		Entity() = default;

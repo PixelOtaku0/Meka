@@ -2,7 +2,7 @@
 <Project>
   <ProjectOutputs>
     <ProjectOutput>
-      <FullPath>C:\Dev\Extern\freetype-2.14.1\objs\Win32\Debug\freetype.dll</FullPath>
+      <FullPath>C:\Dev\Meka\extern\freetype2\objs\x64\Debug\freetype.dll</FullPath>
     </ProjectOutput>
   </ProjectOutputs>
   <ContentFiles />

@@ -53,12 +53,6 @@ namespace MK {
 			g.bearing = { face->glyph->bitmap_left, face->glyph->bitmap_top };
 			g.advance = face->glyph->advance.x >> 6;
 
-			// Compute UVs
-			g.uv0.x = (f32)cursorX / (f32)loadConfig.atlasSize;
-			g.uv0.y = (f32)cursorY / (f32)loadConfig.atlasSize;
-			g.uv1.x = (f32)(cursorX + g.size.x) / (f32)loadConfig.atlasSize;
-			g.uv1.y = (f32)(cursorY + g.size.y) / (f32)loadConfig.atlasSize;
-
 			// Check if we can fit another glyph in the atlas.
 			if ((cursorX + g.size.x + padding) > loadConfig.atlasSize) {
 				cursorX = padding;
@@ -74,6 +68,12 @@ namespace MK {
 					m_assert(0, "Failed to generate font atlas for: '" + loadConfig.fontPath + "'. font atlas overflow, consider increasing the size of the font!");
 				}
 			}
+
+			// Compute UVs
+			g.uv0.x = (f32)cursorX / (f32)loadConfig.atlasSize;
+			g.uv0.y = (f32)cursorY / (f32)loadConfig.atlasSize;
+			g.uv1.x = (f32)(cursorX + g.size.x) / (f32)loadConfig.atlasSize;
+			g.uv1.y = (f32)(cursorY + g.size.y) / (f32)loadConfig.atlasSize;
 
 			// Copy Glyph bitmap into Texture Buffer at cursorX, cursorY
 			for (i32 y = 0; y < (i32)g.size.y; y++) {
