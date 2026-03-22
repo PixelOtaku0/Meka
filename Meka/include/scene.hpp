@@ -2,6 +2,7 @@
 
 #include "config.hpp"
 #include <entt/entt.hpp>
+#include <reactphysics3d/reactphysics3d.h>
 
 namespace MK {
 
@@ -21,13 +22,23 @@ namespace MK {
 		// Get the registry.
 		entt::registry& get();
 
+		void Init();
+		void Shutdown();
+		void OnUpdate(f64 dt);
+
+		//
+		rp3d::PhysicsCommon physicsCommon;
+		rp3d::PhysicsWorld* physicsWorld = nullptr;
+
+
 	private:
 
 		// Entity registry
 		entt::registry m_registry;
 		friend class Entity;
 
-		// Physics world
+		f64 acc = 0.0f;
+		f64 timeStep = 1.0 / 10.0f;
 	};
 
 

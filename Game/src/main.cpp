@@ -24,6 +24,7 @@ int main() {
 
 	// Load model
 	MK::AssetManager::loadModel("model0", { "assets/models/ball.glb" });
+	MK::AssetManager::loadModel("model1", { "assets/models/plane.glb" });
 
 
 	// Push Layers

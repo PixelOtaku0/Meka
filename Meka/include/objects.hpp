@@ -64,7 +64,7 @@ namespace MK {
         // update the buffer data
         void updData(u64 size, const void* data);
 
-        void bind();
+        void bind() const;
         void del();
 
     private:

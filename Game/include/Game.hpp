@@ -29,6 +29,7 @@ namespace MK {
 		// Asset Handles
 		AssetHandle font0 = {};
 		AssetHandle model0 = {};
+		AssetHandle model1 = {};
 
 		// UI
 		bool TabOpen = false;
