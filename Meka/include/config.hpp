@@ -155,5 +155,11 @@ namespace MK {
     // Returns a combined hash version of the given parameters
     u64 hashVec3(ivec3 in);
     u64 hashVec3(i32 _x, i32 _y, i32 _z);
+
+    // Compose Transform Matrix
+    mat4 ComposeMat4(const vec3& t, const vec3& r, const vec3& s);
+
+    // Decompose Transform Matrix
+    void DecomposeMat4(vec3& t, vec3& r, vec3& s, mat4& m);
     
 }

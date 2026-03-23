@@ -28,7 +28,7 @@ namespace MK {
 
 		// bind and setup index buffer.
 		ibo.bind();
-		ibo.setData(indices.data(), indices.size() * sizeof(Vertex3D));
+		ibo.setData(indices.data(), indices.size() * sizeof(u32));
 
 		// unbind vertex array.
 		vao.unbind();
@@ -91,8 +91,8 @@ namespace MK {
 
 			// Get Normal
 			vertex.normal[0] = assimp_mesh->mNormals[i].x;
-			vertex.normal[0] = assimp_mesh->mNormals[i].x;
-			vertex.normal[0] = assimp_mesh->mNormals[i].x;
+			vertex.normal[1] = assimp_mesh->mNormals[i].y;
+			vertex.normal[2] = assimp_mesh->mNormals[i].z;
 
 			// Get TexCoord
 			if (assimp_mesh->mTextureCoords[0]) {

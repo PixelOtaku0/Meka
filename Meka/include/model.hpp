@@ -2,7 +2,6 @@
 
 #include "config.hpp"
 #include "objects.hpp"
-#include "renderer.hpp"
 
 #include "asset_base.hpp"
 #include "assets.hpp"

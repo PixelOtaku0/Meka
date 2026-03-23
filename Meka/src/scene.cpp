@@ -32,12 +32,13 @@ namespace MK {
 		}
 
 		for (auto [entity, rigidBody, transform] : m_registry.view<RigidBodyComponent, TransformComponent>().each()) {
-			const rp3d::Transform& T = rigidBody.body->getTransform();
-			const rp3d::Vector3& P = T.getPosition();
 
-			transform.position.x = P.x;
-			transform.position.y = P.y;
-			transform.position.z = P.z;
+			// Get the Transform matrix.
+			mat4 Transform = mat4(1.0f);
+			rigidBody.body->getTransform().getOpenGLMatrix(glm::value_ptr(Transform));
+
+			// Decompose Transform matrix.
+			DecomposeMat4(transform.position, transform.rotation, transform.scale, Transform);
 		}
 	}
 

@@ -27,7 +27,7 @@ namespace MK {
 		// create entity
 		{
 			auto ball = scene->creatEntity();
-			auto& position = ball.AddComponent<TransformComponent>().position = { 20.0f, 20.0f, 0.0f };
+			auto& position = ball.AddComponent<TransformComponent>().position = { 0.0f, 20.0f, -20.0f };
 			auto& model = ball.AddComponent<MeshComponent>().handle = model0;
 
 			auto& body = ball.AddComponent<RigidBodyComponent>().body;
@@ -41,17 +41,19 @@ namespace MK {
 
 		{
 			auto plane = scene->creatEntity();
-			auto& pp = plane.AddComponent<TransformComponent>().position = { 20.0f, 0.0f, 0.0f };
+			auto& pp = plane.AddComponent<TransformComponent>().position = { 0.0f, 0.0f, -20.0f };
 			auto& pm = plane.AddComponent<MeshComponent>().handle = model1;
 
 			auto& pb = plane.AddComponent<RigidBodyComponent>().body;
 			rp3d::Transform transform = rp3d::Transform(rp3d::Vector3(pp.x, pp.y, pp.z), rp3d::Quaternion::identity());
 			pb = scene->physicsWorld->createRigidBody(transform);
 			pb->setType(rp3d::BodyType::STATIC);
+			pb->setMass(5.0f);
 
-			auto& collider = plane.AddComponent<ColliderComponent>().collider;
-			collider = scene->physicsCommon.createBoxShape({10.0f, 0.5f, 10.0f});
-			pb->addCollider(collider, rp3d::Transform(rp3d::Vector3(0.0f, 0.0f, 0.0f), rp3d::Quaternion::identity()));
+			auto& pc = plane.AddComponent<ColliderComponent>().collider;
+			pc = scene->physicsCommon.createBoxShape({10.0f, 0.5f, 10.0f});
+			pb->addCollider(pc, rp3d::Transform(rp3d::Vector3(0.0f, 0.0f, 0.0f), rp3d::Quaternion::identity()));
+
 		}
 
 	}
@@ -118,10 +120,22 @@ namespace MK {
 		terrain.draw(camController.getPos(), camController.getProj() * camController.getView());
 
 		// Draw model.
-		renderer.begin(camController.getProj(), camController.getView());
+		LightComponent GI = {};
+		GI.type = LightComponent::Type::DIRECT;
+		GI.direction = vec3(1.0f, -1.0f, 1.0f);
+
+		// Environment data
+		RenderScene sceneData = {};
+		sceneData.viewPos = camController.getPos();
+		sceneData.view = camController.getView();
+		sceneData.proj = camController.getProj();
+
+		sceneData.lights.push_back(GI);
+
+		renderer.begin(sceneData);
 
 		for (auto [entity, transform, mesh] : scene->get().view<TransformComponent, MeshComponent>().each()) {
-			renderer.submit(mesh.handle, transform.position);
+			renderer.submit(mesh.handle, transform);
 		}
 
 		renderer.end();

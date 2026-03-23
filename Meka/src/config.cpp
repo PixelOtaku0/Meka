@@ -93,4 +93,58 @@ namespace MK {
         // return combined hash
         return static_cast<u64>((h0 << 0) ^ (h1 << 1) ^ (h2 << 2));
     }
+
+
+    mat4 ComposeMat4(const vec3& t, const vec3& r, const vec3& s) {
+
+        // translate
+        mat4 T = glm::translate(mat4(1), t);
+
+        // rotate
+        mat4 R = glm::rotate(mat4(1), r.x, vec3(1, 0, 0)) *
+            glm::rotate(mat4(1), r.y, vec3(0, 1, 0)) *
+            glm::rotate(mat4(1), r.z, vec3(0, 0, 1));
+
+        // scale
+        mat4 S = glm::scale(mat4(1), s);
+
+        // apply
+        return T * R * S;
+    }
+
+    void DecomposeMat4(vec3& t, vec3& r, vec3& s, mat4& m) {
+
+        // directly extract translation.
+        t = vec3(m[3]);
+
+        // get the 3x3 basis vectors.
+        vec3 c0 = vec3(m[0]);
+        vec3 c1 = vec3(m[1]);
+        vec3 c2 = vec3(m[2]);
+
+        // calculate scale.
+        s.x = glm::length(c0);
+        s.y = glm::length(c1);
+        s.z = glm::length(c2);
+
+        // avoid divide-by-zero errors.
+        vec3 safe_s = vec3(
+            (s.x == 0.0f) ? 0.001f : s.x,
+            (s.x == 0.0f) ? 0.001f : s.y,
+            (s.y == 0.0f) ? 0.001f : s.z
+        );
+
+        // remove scale from basis vectors.
+        c0 /= safe_s.x;
+        c1 /= safe_s.y;
+        c2 /= safe_s.z;
+
+        // create pure rotation matrix.
+        mat3 R(c0, c1, c2);
+
+        // extract euler angles while trying to avoid gimble lock. This was taken from ImGuizmos example, it took a while to find this.
+        r.x = atan2f(R[1][2], R[2][2]);
+        r.y = atan2f(-R[0][2], sqrtf(R[1][2] * R[1][2] + R[2][2] * R[2][2]));
+        r.z = atan2f(R[0][1], R[0][0]);
+    }
 }
