@@ -6,7 +6,8 @@ namespace MK {
 
 	// Vertex3D
 	Vertex3D::Vertex3D(std::array<f32, 3> position, std::array<f32, 3> normal, std::array<f32, 2> uv)
-		: position(position), normal(normal), uv(uv) {}
+		: position(position), normal(normal), uv(uv) {
+	}
 
 	// Renderer
 
@@ -44,27 +45,42 @@ namespace MK {
 
 			layout (location = 0) out vec4 fragCol;
 
+			struct Material {
+				vec3 ambient;
+				vec3 diffuse;
+				vec3 specular;
+
+				float shininess;
+			};
+
+			struct Light {
+				vec3 position;
+
+				vec3 ambient;
+				vec3 diffuse;
+				vec3 specular;
+			};
+
+			uniform Material u_Material;
+			uniform Light u_Light;
 			uniform vec3 u_ViewPos;
+			uniform vec3 u_lightColor;
 
 			void main() {
-				vec3 ObjectColor = vec3(1.0, 0.5, 0.5);
-				vec3 lightColor = vec3(1.0, 1.0, 1.0);
+
+				// Required
 				vec3 normal = normalize(Norm);
-				vec3 lightDir = normalize(vec3(0.0, 10.0, 0.0) - FragPos);
-
-				// Ambient
-				vec3 ambient = 0.1 * lightColor;
-
-				// Diffuse
-				vec3 diffuse = max(dot(normal, lightDir), 0.0) * lightColor;
-
-				// Specular
+				vec3 lightDir = normalize(u_Light.position - FragPos);
 				vec3 viewDir = normalize(u_ViewPos - FragPos);
 				vec3 reflectDir = reflect(-lightDir, normal);
-				vec3 specular = 0.5 * pow(max(dot(viewDir, reflectDir), 0.0), 32.0) * lightColor;
+
+				// Phong Lighting
+				vec3 ambient  = vec3(0.1) * u_Material.ambient * u_Light.ambient;
+				vec3 diffuse  = vec3(1.0) * u_Material.diffuse * max(dot(normal, lightDir), 0.0) * u_Light.diffuse;
+				vec3 specular = vec3(1.0) * u_Material.specular * pow(max(dot(viewDir, reflectDir), 0.0), u_Material.shininess) * u_Light.specular;
 
 				// Result
-				vec3 outColor = (ambient + diffuse + specular) * ObjectColor;
+				vec3 outColor = (ambient + diffuse + specular);
 
 				fragCol = vec4(outColor, 1.0);
 			}
@@ -88,7 +104,10 @@ namespace MK {
 		shader->SetMat4("u_View", m_sceneData.view);				// The Camera's View Matrix
 
 		// Set the lights and stuff
-		// ...
+		shader->SetVec3("u_Light.position", { 0.0f, 10.0f, 0.0f });
+		shader->SetVec3("u_Light.ambient", { 0.2f, 0.2f, 0.2f });
+		shader->SetVec3("u_Light.diffuse", { 0.5f, 0.5f, 0.5f });
+		shader->SetVec3("u_Light.specular", { 1.0f, 1.0f, 1.0f });
 
 		// go through all the draw commands
 		for (auto& drawCmd : m_drawCommands) {
@@ -104,14 +123,15 @@ namespace MK {
 				mesh.vbo.bind();
 				mesh.ibo.bind();
 
-				// Set uniforms
-				mat4 u_Model = mat4(1.0f);
-				u_Model = glm::translate(u_Model, drawCmd.transform.position);
-				u_Model = glm::rotate(u_Model, drawCmd.transform.rotation.x, vec3(1.0f, 0.0f, 0.0f));
-				u_Model = glm::rotate(u_Model, drawCmd.transform.rotation.y, vec3(0.0f, 1.0f, 0.0f));
-				u_Model = glm::rotate(u_Model, drawCmd.transform.rotation.z, vec3(0.0f, 0.0f, 1.0f));
-				u_Model = glm::scale(u_Model, drawCmd.transform.scale);
+				// Set Transform
+				mat4 u_Model = ComposeMat4(drawCmd.transform.position, drawCmd.transform.rotation, drawCmd.transform.scale);
 				shader->SetMat4("u_Model", u_Model);
+
+				// Set Material
+				shader->SetVec3("u_Material.ambient", { 1.0f, 0.5f, 0.31f });
+				shader->SetVec3("u_Material.diffuse", { 1.0f, 0.5f, 0.31f });
+				shader->SetVec3("u_Material.specular", { 0.5f, 0.5f, 0.5f });
+				shader->SetFloat("u_Material.shininess", 64.0f);
 
 				// Draw Stuff
 				glDrawElements(GL_TRIANGLES, static_cast<u32>(mesh.indices.size()), GL_UNSIGNED_INT, (const void*)0);

@@ -32,6 +32,16 @@ namespace MK {
 	};
 
 
+
+	// Material
+	struct Material {
+		vec3 ambient;
+		vec3 diffuse;
+		vec3 specular;
+		float shininess;
+	};
+
+
 	// Contains all the information needed to draw a mesh, this includes the vertices, indicies, textures, etc.
 	class Mesh {
 		friend class Model;
