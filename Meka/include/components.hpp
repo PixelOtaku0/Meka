@@ -30,25 +30,17 @@ namespace MK {
 	// Serves as a form of lighting for the scene
 	struct LightComponent {
 
-		// Light types.
-		enum class Type : u8 {
-			DIRECT,
-			POINT,
-		};
+		vec4 lightVector = vec4(0.0f);			// if w == 0.0f this is going to be used as a point light where xyz is the light's position. if w != 0.0f this is going to be used as a direct light where xyz is the light's direction.
 
-		Type type = Type::DIRECT;
+		vec3 ambient = vec3(0.0f);				// ambient lighting
+		vec3 diffuse = vec3(0.0f);				// diffuse lighting
+		vec3 specular = vec3(0.0f);				// specular lighting
 
-		vec3 direction = vec3(0.0f);			// The direction the light is facing (DIRECT LIGHT)
-
-		f32 quadratic = 1.0f;					// The attenuity quadratic component (POINT LIGHT)
-		f32 linear = 1.0f;						// The attenuity linear component (POINT LIGHT)
-		f32 constant = 1.0f;					// The attenuity constant component (POINT LIGHT)
-		vec3 position = vec3(0.0f);				// The Position of the light in world space (POINT LIGHT)
-
-		vec3 color = vec3(1.0f);				// The light color.
+		float constant = 1.0f;					// attentuity constant component (POINT LIGHT)
+		float linear = 0.0f;					// attentuity linear component (POINT LIGHT)
+		float quadratic = 0.0f;					// attentuity quadratic component (POINT LIGHT)
 
 		LightComponent() = default;
-		LightComponent(f32 q, f32 l, f32 c, vec3 color);
 	};
 
 

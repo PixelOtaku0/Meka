@@ -48,11 +48,15 @@ namespace MK {
 
 			layout (location = 0) out vec4 fragCol;
 
-			// Material Stuff
+			// Camera position in world space
+			uniform vec3 u_ViewPos;
+
+			// The mesh's material properties
 			uniform sampler2D diffuse;
 			uniform sampler2D specular;
 			uniform float     shininess;
 
+			// An object that brings illumination/luminance to a scene
 			struct Light {
 				vec4 lightVector;
 
@@ -64,38 +68,56 @@ namespace MK {
 				float linear;
 				float quadratic;
 			};
+			
+			#define MAX_LIGHT_CNT 16
+			uniform int u_LightCnt;
+			uniform Light u_Lights[MAX_LIGHT_CNT];
 
-			uniform Light u_Light;
-			uniform vec3 u_ViewPos;
-			uniform vec3 u_lightColor;
+
+			// compute light contribution of a single light.		
+			vec3 computeLighting(Light light, vec3 normal, vec3 viewDir);
+
 
 			void main() {
 
 				// Required
+				vec3 normal = normalize(Norm);
+				vec3 viewDir = normalize(u_ViewPos - FragPos);
+
+				vec3 outColor = vec3(0.0f);
+
+				for (int i = 0; i < u_LightCnt; i++) {
+					outColor += computeLighting(u_Lights[i], normal, viewDir);
+				}
+
+				fragCol = vec4(outColor, 1.0);
+			}
+
+
+			vec3 computeLighting(Light light, vec3 normal, vec3 viewDir) {
+
 				vec3 lightDir = vec3(0.0f);
 				float attenuation = 1.0f;
 
-				if (u_Light.lightVector.w < 0.01) {
-					lightDir = normalize(-u_Light.lightVector.xyz);
+				if (light.lightVector.w < 0.01) {
+					lightDir = normalize(-light.lightVector.xyz);
+
 				} else {
-					vec3 displacement = u_Light.lightVector.xyz - FragPos;
+					vec3 displacement = light.lightVector.xyz - FragPos;
 					lightDir = normalize(displacement);
 
 					float distance = length(displacement);
-					attenuation = 1.0 / (u_Light.constant + u_Light.linear * distance + u_Light.quadratic * distance * distance);
+					attenuation = 1.0 / (light.constant + light.linear * distance + light.quadratic * distance * distance);
+
 				}
-				vec3 normal = normalize(Norm);
-				vec3 viewDir = normalize(u_ViewPos - FragPos);
+
 				vec3 reflectDir = reflect(-lightDir, normal);
 
-				// Phong Lighting
-				vec3 ambient  = vec3(0.1) * texture(diffuse, UV).rgb * u_Light.ambient;
-				vec3 diffuse  = vec3(1.0) * texture(diffuse, UV).rgb * max(dot(normal, lightDir), 0.0) * u_Light.diffuse;
-				vec3 specular = vec3(1.0) * texture(specular, UV).rgb * pow(max(dot(viewDir, reflectDir), 0.0), shininess) * u_Light.specular;
+				vec3 ambient  = vec3(0.1) * texture(diffuse, UV).rgb * light.ambient;
+				vec3 diffuse  = vec3(1.0) * texture(diffuse, UV).rgb * max(dot(normal, lightDir), 0.0) * light.diffuse;
+				vec3 specular = vec3(1.0) * texture(specular, UV).rgb * pow(max(dot(viewDir, reflectDir), 0.0), shininess) * light.specular;
 
-				// Result
-				vec3 outColor = vec3(attenuation) * (ambient + diffuse + specular);
-				fragCol = vec4(outColor, 1.0);
+				return vec3(attenuation) * (ambient + diffuse + specular);
 			}
 		)";
 
@@ -118,15 +140,22 @@ namespace MK {
 		shader->SetVec3("u_ViewPos", m_sceneData.viewPos);			// The Camera's Position in world space
 
 		// Set the lights and stuff
-		shader->SetVec4("u_Light.lightVector", { 5.0f, 5.0f, 5.0f, 1.0f });
+		shader->SetInt("u_LightCnt", static_cast<i32>(m_sceneData.lights.size()));
 
-		shader->SetVec3("u_Light.ambient", { 0.4f, 0.35f, 0.2f });
-		shader->SetVec3("u_Light.diffuse", { 0.7f, 0.65f, 0.5f });
-		shader->SetVec3("u_Light.specular", { 1.0f, 1.0f, 0.9f });
+		for (i32 i = 0; i < m_sceneData.lights.size(); i++) {
 
-		shader->SetFloat("u_Light.constant", 1.0f);
-		shader->SetFloat("u_Light.linear", 0.045f);
-		shader->SetFloat("u_Light.quadratic", 0.0075f);
+			str name = "u_Lights[" + std::to_string(i) + "]";
+
+			shader->SetVec4(name + ".lightVector", m_sceneData.lights[i].lightVector);
+
+			shader->SetVec3(name + ".ambient", m_sceneData.lights[i].ambient);
+			shader->SetVec3(name + ".diffuse", m_sceneData.lights[i].diffuse);
+			shader->SetVec3(name + ".specular", m_sceneData.lights[i].specular);
+
+			shader->SetFloat(name + ".constant", m_sceneData.lights[i].constant);
+			shader->SetFloat(name + ".linear", m_sceneData.lights[i].linear);
+			shader->SetFloat(name + ".quadratic", m_sceneData.lights[i].quadratic);
+		}
 
 		// go through all the draw commands
 		for (auto& drawCmd : m_drawCommands) {
