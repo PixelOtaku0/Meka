@@ -35,10 +35,10 @@ namespace MK {
 
 	// Material
 	struct Material {
-		vec3 ambient;
-		vec3 diffuse;
-		vec3 specular;
-		float shininess;
+		vec3 ambient = vec3(1.0f);
+		AssetHandle diffuse = {};
+		AssetHandle specular = {};
+		float shininess = 32.0f;
 	};
 
 
@@ -50,6 +50,9 @@ namespace MK {
 		Mesh() = default;
 
 		void del();	// delete mesh data.
+
+		// The material of the mesh.
+		Material material = {};
 
 	private:
 		void setupMesh();
@@ -75,13 +78,14 @@ namespace MK {
 		// load scene data from a model file (glTF, glB, FBX, obj, etc.) from disk.
 		static Ref<Model> Load(const ModelLoadConfig& loadConfig);
 
-	// private:
-		void processNode(aiNode* assimp_node, const aiScene* assimp_scene);										// Process a node from the scene heirachy
-		void processMesh(aiMesh* assimp_mesh, const aiScene* assimp_scene);										// Process a mesh
-		void loadMaterialTextures(aiMaterial* assimp_material, aiTextureType type, str typeName);				// Load textures.
+	private:
+		void processNode(aiNode* assimp_node, const aiScene* assimp_scene);												// Process a node from the scene heirachy
+		void processMesh(aiMesh* assimp_mesh, const aiScene* assimp_scene);												// Process a mesh
+		AssetHandle loadMaterialTextures(aiMaterial* assimp_material, aiTextureType type, const aiScene* assimp_scene);		// Load textures.
 		
-	// private:
+	private:
 		std::vector<Mesh> meshes;
+		str directory = "";
 	};
 
 } // MK

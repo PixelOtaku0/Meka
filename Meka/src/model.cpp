@@ -1,5 +1,7 @@
 
+#include <assets.hpp>
 #include <model.hpp>
+#include <texture.hpp>
 
 
 namespace MK {
@@ -55,6 +57,7 @@ namespace MK {
 		// Process root node and recursively process children.
 		std::cout << "\nLoading mesh ...\n";
 		Ref<Model> model = MakeRef<Model>();
+		model->directory = loadConfig.modelPath;
 		model->processNode(scene->mRootNode, scene);
 		std::cout << "Successfully loaded mesh: \033[32m'" << loadConfig.modelPath << "'\033[0m\n";
 
@@ -112,14 +115,74 @@ namespace MK {
 			for (unsigned int j = 0; j < face.mNumIndices; j++) mesh.indices.push_back(face.mIndices[j]);
 		};
 
+		// Process Materials
+		if (assimp_mesh->mMaterialIndex >= 0) {
+			aiMaterial* assimp_material = assimp_scene->mMaterials[assimp_mesh->mMaterialIndex];
+
+			mesh.material.diffuse = loadMaterialTextures(assimp_material, aiTextureType_DIFFUSE, assimp_scene);
+			mesh.material.specular = loadMaterialTextures(assimp_material, aiTextureType_SPECULAR, assimp_scene);
+		};
+
 		// Setup mesh
 		mesh.setupMesh();
 
 		// Add Mesh to MeshArray
 		meshes.push_back(mesh);
 	}
-	void Model::loadMaterialTextures(aiMaterial* assimp_material, aiTextureType type, str typeName) {
-		// TODO: Load textures and stuff
+	AssetHandle Model::loadMaterialTextures(aiMaterial* assimp_material, aiTextureType type, const aiScene* assimp_scene) {
+		// I'm only gonna be working with a single diffuse, specular, etc. texture per material.
+
+		// Just return the default white texture handle if there is no material texture of this type.
+		if (assimp_material->GetTextureCount(type) < 1) return AssetManager::getHandle("white");
+
+		// Get the first material texture of this type.
+		AssetHandle MaterialTexture = {};
+		aiString tex;
+		assimp_material->GetTexture(type, 0, &tex);
+
+		// Get the texturePath / reference
+		const char* texturePath = tex.C_Str();
+		std::cout << "found the texture: " << texturePath << std::endl;
+
+		// Texture create settings. TODO: find a way to get these options from the model.
+		TextureSettings  settings = {};
+		settings.MAG_FILTER = TextureMagFilter::NEAREST;
+		settings.MIN_FILTER = TextureMinFilter::NEAREST;
+
+		// Load the texture either from disk or from memory.
+		if (texturePath[0] == '*') {
+			const aiTexture* embeddedTexture = assimp_scene->GetEmbeddedTexture(texturePath);
+
+			// Compressed binary image data e.g. png, jpeg, etc.
+			if (embeddedTexture->mHeight == 0) {
+
+				TextureLoadConfig loadConfig = {};
+				loadConfig.type = TextureLoadType::MEMORY;
+				loadConfig.imagePtr = (const u8*)embeddedTexture->pcData;
+				loadConfig.imageDataSize = embeddedTexture->mWidth;
+
+				MaterialTexture = AssetManager::loadTexture(directory + "_" + embeddedTexture->mFilename.C_Str(), loadConfig, settings);
+			}
+
+			// Uncompressed/raw image binary data
+			else {
+				m_assert(0, "uncompressed binary data not supported yet");		// TODO: Find a way to extract the channel count from the embedded texture.
+			}
+
+		}
+		else {
+
+			// Load texture from disk.
+			TextureLoadConfig loadConfig = {};
+			loadConfig.type = TextureLoadType::DISK;
+			loadConfig.imagePath = texturePath;
+
+			MaterialTexture = AssetManager::loadTexture(directory + "_" + texturePath, loadConfig, settings);
+		}
+
+		// return the material texture.
+		return MaterialTexture;
+
 	}
 
 } // MK

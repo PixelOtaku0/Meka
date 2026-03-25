@@ -17,7 +17,21 @@ namespace MK {
 
 		// get then set the pixel data
 		i32 w = 0, h = 0, nrC = 0;
-		std::vector<u8> pixel_data = LoadPixelData(loadConfig.imagePath, w, h, nrC);
+		std::vector<u8> pixel_data;
+
+		switch (loadConfig.type) {
+		case TextureLoadType::DISK:
+			pixel_data = LoadPixelData(loadConfig.imagePath, w, h, nrC);
+			break;
+
+		case TextureLoadType::MEMORY:
+			pixel_data = LoadPixelData(loadConfig.imagePtr, loadConfig.imageDataSize, w, h, nrC);
+			break;
+
+		default:
+			m_assert(0, "Invalid load 'TextureLoadType'");
+			break;
+		}
 
 		// Create a new Texture
 		TextureCreateConfig createConfig = {};
@@ -75,9 +89,28 @@ namespace MK {
 		m_assert(raw_data, "Could not load pixel data from: '" + imagePath + "'\n");
 
 		// put all the data into an std::vector.
-		u64 size = width * height * nrChannels;
-		std::vector<u8> data(size);
-		for (u64 i = 0; i < size; i++) data[i] = raw_data[i];
+		u64 bufferSize = width * height * nrChannels;
+		std::vector<u8> data(bufferSize);
+		for (u64 i = 0; i < bufferSize; i++) data[i] = raw_data[i];
+
+		// free the raw_data pointer.
+		stbi_image_free(raw_data);
+
+		// return pixel data
+		return data;
+	}
+	std::vector<u8> Texture::LoadPixelData(const u8* ptr, u64 size, i32& width, i32& height, i32& nrChannels) {
+
+		// load data from disk.
+		u8* raw_data = stbi_load_from_memory(ptr, size, &width, &height, &nrChannels, 0);
+
+		// check if the data is valid
+		m_assert(raw_data, "Could not load pixel data from memory\n");
+
+		// put all the data into an std::vector.
+		u64 bufferSize = width * height * nrChannels;
+		std::vector<u8> data(bufferSize);
+		for (u64 i = 0; i < bufferSize; i++) data[i] = raw_data[i];
 
 		// free the raw_data pointer.
 		stbi_image_free(raw_data);
@@ -125,10 +158,7 @@ namespace MK {
 		// Set the pixel data then generate a mipmap.
 		glBindTexture(GL_TEXTURE_2D, id);
 		glTexImage2D(GL_TEXTURE_2D, 0, internal_format, width, height, 0, format, GL_UNSIGNED_BYTE, pixelData.data());
-		// m_assert((glGetError() == GL_NO_ERROR), "'glTexImage2D' is the culprit");
-
 		glGenerateMipmap(GL_TEXTURE_2D);
-		// m_assert((glGetError() == GL_NO_ERROR), "'glGenerateMipmap' is the culprit");
 	}
 
 

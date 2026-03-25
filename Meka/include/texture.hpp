@@ -34,6 +34,11 @@ namespace MK {
 		RGBA,																		// 4-component texture with a RED, GREEN, BLUE and ALPHA channel (default)
 	};
 
+	enum class TextureLoadType {
+		DISK,																		// Load texture from disk
+		MEMORY,																		// Load texture from memory
+	};
+
 	// Configurable settings ALL textures require. TODO: Add a format member to this struct.
 	struct TextureSettings {
 		TextureWrap WRAP_S			= TextureWrap::REPEAT;							// X axis wrapping settings.
@@ -44,7 +49,11 @@ namespace MK {
 
 	// Configuration settings used when loading a texture from disk;
 	struct TextureLoadConfig {
-		str imagePath = "";															// The path to the image on disk.
+		TextureLoadType type = TextureLoadType::DISK;
+
+		str imagePath = "";															// The path to the image on disk. used only when loading texture data from disk
+		const u8* imagePtr = nullptr;												// The pointer to the image data in memory. used only when loading texture data from memory.
+		u64 imageDataSize = 0;														// The size in bytes of the image data in memory. used only when loading texture data from memory.
 	};
 
 	// Configuration settings used when creating a procedural texture.
@@ -67,6 +76,9 @@ namespace MK {
 
 		// load pixel data from an image on disk.
 		static std::vector<u8> LoadPixelData(str imagePath, i32& width, i32& height, i32& nrChannels);
+
+		// load pixel data from memory.
+		static std::vector<u8> LoadPixelData(const u8* ptr, u64 size, i32& width, i32& height, i32& nrChannels);
 
 		// set a texture's pixel data
 		void SetPixelData(std::vector<u8>& pixeldata) const;
