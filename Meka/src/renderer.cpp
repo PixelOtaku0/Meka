@@ -54,11 +54,15 @@ namespace MK {
 			uniform float     shininess;
 
 			struct Light {
-				vec3 position;
+				vec4 lightVector;
 
 				vec3 ambient;
 				vec3 diffuse;
 				vec3 specular;
+
+				float constant;
+				float linear;
+				float quadratic;
 			};
 
 			uniform Light u_Light;
@@ -68,8 +72,19 @@ namespace MK {
 			void main() {
 
 				// Required
+				vec3 lightDir = vec3(0.0f);
+				float attenuation = 1.0f;
+
+				if (u_Light.lightVector.w < 0.01) {
+					lightDir = normalize(-u_Light.lightVector.xyz);
+				} else {
+					vec3 displacement = u_Light.lightVector.xyz - FragPos;
+					lightDir = normalize(displacement);
+
+					float distance = length(displacement);
+					attenuation = 1.0 / (u_Light.constant + u_Light.linear * distance + u_Light.quadratic * distance * distance);
+				}
 				vec3 normal = normalize(Norm);
-				vec3 lightDir = normalize(u_Light.position - FragPos);
 				vec3 viewDir = normalize(u_ViewPos - FragPos);
 				vec3 reflectDir = reflect(-lightDir, normal);
 
@@ -79,7 +94,7 @@ namespace MK {
 				vec3 specular = vec3(1.0) * texture(specular, UV).rgb * pow(max(dot(viewDir, reflectDir), 0.0), shininess) * u_Light.specular;
 
 				// Result
-				vec3 outColor = (ambient + diffuse + specular);
+				vec3 outColor = vec3(attenuation) * (ambient + diffuse + specular);
 				fragCol = vec4(outColor, 1.0);
 			}
 		)";
@@ -103,10 +118,15 @@ namespace MK {
 		shader->SetVec3("u_ViewPos", m_sceneData.viewPos);			// The Camera's Position in world space
 
 		// Set the lights and stuff
-		shader->SetVec3("u_Light.position", { 0.0f, 10.0f, 0.0f });
-		shader->SetVec3("u_Light.ambient", { 0.2f, 0.2f, 0.2f });
-		shader->SetVec3("u_Light.diffuse", { 0.5f, 0.5f, 0.5f });
-		shader->SetVec3("u_Light.specular", { 1.0f, 1.0f, 1.0f });
+		shader->SetVec4("u_Light.lightVector", { 5.0f, 5.0f, 5.0f, 1.0f });
+
+		shader->SetVec3("u_Light.ambient", { 0.4f, 0.35f, 0.2f });
+		shader->SetVec3("u_Light.diffuse", { 0.7f, 0.65f, 0.5f });
+		shader->SetVec3("u_Light.specular", { 1.0f, 1.0f, 0.9f });
+
+		shader->SetFloat("u_Light.constant", 1.0f);
+		shader->SetFloat("u_Light.linear", 0.045f);
+		shader->SetFloat("u_Light.quadratic", 0.0075f);
 
 		// go through all the draw commands
 		for (auto& drawCmd : m_drawCommands) {
@@ -126,14 +146,10 @@ namespace MK {
 				mat4 u_Model = ComposeMat4(drawCmd.transform.position, drawCmd.transform.rotation, drawCmd.transform.scale);
 				shader->SetMat4("u_Model", u_Model);
 
-				// Get Material Textures
-				Ref<Texture> diffuse = AssetManager::getTexture(mesh.material.diffuse);
-				Ref<Texture> specular = AssetManager::getTexture(mesh.material.specular);
-
 				// Set Material
-				shader->SetTexture("diffuse", diffuse->getID(), 0);
-				shader->SetTexture("specular", specular->getID(), 1);
-				shader->SetFloat("shininess", 128.0f);
+				shader->SetTexture("diffuse", AssetManager::getTexture(mesh.material.diffuse)->getID(), 0);
+				shader->SetTexture("specular", AssetManager::getTexture(mesh.material.specular)->getID(), 1);
+				shader->SetFloat("shininess", 32.0f);
 
 				// Draw Stuff
 				glDrawElements(GL_TRIANGLES, static_cast<u32>(mesh.indices.size()), GL_UNSIGNED_INT, (const void*)0);

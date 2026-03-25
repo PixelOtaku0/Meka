@@ -27,7 +27,7 @@ namespace MK {
 		// create entity
 		{
 			auto ball = scene->creatEntity();
-			auto& position = ball.AddComponent<TransformComponent>().position = { 0.0f, 20.0f, -20.0f };
+			auto& position = ball.AddComponent<TransformComponent>().position = { 0.0f, 50.0f, 0.0f };
 			auto& model = ball.AddComponent<MeshComponent>().handle = model0;
 
 			auto& body = ball.AddComponent<RigidBodyComponent>().body;
@@ -41,7 +41,7 @@ namespace MK {
 
 		{
 			auto plane = scene->creatEntity();
-			auto& pp = plane.AddComponent<TransformComponent>().position = { 0.0f, 0.0f, -20.0f };
+			auto& pp = plane.AddComponent<TransformComponent>().position = { 0.0f, 0.0f, 0.0f };
 			auto& pm = plane.AddComponent<MeshComponent>().handle = model1;
 
 			auto& pb = plane.AddComponent<RigidBodyComponent>().body;
