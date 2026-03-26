@@ -52,9 +52,9 @@ namespace MK {
 			uniform vec3 u_ViewPos;
 
 			// The mesh's material properties
-			uniform sampler2D diffuse;
-			uniform sampler2D specular;
-			uniform float     shininess;
+			uniform sampler2D u_diffuse;
+			uniform sampler2D u_specular;
+			uniform float     u_shininess;
 
 			// An object that brings illumination/luminance to a scene
 			struct Light {
@@ -75,31 +75,34 @@ namespace MK {
 
 
 			// compute light contribution of a single light.		
-			vec3 computeLighting(Light light, vec3 normal, vec3 viewDir);
+			vec3 computeLighting(Light light, vec3 normal, vec3 viewDir, vec3 diffuse, vec3 specular);
 
 
 			void main() {
 
-				// Required
 				vec3 normal = normalize(Norm);
 				vec3 viewDir = normalize(u_ViewPos - FragPos);
 
-				vec3 outColor = vec3(0.0f);
+				vec3 diffuse = texture(u_diffuse, UV).rgb;
+				vec3 specular = texture(u_specular, UV).rgb;
+
+				float ambientStrength = 0.1;
+				vec3 outColor = vec3(ambientStrength) * diffuse;
 
 				for (int i = 0; i < u_LightCnt; i++) {
-					outColor += computeLighting(u_Lights[i], normal, viewDir);
+					outColor += computeLighting(u_Lights[i], normal, viewDir, diffuse, specular);
 				}
 
 				fragCol = vec4(outColor, 1.0);
 			}
 
 
-			vec3 computeLighting(Light light, vec3 normal, vec3 viewDir) {
+			vec3 computeLighting(Light light, vec3 normal, vec3 viewDir, vec3 diffuse, vec3 specular) {
 
 				vec3 lightDir = vec3(0.0f);
 				float attenuation = 1.0f;
 
-				if (light.lightVector.w < 0.01) {
+				if (light.lightVector.w == 0.0) {
 					lightDir = normalize(-light.lightVector.xyz);
 
 				} else {
@@ -112,12 +115,13 @@ namespace MK {
 				}
 
 				vec3 reflectDir = reflect(-lightDir, normal);
+				vec3 halfwayDir = normalize(lightDir + viewDir);
 
-				vec3 ambient  = vec3(0.1) * texture(diffuse, UV).rgb * light.ambient;
-				vec3 diffuse  = vec3(1.0) * texture(diffuse, UV).rgb * max(dot(normal, lightDir), 0.0) * light.diffuse;
-				vec3 specular = vec3(1.0) * texture(specular, UV).rgb * pow(max(dot(viewDir, reflectDir), 0.0), shininess) * light.specular;
+				vec3 a  = vec3(0.15) * diffuse * light.ambient;
+				vec3 d  = vec3(1.00) * diffuse * max(dot(normal, lightDir), 0.0) * light.diffuse;
+				vec3 s = vec3(1.00) * specular * pow(max(dot(halfwayDir, reflectDir), 0.0), u_shininess) * light.specular;
 
-				return vec3(attenuation) * (ambient + diffuse + specular);
+				return vec3(attenuation) * (d + s);
 			}
 		)";
 
@@ -176,9 +180,9 @@ namespace MK {
 				shader->SetMat4("u_Model", u_Model);
 
 				// Set Material
-				shader->SetTexture("diffuse", AssetManager::getTexture(mesh.material.diffuse)->getID(), 0);
-				shader->SetTexture("specular", AssetManager::getTexture(mesh.material.specular)->getID(), 1);
-				shader->SetFloat("shininess", 32.0f);
+				shader->SetTexture("u_diffuse", AssetManager::getTexture(mesh.material.diffuse)->getID(), 0);
+				shader->SetTexture("u_specular", AssetManager::getTexture(mesh.material.specular)->getID(), 1);
+				shader->SetFloat("u_shininess", 8.0f);
 
 				// Draw Stuff
 				glDrawElements(GL_TRIANGLES, static_cast<u32>(mesh.indices.size()), GL_UNSIGNED_INT, (const void*)0);

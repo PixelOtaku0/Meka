@@ -130,14 +130,44 @@ namespace MK {
 		angl = (angl >= (2 * PI)) ? (angl - (2 * PI)) : angl;
 
 		LightComponent light0 = {};
-		light0.lightVector = { 5.0f * glm::sin(angl), 5.0f, 5.0f * glm::cos(angl), 1.0f};
-		light0.ambient = { 0.4f, 0.35f, 0.2f };
-		light0.diffuse = { 0.7f, 0.65f, 0.5f };
+		light0.lightVector = { 10.0f * glm::cos(angl), 10.0f, 10.0f * glm::sin(angl), 1.0f};
+		light0.ambient = { 0.2f, 0.0f, 0.0f };
+		light0.diffuse = { 0.5f, 0.0f, 0.0f };
 		light0.specular = { 1.0f, 1.0f, 1.0f };
 		light0.constant = 1.0f;
-		light0.linear = 0.09f;
-		light0.quadratic = 0.032f;
+		light0.linear = 0.022f;
+		light0.quadratic = 0.0019f;
 		environment.lights.push_back(light0);
+
+		LightComponent light1 = {};
+		light1.lightVector = { 10.0f * glm::cos(angl + PI/2), 10.0f, 10.0f * glm::sin(angl + PI/2), 1.0f };
+		light1.ambient = { 0.0f, 0.2f, 0.0f };
+		light1.diffuse = { 0.0f, 0.5f, 0.0f };
+		light1.specular = { 1.0f, 1.0f, 1.0f };
+		light1.constant = 1.0f;
+		light1.linear = 0.022f;
+		light1.quadratic = 0.0019f;
+		environment.lights.push_back(light1);
+
+		LightComponent light2 = {};
+		light2.lightVector = { 10.0f * glm::cos(angl + PI), 10.0f, 10.0f * glm::sin(angl + PI), 1.0f };
+		light2.ambient = { 0.0f, 0.0f, 0.2f };
+		light2.diffuse = { 0.0f, 0.0f, 0.5f };
+		light2.specular = { 1.0f, 1.0f, 1.0f };
+		light2.constant = 1.0f;
+		light2.linear = 0.022f;
+		light2.quadratic = 0.0019f;
+		environment.lights.push_back(light2);
+
+		LightComponent light3 = {};
+		light3.lightVector = { 10.0f * glm::cos(angl + 3 * PI/2), 10.0f, 10.0f * glm::sin(angl + 3 * PI/2), 1.0f };
+		light3.ambient = { 0.2f, 0.2f, 0.0f };
+		light3.diffuse = { 0.5f, 0.5f, 0.0f };
+		light3.specular = { 1.0f, 1.0f, 1.0f };
+		light3.constant = 1.0f;
+		light3.linear = 0.022f;
+		light3.quadratic = 0.0019f;
+		environment.lights.push_back(light3);
 
 		renderer.begin(environment);
 
