@@ -18,8 +18,10 @@ namespace MK {
 
 	
 	void Scene::Init() {
+
+		// TODO: configure settings and stuff
 		rp3d::PhysicsWorld::WorldSettings settings = {};
-		settings.gravity = rp3d::Vector3(0.0f, -19.62f, 0.0f);
+
 		physicsWorld = physicsCommon.createPhysicsWorld();
 	}
 	void Scene::Shutdown() {
@@ -27,12 +29,27 @@ namespace MK {
 	}
 	void Scene::OnUpdate(f64 dt) {
 
-		acc += dt;
+		// Update the scripts
+		for (auto [entity, script] : m_registry.view<ScriptComponent>().each()) {
+			if (!script.script) continue;
+
+			// If the entity is null, save entity handle then call 'OnCreate()'
+			if (!script.script->m_entity) {
+				script.script->m_entity = { entity, this };
+				script.script->OnCreate();
+			}
+
+			script.script->OnUpdate(dt);
+		}
+
+		// Update the physics world
+		acc += 1.0 / 30.0;
 		while (acc >= timeStep) {
 			physicsWorld->update(dt);
 			acc -= timeStep;
 		}
 
+		// Update the rigid bodies
 		for (auto [entity, rigidBody, transform] : m_registry.view<RigidBodyComponent, TransformComponent>().each()) {
 
 			// Get the Transform matrix.

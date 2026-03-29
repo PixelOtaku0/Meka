@@ -1,5 +1,6 @@
 #include <renderer.hpp>
 #include <shader.hpp>
+#include <texture.hpp>
 #include <glad/glad.h>
 
 namespace MK {
@@ -86,8 +87,7 @@ namespace MK {
 				vec3 diffuse = texture(u_diffuse, UV).rgb;
 				vec3 specular = texture(u_specular, UV).rgb;
 
-				float ambientStrength = 0.1;
-				vec3 outColor = vec3(ambientStrength) * diffuse;
+				vec3 outColor = vec3(0.1) * diffuse;
 
 				for (int i = 0; i < u_LightCnt; i++) {
 					outColor += computeLighting(u_Lights[i], normal, viewDir, diffuse, specular);
@@ -117,9 +117,9 @@ namespace MK {
 				vec3 reflectDir = reflect(-lightDir, normal);
 				vec3 halfwayDir = normalize(lightDir + viewDir);
 
-				vec3 a  = vec3(0.15) * diffuse * light.ambient;
-				vec3 d  = vec3(1.00) * diffuse * max(dot(normal, lightDir), 0.0) * light.diffuse;
-				vec3 s = vec3(1.00) * specular * pow(max(dot(halfwayDir, reflectDir), 0.0), u_shininess) * light.specular;
+				vec3 a = vec3(0.15) * diffuse * light.ambient;
+				vec3 d = vec3(1.00) * diffuse * max(dot(normal, lightDir), 0.0) * light.diffuse;
+				vec3 s = vec3(1.00) * specular * pow(max(dot(normal, reflectDir), 0.0), u_shininess) * light.specular;
 
 				return vec3(attenuation) * (d + s);
 			}
@@ -182,7 +182,7 @@ namespace MK {
 				// Set Material
 				shader->SetTexture("u_diffuse", AssetManager::getTexture(mesh.material.diffuse)->getID(), 0);
 				shader->SetTexture("u_specular", AssetManager::getTexture(mesh.material.specular)->getID(), 1);
-				shader->SetFloat("u_shininess", 8.0f);
+				shader->SetFloat("u_shininess", 32.0f);
 
 				// Draw Stuff
 				glDrawElements(GL_TRIANGLES, static_cast<u32>(mesh.indices.size()), GL_UNSIGNED_INT, (const void*)0);

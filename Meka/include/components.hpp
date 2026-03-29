@@ -1,6 +1,9 @@
 #pragma once
 
-#include <Meka/Meka.hpp>
+#include "config.hpp"
+#include "assets.hpp"
+#include "camera.hpp"
+#include "scripts.hpp"
 #include <reactphysics3d/reactphysics3d.h>
 
 namespace MK {
@@ -66,6 +69,19 @@ namespace MK {
 		rp3d::CollisionShape* collider = nullptr;
 
 		ColliderComponent() = default;
+	};
+
+	// Used for creating custom entity logic
+	struct ScriptComponent {
+		Ref<Script> script = nullptr;
+
+		ScriptComponent() = default;
+
+		template<typename T>
+		void bind() {
+			m_assert((std::is_base_of_v<Script, T>), "Attempting to bind object that does not inherit from the 'Script' class");
+			script = MakeRef<T>();
+		}
 	};
 
 } // MK

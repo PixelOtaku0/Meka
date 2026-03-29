@@ -22,8 +22,9 @@
 #include "include/texture.hpp"
 #include "include/font.hpp"
 #include "include/model.hpp"
+#include "include/scripts.hpp"
 
 // UI
-#include "ui_widgets.hpp"
-#include "ui_builder.hpp"
-#include "ui_renderer.hpp"
+#include "include/ui_widgets.hpp"
+#include "include/ui_builder.hpp"
+#include "include/ui_renderer.hpp"

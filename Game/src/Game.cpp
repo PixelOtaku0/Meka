@@ -1,5 +1,6 @@
 #include <Game.hpp>
 #include <model.hpp>
+#include <scripts.hpp>
 
 
 constexpr i32 FPS_logCnt = 32;
@@ -24,10 +25,25 @@ namespace MK {
 		model0 = AssetManager::getHandle("model0");
 		model1 = AssetManager::getHandle("model1");
 
+		// Simple script
+		class Script1 : public Script {
+		public:
+			Script1() = default;
+
+			virtual void OnUpdate(f32 dt) override {
+				auto& body = GetComponent<RigidBodyComponent>().body;
+
+				if (Input::IsKeyJustPressed(KEY_SPACE)) {
+					body->applyWorldForceAtCenterOfMass({ 0.0f, 100.0f, 0.0f });
+				}
+			}
+		};
+
 		// create entity
 		{
 			auto ball = scene->creatEntity();
-			auto& position = ball.AddComponent<TransformComponent>().position = { 0.0f, 5.0f, 0.0f };
+			ball.AddComponent<ScriptComponent>().bind<Script1>();
+			auto& position = ball.AddComponent<TransformComponent>().position = { 0.0f, 10.0f, 0.0f };
 			auto& model = ball.AddComponent<MeshComponent>().handle = model0;
 
 			auto& body = ball.AddComponent<RigidBodyComponent>().body;
@@ -38,7 +54,6 @@ namespace MK {
 			collider = scene->physicsCommon.createSphereShape(1.0f);
 			body->addCollider(collider, rp3d::Transform(rp3d::Vector3(0.0f, 0.0f, 0.0f), rp3d::Quaternion::identity()));
 		}
-
 		{
 			auto plane = scene->creatEntity();
 			auto& pp = plane.AddComponent<TransformComponent>().position = { 0.0f, 0.0f, 0.0f };
@@ -53,6 +68,16 @@ namespace MK {
 			auto& pc = plane.AddComponent<ColliderComponent>().collider;
 			pc = scene->physicsCommon.createBoxShape({ 10.0f, 0.5f, 10.0f });
 			pb->addCollider(pc, rp3d::Transform(rp3d::Vector3(0.0f, 0.0f, 0.0f), rp3d::Quaternion::identity()));
+
+		}
+		{
+			auto sun = scene->creatEntity();
+			auto& l0 = sun.AddComponent<LightComponent>();
+
+			l0.lightVector = { -0.577f, -0.577f, -0.577f, 0.0f };
+			l0.ambient = { 0.2f, 0.2f, 0.1f };
+			l0.diffuse = { 0.6f, 0.6f, 0.5f };
+			l0.specular = { 0.6f, 0.6f, 0.5f };
 
 		}
 
@@ -72,10 +97,6 @@ namespace MK {
 		FPS = 0.0;
 		for (i32 i = 0; i < FPS_logSize; i++) FPS += FPSs[i];
 		FPS /= FPS_logSize;
-
-		// Update camera controller
-		camController.OnUpdate(scene, dt);
-		terrain.update(camController.getPos());
 
 		// DDA testing
 		if (Input::IsKeyJustPressed(KEY_J)) {
@@ -109,11 +130,14 @@ namespace MK {
 			Y -= dt;
 		}
 
-		// Update scene
-		scene->OnUpdate(1.0f / 60.0f);
+
+		// Update camera controller
+		camController.OnUpdate(scene, dt);
+		terrain.update(camController.getPos());
+		scene->OnUpdate(dt);
 
 		// Clear screen.
-		glClearColor(0.2f, 0.3f, 0.35f, 1.0f);
+		glClearColor(0.0f, 0.0f, 0.0f, 1.0f);
 		glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 
 		// Draw terrain.
@@ -125,56 +149,17 @@ namespace MK {
 		environment.view = camController.getView();
 		environment.proj = camController.getProj();
 
-		static f32 angl = 0.0f;
-		angl += PI / 180.0f;
-		angl = (angl >= (2 * PI)) ? (angl - (2 * PI)) : angl;
+		// add all scene lights to environment
+		for (auto [entity, light] : scene->get().view<LightComponent>().each()) environment.lights.push_back(light);
 
-		LightComponent light0 = {};
-		light0.lightVector = { 10.0f * glm::cos(angl), 10.0f, 10.0f * glm::sin(angl), 1.0f};
-		light0.ambient = { 0.2f, 0.0f, 0.0f };
-		light0.diffuse = { 0.5f, 0.0f, 0.0f };
-		light0.specular = { 1.0f, 1.0f, 1.0f };
-		light0.constant = 1.0f;
-		light0.linear = 0.022f;
-		light0.quadratic = 0.0019f;
-		environment.lights.push_back(light0);
-
-		LightComponent light1 = {};
-		light1.lightVector = { 10.0f * glm::cos(angl + PI/2), 10.0f, 10.0f * glm::sin(angl + PI/2), 1.0f };
-		light1.ambient = { 0.0f, 0.2f, 0.0f };
-		light1.diffuse = { 0.0f, 0.5f, 0.0f };
-		light1.specular = { 1.0f, 1.0f, 1.0f };
-		light1.constant = 1.0f;
-		light1.linear = 0.022f;
-		light1.quadratic = 0.0019f;
-		environment.lights.push_back(light1);
-
-		LightComponent light2 = {};
-		light2.lightVector = { 10.0f * glm::cos(angl + PI), 10.0f, 10.0f * glm::sin(angl + PI), 1.0f };
-		light2.ambient = { 0.0f, 0.0f, 0.2f };
-		light2.diffuse = { 0.0f, 0.0f, 0.5f };
-		light2.specular = { 1.0f, 1.0f, 1.0f };
-		light2.constant = 1.0f;
-		light2.linear = 0.022f;
-		light2.quadratic = 0.0019f;
-		environment.lights.push_back(light2);
-
-		LightComponent light3 = {};
-		light3.lightVector = { 10.0f * glm::cos(angl + 3 * PI/2), 10.0f, 10.0f * glm::sin(angl + 3 * PI/2), 1.0f };
-		light3.ambient = { 0.2f, 0.2f, 0.0f };
-		light3.diffuse = { 0.5f, 0.5f, 0.0f };
-		light3.specular = { 1.0f, 1.0f, 1.0f };
-		light3.constant = 1.0f;
-		light3.linear = 0.022f;
-		light3.quadratic = 0.0019f;
-		environment.lights.push_back(light3);
-
+		// begin rendering
 		renderer.begin(environment);
 
 		for (auto [entity, transform, mesh] : scene->get().view<TransformComponent, MeshComponent>().each()) {
 			renderer.submit(mesh.handle, transform);
 		}
 
+		// flush renderer
 		renderer.end();
 	}
 
@@ -191,12 +176,21 @@ namespace MK {
 
 			ivec3 pos = ivec3(camController.getPos());
 
+			// Format debug info
 			std::stringstream ss;
 			ss << "Debug\n";
 			ss << "Current FPS: " << (f32)FPS << "\n";
 			ss << "Player Pos: (" << pos.x << ", " << pos.y << ", " << pos.z << ")\n";
-			ss << "Chunk Count: " << terrain.getChunkCnt() << "\n";
-			ss << "Y offset: " << Y << "\n";
+			ss << "Chunk Count: " << terrain.getChunkCnt() << "\n\n";
+
+			ss << "Entity transforms:\n";
+			for (auto [entity, transform] : scene->get().view<TransformComponent>().each()) {
+
+				ss << "Entity: " << (u32)entity << std::endl;
+				ss << "Position: [" << transform.position.x << ", " << transform.position.y << ", " << transform.position.z << "]\n";
+				ss << "Rotation: [" << transform.rotation.x << ", " << transform.rotation.y << ", " << transform.rotation.z << "]\n";
+				ss << "Scale: [" << transform.scale.x << ", " << transform.scale.y << ", " << transform.scale.z << "]\n\n";
+			}
 
 			// Draw text
 			ui.text(font0, ss.str(), { 4.0f, 4.0f });
@@ -204,6 +198,7 @@ namespace MK {
 			ui.end();
 		}
 
+		// Draw the cross-hair in Shift-Lock mode
 		if (camController.ShiftLock()) {
 
 			f32 l = 24.0f;							// length
