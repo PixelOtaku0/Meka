@@ -375,7 +375,7 @@ namespace MK {
 
 		while (dist < maxDist) {
 
-			// check if the current voxel is air, if not break.
+			// check if the current voxel is air, if so break.
 			if (getBlock(blockPos.x, blockPos.y, blockPos.z) != BlockType::AIR) {
 				hit = true;
 				break;

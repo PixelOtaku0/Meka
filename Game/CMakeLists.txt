@@ -8,7 +8,10 @@ file(GLOB SRC CONFIGURE_DEPENDS
 
 target_sources(Game PRIVATE "${SRC}")
 
-target_include_directories(Game PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/include/")
+target_include_directories(Game PRIVATE
+    "${CMAKE_CURRENT_SOURCE_DIR}/include/"
+    "${CMAKE_SOURCE_DIR}/"
+)
 
 target_link_libraries(Game PRIVATE
     Meka

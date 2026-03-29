@@ -3,12 +3,11 @@
 #include <scripts.hpp>
 
 
+// Perf checker stuff
 constexpr i32 FPS_logCnt = 32;
 static f32 FPS = 60.0f;
 static i32 FPS_logSize = 0;
 static f32 FPSs[FPS_logCnt] = { 0.0f };
-
-static f32 Y = 0.0f;
 
 
 namespace MK {
@@ -26,7 +25,7 @@ namespace MK {
 		model1 = AssetManager::getHandle("model1");
 
 
-		// create entity
+		// create entities
 		{
 			auto ball = scene->creatEntity();
 
@@ -106,7 +105,8 @@ namespace MK {
 		for (i32 i = 0; i < FPS_logSize; i++) FPS += FPSs[i];
 		FPS /= FPS_logSize;
 
-		// DDA testing
+
+		// Digital Differencial Analysis
 		if (Input::IsKeyJustPressed(KEY_J)) {
 			vec3 p = camController.getPos();
 			terrain.add(p.x, p.y, p.z, selectedBlock);

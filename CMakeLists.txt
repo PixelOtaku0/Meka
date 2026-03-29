@@ -14,12 +14,6 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 #                               ADD SUB-DIECTORIES                               #
 #--------------------------------------------------------------------------------#
 
-# External Libraries
-add_subdirectory(extern/glfw)
-add_subdirectory(extern/assimp)
-add_subdirectory(extern/freetype2)
-add_subdirectory(extern/reactphysics3d)
-
 # Project Sub-directories
 add_subdirectory(Meka)
 add_subdirectory(Game)

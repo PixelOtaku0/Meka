@@ -18,9 +18,8 @@ namespace MK {
 
 	
 	void Scene::Init() {
-
-		// TODO: configure settings and stuff
 		rp3d::PhysicsWorld::WorldSettings settings = {};
+		settings.gravity = rp3d::Vector3(0.0f, -19.6f, 0.0f);
 
 		physicsWorld = physicsCommon.createPhysicsWorld();
 	}

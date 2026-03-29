@@ -29,7 +29,7 @@ namespace MK {
 		// load a font from disk.
 		static Ref<Font> Load(str name, const FontLoadConfig& loadConfig);
 
-		AssetHandle getAtlasHandle();		// get the handle to the font atlas image.
+		AssetHandle getAtlasHandle() const;		// get the handle to the font atlas image.
 		Glyph getGlyph(char character);		// get a glyph for a certain character.
 		f32 getLineHeight() const;			// get the line height for this particular font.
 

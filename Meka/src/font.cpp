@@ -113,7 +113,7 @@ namespace MK {
 		return font;
 	}
 
-	AssetHandle Font::getAtlasHandle() {
+	AssetHandle Font::getAtlasHandle() const {
 		return atlasHandle;
 	}
 	Glyph Font::getGlyph(char character) {
