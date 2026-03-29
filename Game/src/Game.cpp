@@ -25,25 +25,23 @@ namespace MK {
 		model0 = AssetManager::getHandle("model0");
 		model1 = AssetManager::getHandle("model1");
 
-		// Simple script
-		class Script1 : public Script {
-		public:
-			Script1() = default;
-
-			virtual void OnUpdate(f32 dt) override {
-				auto& body = GetComponent<RigidBodyComponent>().body;
-
-				if (Input::IsKeyJustPressed(KEY_SPACE)) {
-					body->applyWorldForceAtCenterOfMass({ 0.0f, 100.0f, 0.0f });
-				}
-			}
-		};
 
 		// create entity
 		{
 			auto ball = scene->creatEntity();
-			ball.AddComponent<ScriptComponent>().bind<Script1>();
+
+			auto& camera = ball.AddComponent<CameraComponent>();
+			camera.is_movable = true;
+			camera.is_primary = false;
+			camera.cam = {};
+			camera.cam.asp = 1280.0f / 720.0f;
+			camera.cam.fov = PI / 3.0;
+			camera.cam.near_clip = 0.1f;
+			camera.cam.far_clip = 1000.0f;
+			camera.cam.delta = true;
+
 			auto& position = ball.AddComponent<TransformComponent>().position = { 0.0f, 10.0f, 0.0f };
+
 			auto& model = ball.AddComponent<MeshComponent>().handle = model0;
 
 			auto& body = ball.AddComponent<RigidBodyComponent>().body;
@@ -77,8 +75,16 @@ namespace MK {
 			l0.lightVector = { -0.577f, -0.577f, -0.577f, 0.0f };
 			l0.ambient = { 0.2f, 0.2f, 0.1f };
 			l0.diffuse = { 0.6f, 0.6f, 0.5f };
-			l0.specular = { 0.6f, 0.6f, 0.5f };
+			l0.specular = { 0.8f, 0.8f, 0.7f };
 
+
+			auto light1 = scene->creatEntity();
+			auto& l1 = light1.AddComponent<LightComponent>();
+
+			l1.lightVector = { -5.0f, 10.0f, -5.0f, 1.0f };
+			l1.ambient = { 0.2f, 0.1f, 0.2f };
+			l1.diffuse = { 0.4f, 0.3f, 0.4f };
+			l1.specular = { 0.5f, 0.4f, 0.5f };
 		}
 
 	}
@@ -121,13 +127,6 @@ namespace MK {
 		}
 		if (Input::IsKeyJustPressed(KEY_TAB)) {
 			TabOpen = !TabOpen;
-		}
-
-		if (Input::IsKeyPressed(KEY_P)) {
-			Y += dt;
-		}
-		if (Input::IsKeyPressed(KEY_L)) {
-			Y -= dt;
 		}
 
 
@@ -211,7 +210,6 @@ namespace MK {
 			ui.quad({ c.x - (w / 2), c.y - (l / 2), w, l }, {});
 
 		}
-
 	}
 
 } // MK

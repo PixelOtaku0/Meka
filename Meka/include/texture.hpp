@@ -43,11 +43,12 @@ namespace MK {
 	struct TextureSettings {
 		TextureWrap WRAP_S			= TextureWrap::REPEAT;							// X axis wrapping settings.
 		TextureWrap WRAP_T			= TextureWrap::REPEAT;							// Y axis wrapping settings.
+		TextureWrap WRAP_R			= TextureWrap::REPEAT;							// Z axis wrapping settings. (Only used in cubeMaps)
 		TextureMinFilter MIN_FILTER = TextureMinFilter::NEAREST_MIPMAP_LINEAR;		// Minimize filter.
 		TextureMagFilter MAG_FILTER = TextureMagFilter::LINEAR;						// Magnification filter.
 	};
 
-	// Configuration settings used when loading a texture from disk;
+	// Configuration settings used for when loading a texture.
 	struct TextureLoadConfig {
 		TextureLoadType type = TextureLoadType::DISK;
 
@@ -56,12 +57,33 @@ namespace MK {
 		u64 imageDataSize = 0;														// The size in bytes of the image data in memory. used only when loading texture data from memory.
 	};
 
+	// Configuration settings for when loading a cubeMap.
+	struct CubeMapLoadConfig {
+		TextureLoadType type = TextureLoadType::DISK;								// For now, 'DISK' is the only one I might support
+
+		i32 Width = 1;																// The expected width of each cubeMap texture
+		i32 Height = 1;																// The expected of each cubeMap texture
+		TextureChannels Channels = TextureChannels::RGBA;							// The expected format from each texture
+
+		std::array<str, 6> imagePaths = {};											// The paths to the images on disk. used only when loading texture data from disk
+	};
+
 	// Configuration settings used when creating a procedural texture.
 	struct TextureCreateConfig {
-		i32 Width = 16;																// the width of the texture.
-		i32 Height = 16;															// the height of the texture.
+		i32 Width = 1;																// the width of the texture.
+		i32 Height = 1;																// the height of the texture.
 		TextureChannels Channels = TextureChannels::RGBA;							// number of Channels.
 	};
+
+
+
+	// load pixel data from an image on disk.
+	std::vector<u8> LoadPixelData(str imagePath, i32& width, i32& height, i32& nrChannels);
+
+	// load pixel data from memory.
+	std::vector<u8> LoadPixelData(const u8* ptr, u64 size, i32& width, i32& height, i32& nrChannels);
+
+
 
 	class Texture : public Asset {
 	public:
@@ -73,12 +95,6 @@ namespace MK {
 
 		// create an empty texture.
 		static Ref<Texture> Create(const TextureCreateConfig& createConfig, const TextureSettings& settings);
-
-		// load pixel data from an image on disk.
-		static std::vector<u8> LoadPixelData(str imagePath, i32& width, i32& height, i32& nrChannels);
-
-		// load pixel data from memory.
-		static std::vector<u8> LoadPixelData(const u8* ptr, u64 size, i32& width, i32& height, i32& nrChannels);
 
 		// set a texture's pixel data
 		void SetPixelData(std::vector<u8>& pixeldata) const;
@@ -92,6 +108,38 @@ namespace MK {
 		i32 width = 1;																// The texture's width
 		i32 height = 1;																// the tetxure's height
 		i32 nrChannels = 1;															// the number of channels the texture has
+	};
+
+
+	enum CubeMapTexture {
+
+	};
+
+
+
+	class CubeMap : public Asset {
+	public:
+		CubeMap() = default;
+		~CubeMap();
+
+		// create a texture using data from an image in disk.
+		static Ref<CubeMap> Load(const CubeMapLoadConfig& loadConfig, const TextureSettings& settings);
+
+		// create an empty texture.
+		static Ref<CubeMap> Create(const TextureCreateConfig& createConfig, const TextureSettings& settings);
+
+		// set a texture's pixel data
+		void SetPixelData(i32 index, std::vector<u8>& pixelData) const;
+
+		u32 getID(i32 index) const;													// get the OpenGL texture ID for the cubeMap texture at a certain index
+		ivec2 getSize() const;														// get the dimensions
+		i32 getChannelCnt() const;													// get the channel count
+
+	private:
+		u32 id = 0;																	// The OpenGL texture ID of each cubeMap texture
+		i32 width = 1;																// The width of each cubeMap texture
+		i32 height = 1;																// the height of each cubeMap texture
+		i32 nrChannels = 1;															// the number of channels of each cubeMap texture
 	};
 
 } // MK
