@@ -14,6 +14,7 @@ namespace MK {
 		
 		bool is_primary = false;
 		bool is_movable = false;
+		bool is_rotatable = false;
 
 		CameraComponent(const Cam& camera = {});
 	};

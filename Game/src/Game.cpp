@@ -31,8 +31,10 @@ namespace MK {
 			auto ball = scene->creatEntity();
 
 			auto& camera = ball.AddComponent<CameraComponent>();
-			camera.is_movable = true;
 			camera.is_primary = false;
+			camera.is_movable = false;
+			camera.is_rotatable = true;
+
 			camera.cam = {};
 			camera.cam.asp = 1280.0f / 720.0f;
 			camera.cam.fov = PI / 3.0;
