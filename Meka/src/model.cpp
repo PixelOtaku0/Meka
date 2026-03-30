@@ -126,6 +126,22 @@ namespace MK {
 		// Setup mesh
 		mesh.setupMesh();
 
+		// Debug
+
+		/*
+		std::cout << "Vertex3D vertices[] = {\n";
+		for (u64 i = 0; i < mesh.vertices.size(); i++) {
+			std::cout << "Vertex3D( {" << mesh.vertices[i].position[0] << ", " << mesh.vertices[i].position[1] << ", " << mesh.vertices[i].position[2] << "}, {" << mesh.vertices[i].normal[0] << ", " << mesh.vertices[i].normal[1] << ", " << mesh.vertices[i].normal[2] << "}, {" << mesh.vertices[i].uv[0] << ", " << mesh.vertices[i].normal[1] << "} ),\n";
+		}
+		std::cout << "};\n\n";
+
+		std::cout << "u32 indices[] = {\n";
+		for (u64 i = 0; i < mesh.indices.size(); i++) {
+			std::cout << mesh.indices[i] << "," << (((i+1)%4 == 0)? "\n" : " ");
+		}
+		std::cout << "};\n";
+		*/
+
 		// Add Mesh to MeshArray
 		meshes.push_back(mesh);
 	}

@@ -15,9 +15,9 @@ namespace MK {
 	Renderer::Renderer() {
 
 		// Make Model Shader
-		ShaderCreateConfig shaderCreateConfig = {};
+		ShaderCreateConfig shaderCreateConfig0 = {};
 
-		shaderCreateConfig.vertSrc = R"(
+		shaderCreateConfig0.vertSrc = R"(
 			#version 430 core
 
 			layout (location = 0) in vec3 aPos;
@@ -40,7 +40,7 @@ namespace MK {
 			}
 		)";
 
-		shaderCreateConfig.fragSrc = R"(
+		shaderCreateConfig0.fragSrc = R"(
 			#version 430 core
 		
 			layout (location = 0) in vec3 FragPos;
@@ -125,7 +125,122 @@ namespace MK {
 			}
 		)";
 
-		m_ModelShader = AssetManager::makeShader("ModelShader", shaderCreateConfig);
+		m_ModelShader = AssetManager::makeShader("ModelShader", shaderCreateConfig0);
+
+
+		// Setup CubeMap OpenGL Wrappers
+
+		// Cube vertices
+		Vertex3D cubeVerts[] = {
+			Vertex3D({-0.5, -0.5, 0.5}, {-1, 0, 0}, {0.375, 0}),
+			Vertex3D({-0.5, 0.5, 0.5}, {-1, 0, 0}, {0.625, 0}),
+			Vertex3D({-0.5, 0.5, -0.5}, {-1, 0, 0}, {0.625, 0}),
+			Vertex3D({-0.5, -0.5, -0.5}, {-1, 0, 0}, {0.375, 0}),
+			Vertex3D({-0.5, -0.5, -0.5}, {0, 0, -1}, {0.375, 0}),
+			Vertex3D({-0.5, 0.5, -0.5}, {0, 0, -1}, {0.625, 0}),
+			Vertex3D({0.5, 0.5, -0.5}, {0, 0, -1}, {0.625, 0}),
+			Vertex3D({0.5, -0.5, -0.5}, {0, 0, -1}, {0.375, 0}),
+			Vertex3D({0.5, -0.5, -0.5}, {1, 0, 0}, {0.375, 0}),
+			Vertex3D({0.5, 0.5, -0.5}, {1, 0, 0}, {0.625, 0}),
+			Vertex3D({0.5, 0.5, 0.5}, {1, 0, 0}, {0.625, 0}),
+			Vertex3D({0.5, -0.5, 0.5}, {1, 0, 0}, {0.375, 0}),
+			Vertex3D({0.5, -0.5, 0.5}, {0, 0, 1}, {0.375, 0}),
+			Vertex3D({0.5, 0.5, 0.5}, {0, 0, 1}, {0.625, 0}),
+			Vertex3D({-0.5, 0.5, 0.5}, {0, 0, 1}, {0.625, 0}),
+			Vertex3D({-0.5, -0.5, 0.5}, {0, 0, 1}, {0.375, 0}),
+			Vertex3D({-0.5, -0.5, -0.5}, {0, -1, 0}, {0.125, -1}),
+			Vertex3D({0.5, -0.5, -0.5}, {0, -1, 0}, {0.375, -1}),
+			Vertex3D({0.5, -0.5, 0.5}, {0, -1, 0}, {0.375, -1}),
+			Vertex3D({-0.5, -0.5, 0.5}, {0, -1, 0}, {0.125, -1}),
+			Vertex3D({0.5, 0.5, -0.5}, {0, 1, 0}, {0.625, 1}),
+			Vertex3D({-0.5, 0.5, -0.5}, {0, 1, 0}, {0.875, 1}),
+			Vertex3D({-0.5, 0.5, 0.5}, {0, 1, 0}, {0.875, 1}),
+			Vertex3D({0.5, 0.5, 0.5}, {0, 1, 0}, {0.625, 1}),
+		};
+
+		// Cube indices
+		u32 cubeIndices[] = {
+			0, 1, 2, 0,
+			2, 3, 4, 5,
+			6, 4, 6, 7,
+			8, 9, 10, 8,
+			10, 11, 12, 13,
+			14, 12, 14, 15,
+			16, 17, 18, 16,
+			18, 19, 20, 21,
+			22, 20, 22, 23,
+		};
+
+		m_cubeMapVAO.bind();
+
+		m_cubeMapVBO.bind();
+		m_cubeMapVBO.setData(cubeVerts, sizeof(cubeVerts));
+		m_cubeMapVBO.setLayout({
+			AttribType::FLOAT3,
+			AttribType::FLOAT3,
+			AttribType::FLOAT2
+			});
+
+		m_cubeMapIBO.bind();
+		m_cubeMapIBO.setData(cubeIndices, sizeof(cubeIndices));
+
+		m_cubeMapVAO.bind();
+
+		// Make CubeMap Shader
+		ShaderCreateConfig shaderCreateConfig1 = {};
+
+		shaderCreateConfig1.vertSrc = R"(
+			#version 430 core
+
+			layout (location = 0) in vec3 aPos;
+			layout (location = 1) in vec3 aNorm;
+			layout (location = 2) in vec2 aUV;
+
+			layout (location = 0) out vec3 TexCoord;
+
+			uniform mat4 u_View;
+			uniform mat4 u_Proj;
+
+			void main() {
+				TexCoord = aPos;
+				vec4 TransformedPosition = u_Proj * u_View * vec4(aPos, 1.0);
+				gl_Position = TransformedPosition.xyww;
+			}
+		)";
+
+		shaderCreateConfig1.fragSrc = R"(
+			#version 430 core
+		
+			layout (location = 0) in vec3 TexCoord;
+			layout (location = 0) out vec4 fragCol;
+
+			uniform samplerCube u_cubeMap;
+
+			void main() {
+				fragCol = texture(u_cubeMap, TexCoord);
+			}
+		)";
+
+		m_CubeMapShader = AssetManager::makeShader("CubeMapShader", shaderCreateConfig1);
+
+		TextureSettings textureSettings = {};
+		textureSettings.MIN_FILTER = TextureMinFilter::LINEAR;
+		textureSettings.MAG_FILTER = TextureMagFilter::LINEAR;
+
+		CubeMapLoadConfig cubeMapLoadConfig0 = {};
+		cubeMapLoadConfig0.Width = 64;
+		cubeMapLoadConfig0.Height = 64;
+		cubeMapLoadConfig0.Channels = TextureChannels::RGBA;
+		cubeMapLoadConfig0.imagePaths = {
+			"assets/images/cube1/00.png",
+			"assets/images/cube1/01.png",
+			"assets/images/cube1/02.png",
+			"assets/images/cube1/03.png",
+			"assets/images/cube1/04.png",
+			"assets/images/cube1/05.png"
+		};
+
+		m_cubeMap = CubeMap::Load(cubeMapLoadConfig0, textureSettings);
 
 	}
 
@@ -134,8 +249,34 @@ namespace MK {
 	}
 	void Renderer::end() {
 
+		//==================== DRAW SKYBOX ====================
+
+		Ref<Shader> shader = AssetManager::getShader(m_CubeMapShader);
+		shader->bind();
+
+		// Get the Camera View Matrix but without the Translation
+		mat4 ViewMinusTranslation = glm::mat4(glm::mat3(m_sceneData.view));
+
+		// Camera stuff
+		shader->SetMat4("u_Proj", m_sceneData.proj);
+		shader->SetMat4("u_View", ViewMinusTranslation);
+		shader->SetCubeMap("u_cubeMap", m_cubeMap->getID(0));
+
+		// Draw Skybox
+		glDepthMask(GL_FALSE);
+
+		m_cubeMapVAO.bind();
+		m_cubeMapVBO.bind();
+		m_cubeMapIBO.bind();
+		glDrawElements(GL_TRIANGLES, 36, GL_UNSIGNED_INT, (const void*)0);
+		m_cubeMapVAO.unbind();
+
+		glDepthMask(GL_TRUE);
+
+		//==================== DRAW SKYBOX ====================
+
 		// Get Model shader and bind
-		Ref<Shader> shader = AssetManager::getShader(m_ModelShader);
+		shader = AssetManager::getShader(m_ModelShader);
 		shader->bind();
 
 		// Camera stuff

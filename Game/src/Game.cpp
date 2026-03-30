@@ -87,7 +87,6 @@ namespace MK {
 			l1.diffuse = { 0.4f, 0.3f, 0.4f };
 			l1.specular = { 0.5f, 0.4f, 0.5f };
 		}
-
 	}
 	void GameLayer::OnDetach() {
 		scene->Shutdown();

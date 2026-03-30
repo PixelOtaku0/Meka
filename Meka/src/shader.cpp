@@ -143,6 +143,9 @@ namespace MK {
         glActiveTexture(GL_TEXTURE0 + texture_unit);
         glBindTexture(GL_TEXTURE_2D, texture_ID);
     };
+    void Shader::SetCubeMap(const str& name, u32 texture_ID) const {
+        glBindTexture(GL_TEXTURE_CUBE_MAP, texture_ID);
+    }
     void Shader::SetBool(const str& name, bool value) const {
         glUniform1i(glGetUniformLocation(id, name.c_str()), (int)value);
     };

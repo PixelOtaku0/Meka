@@ -50,6 +50,7 @@ namespace MK {
 
 		// Set a uniform.
 		void SetTexture(const str& name, u32 texture_ID, u8 texture_unit) const;
+		void SetCubeMap(const str& name, u32 texture_ID) const;
 		void SetBool(const str& name, bool value) const;
 		void SetInt(const str& name, u32 value) const;
 		void SetInt(const str& name, i32 value) const;

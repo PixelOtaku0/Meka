@@ -4,6 +4,7 @@
 #include "camera.hpp"
 #include "assets.hpp"
 #include "model.hpp"
+#include "texture.hpp"
 #include "components.hpp"
 
 namespace MK {
@@ -19,13 +20,14 @@ namespace MK {
 	// data about the environment as well as the camera needed to render the scene.
 	struct RenderScene {
 
-		// Camera
-		vec3 viewPos = vec3(0.0f);
-		mat4 proj = mat4(1.0f);
-		mat4 view = mat4(1.0f);
-
 		// Lights
 		std::vector<LightComponent> lights;
+
+		// Camera
+		mat4 proj = mat4(1.0f);
+		mat4 view = mat4(1.0f);
+		vec3 viewPos = vec3(0.0f);
+
 	};
 
 
@@ -40,8 +42,17 @@ namespace MK {
 
 	private:
 		AssetHandle m_ModelShader;													// A handle to the model shader.
+		AssetHandle m_CubeMapShader;
+
 		RenderScene m_sceneData;													// Data required to render the scene.
 		std::vector<DrawCmd> m_drawCommands;										// Stores commands collected during a frame to draw models.
+
+		// CubeMap OpenGL Wrappers
+
+		Ref<CubeMap> m_cubeMap = nullptr;
+		VertexArray m_cubeMapVAO;
+		VertexBuffer m_cubeMapVBO;
+		IndexBuffer m_cubeMapIBO;
 	};
 
 } // MK
