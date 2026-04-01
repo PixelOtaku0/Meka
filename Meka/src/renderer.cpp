@@ -160,15 +160,18 @@ namespace MK {
 
 		// Cube indices
 		u32 cubeIndices[] = {
-			0, 1, 2, 0,
-			2, 3, 4, 5,
-			6, 4, 6, 7,
-			8, 9, 10, 8,
-			10, 11, 12, 13,
-			14, 12, 14, 15,
-			16, 17, 18, 16,
-			18, 19, 20, 21,
-			22, 20, 22, 23,
+			1, 0, 2,
+			2, 0, 3,
+			5, 4, 6,
+			6, 4, 7,
+			9, 8, 10,
+			10, 8, 11,
+			13, 12, 14,
+			14, 12, 15,
+			17, 16, 18,
+			18, 16, 19,
+			21, 20, 22,
+			22, 20, 23,
 		};
 
 		m_cubeMapVAO.bind();
@@ -214,10 +217,10 @@ namespace MK {
 			layout (location = 0) in vec3 TexCoord;
 			layout (location = 0) out vec4 fragCol;
 
-			uniform samplerCube u_cubeMap;
+			uniform samplerCube u_skyBox;
 
 			void main() {
-				fragCol = texture(u_cubeMap, TexCoord);
+				fragCol = texture(u_skyBox, TexCoord);
 			}
 		)";
 
@@ -260,7 +263,7 @@ namespace MK {
 		// Camera stuff
 		shader->SetMat4("u_Proj", m_sceneData.proj);
 		shader->SetMat4("u_View", ViewMinusTranslation);
-		shader->SetCubeMap("u_cubeMap", m_cubeMap->getID(0));
+		shader->SetCubeMap("u_skyBox", m_cubeMap->getID(0));
 
 		// Draw Skybox
 		glDepthMask(GL_FALSE);
@@ -273,7 +276,7 @@ namespace MK {
 
 		glDepthMask(GL_TRUE);
 
-		//==================== DRAW SKYBOX ====================
+		//==================== DRAW SCENE ====================
 
 		// Get Model shader and bind
 		shader = AssetManager::getShader(m_ModelShader);

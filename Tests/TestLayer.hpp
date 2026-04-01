@@ -1,7 +1,6 @@
 #pragma once
 
 #include <Meka/Meka.hpp>
-#include <reactphysics3d/reactphysics3d.h>
 
 namespace MK {
 

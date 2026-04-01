@@ -72,4 +72,37 @@ namespace MK {
         u32 m_size = 0;
     };
 
+
+    // Frame Buffer
+
+    // Stores create information for a Frame Buffer Texture.
+    struct FrameBufferTextureCreateConfig {
+
+    };
+
+    // Create information for a Frame Buffer.
+    struct FrameBufferCreateConfig {
+
+    };
+
+    // Frame Buffer
+    class FrameBuffer {
+    public:
+        FrameBuffer();
+
+        void bind() const;
+        void resize(u32 width, u32 height);
+        void del();
+
+    private:
+
+        u32 m_id = 0;
+        i32 m_width = 1;
+        i32 m_height = 1;
+
+
+
+
+    };
+
 } // MK

@@ -5,9 +5,9 @@ namespace MK {
 
 	//====> Helpers
 
+	// Returns the number of components in the type, e.g. FLOAT2 (vec2) has 2 components.
 	static u32 GetAttribCnt(AttribType type) {
 
-		// Return the number of components in the type, e.g. FLOAT2 (vec2/ivec2) has 2 components.
 		switch (type) {
 		case AttribType::FLOAT1: return 1;
 		case AttribType::FLOAT2: return 2;
@@ -24,9 +24,9 @@ namespace MK {
 		return 0;
 	};
 
+	// Return the Attribute types size, e.g. FLOAT2 (vec2) has a size of 8-bytes
 	static u32 GetAttribSize(AttribType type) {
 
-		// Return the Attribute types size.
 		switch (type) {
 		case AttribType::FLOAT1: return 1 * sizeof(f32);
 		case AttribType::FLOAT2: return 2 * sizeof(f32);
@@ -43,9 +43,9 @@ namespace MK {
 		return 0;
 	};
 
+	// Return the OpenGL Attribute type, e.g. FLOAT2 -> GL_FLOAT
 	static GLenum GetAttribType(AttribType type) {
 
-		// Return the Attribute types size.
 		switch (type) {
 		case AttribType::FLOAT1: return GL_FLOAT;
 		case AttribType::FLOAT2: return GL_FLOAT;
@@ -62,9 +62,9 @@ namespace MK {
 		return 0;
 	};
 
+	// Check if the attribute is an integer or has Integer components.
 	static bool IsInteger(AttribType type) {
 
-		// Check if the attribute is an integer.
 		switch (type) {
 		case AttribType::INT1:
 		case AttribType::INT2:
@@ -129,6 +129,8 @@ namespace MK {
 	}
 
 	void VertexBuffer::updData(u64 size, const void* data) {
+		if (size == 0) return;
+
 		bind();
 		m_assert((size <= m_size), "Failed to push vertex data to the GPU!");
 		glBufferSubData(GL_ARRAY_BUFFER, 0, size, data);
@@ -207,8 +209,10 @@ namespace MK {
 
 	// update the buffer data
 	void IndexBuffer::updData(u64 size, const void* data) {
+		if (size == 0) return;
+
 		bind();
-		m_assert((size <= m_size), "Failed to push vertex data to the GPU!");
+		m_assert((size <= m_size), "Failed to push index data to the GPU!");
 		glBufferSubData(GL_ELEMENT_ARRAY_BUFFER, 0, size, data);
 	}
 

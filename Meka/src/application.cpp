@@ -35,12 +35,7 @@ namespace MK {
 			//====> Create Application Instance
 			m_instance = new Application();
 
-			//====> Initialize Subsystems
-
-			// set some data
-			m_instance->m_cwd = std::filesystem::current_path();
-			m_instance->m_root = (spec.RootDir.empty()) ? m_instance->m_cwd : spec.RootDir;
-
+			//====> Init Subsystems
 			memStats.Init();										// init memStats
 			Times::Init();											// init Times
 			Window::Init();											// init Window
@@ -75,9 +70,9 @@ namespace MK {
 				glEnable(GL_DEPTH_TEST);
 				glDepthFunc(GL_LEQUAL);
 				glDepthMask(GL_TRUE);
-				// glEnable(GL_CULL_FACE);
-				// glCullFace(GL_BACK);
-				// glFrontFace(GL_CCW);
+				glEnable(GL_CULL_FACE);
+				glCullFace(GL_BACK);
+				glFrontFace(GL_CCW);
 				glDisable(GL_BLEND);
 
 				// update the layers

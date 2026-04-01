@@ -28,6 +28,7 @@ int main() {
 
 	// Push Layers
 	MK::Application::pushLayer(MakeRef<MK::GameLayer>());
+
 	MK::Application::Run();
 	MK::Application::Shutdown();
 

@@ -28,10 +28,35 @@ namespace MK {
 	};
 
 	enum class TextureChannels : u32 {
-		R = 1,																		// 1-component texture with only a RED channel
-		RG,																			// 2-component texture with a RED and GREEN channel
-		RGB,																		// 3-component texture with a RED, GREEN and BLUE channel
-		RGBA,																		// 4-component texture with a RED, GREEN, BLUE and ALPHA channel (default)
+		R = 1,																		// 1-component texture with only a RED channel (1-byte per color)
+		RG,																			// 2-component texture with a RED and GREEN channel (2-bytes per color)
+		RGB,																		// 3-component texture with a RED, GREEN and BLUE channel (3-bytes per color)
+		RGBA,																		// 4-component texture with a RED, GREEN, BLUE and ALPHA channel (4-bytes per color)
+
+		/*
+		RG 0x8227
+		RG_INTEGER 0x8228
+		R8 0x8229
+		R16 0x822A
+		RG8 0x822B
+		RG16 0x822C
+		R16F 0x822D
+		R32F 0x822E
+		RG16F 0x822F
+		RG32F 0x8230
+		R8I 0x8231
+		R8UI 0x8232
+		R16I 0x8233
+		R16UI 0x8234
+		R32I 0x8235
+		R32UI 0x8236
+		RG8I 0x8237
+		RG8UI 0x8238
+		RG16I 0x8239
+		RG16UI 0x823A
+		RG32I 0x823B
+		RG32UI 0x823C
+		*/
 	};
 
 	enum class TextureLoadType {

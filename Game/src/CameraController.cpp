@@ -107,7 +107,7 @@ namespace MK {
 
 	vec3 CamController::getPos() const {
 		if (activeTransform) {
-			return activeTransform->position;
+			return activeTransform->position + activeCamera->cam.local_pos;
 		}
 		return {};
 	}

@@ -73,19 +73,10 @@ namespace MK {
 			auto sun = scene->creatEntity();
 			auto& l0 = sun.AddComponent<LightComponent>();
 
-			l0.lightVector = { -0.577f, -0.577f, -0.577f, 0.0f };
-			l0.ambient = { 0.2f, 0.2f, 0.1f };
-			l0.diffuse = { 0.6f, 0.6f, 0.5f };
-			l0.specular = { 0.8f, 0.8f, 0.7f };
-
-
-			auto light1 = scene->creatEntity();
-			auto& l1 = light1.AddComponent<LightComponent>();
-
-			l1.lightVector = { -5.0f, 10.0f, -5.0f, 1.0f };
-			l1.ambient = { 0.2f, 0.1f, 0.2f };
-			l1.diffuse = { 0.4f, 0.3f, 0.4f };
-			l1.specular = { 0.5f, 0.4f, 0.5f };
+			l0.lightVector = { -0.577f, -0.577f, 0.577f, 0.0f };
+			l0.ambient = { 0.1f, 0.05f, 0.15f };
+			l0.diffuse = { 0.3f, 0.2f, 0.4f };
+			l0.specular = { 0.5f, 0.3f, 0.8f };
 		}
 	}
 	void GameLayer::OnDetach() {
