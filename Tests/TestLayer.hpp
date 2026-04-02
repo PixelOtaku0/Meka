@@ -15,6 +15,8 @@ namespace MK {
 
 		AssetHandle font0 = {};
 		AssetHandle model0 = {};
+
+		FrameBuffer fbo = {};
 	};
 
 } // ui

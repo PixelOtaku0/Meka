@@ -233,7 +233,7 @@ namespace MK {
 		CubeMapLoadConfig cubeMapLoadConfig0 = {};
 		cubeMapLoadConfig0.Width = 64;
 		cubeMapLoadConfig0.Height = 64;
-		cubeMapLoadConfig0.Channels = TextureChannels::RGBA;
+		cubeMapLoadConfig0.Channels = TextureFormat::RGBA;
 		cubeMapLoadConfig0.imagePaths = {
 			"assets/images/cube1/00.png",
 			"assets/images/cube1/01.png",

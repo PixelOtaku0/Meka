@@ -15,6 +15,9 @@ namespace MK {
 
 		static bool Setup(i32 width, i32 height, const char* title);			// Set up the window
 
+		static void setViewport(i32 width, i32 height);
+		static void resetViewport();
+
 		static ivec2 getSize();
 
 		static GLFWwindow* GetNative();											// Get the GLFWwindow*

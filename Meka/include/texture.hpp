@@ -13,6 +13,7 @@ namespace MK {
 		CLAMP_TO_EDGE			= GL_CLAMP_TO_EDGE,									// Clamp to edge
 	};
 
+	// Texture Minification Filter options
 	enum class TextureMinFilter : u32 {
 		NEAREST					= GL_NEAREST,
 		NEAREST_MIPMAP_NEAREST	= GL_NEAREST_MIPMAP_NEAREST,
@@ -22,41 +23,27 @@ namespace MK {
 		LINEAR_MIPMAP_LINEAR	= GL_LINEAR_MIPMAP_LINEAR,
 	};
 
+	// Texture Magnification Filter options
 	enum class TextureMagFilter : u32 {
 		NEAREST					= GL_NEAREST,
 		LINEAR					= GL_LINEAR,
 	};
 
-	enum class TextureChannels : u32 {
-		R = 1,																		// 1-component texture with only a RED channel (1-byte per color)
+	// Texture Format options
+	enum class TextureFormat : u32 {
+		NONE = 0,
+
+		R,																			// 1-component texture with only a RED channel (1-byte per color)
 		RG,																			// 2-component texture with a RED and GREEN channel (2-bytes per color)
 		RGB,																		// 3-component texture with a RED, GREEN and BLUE channel (3-bytes per color)
 		RGBA,																		// 4-component texture with a RED, GREEN, BLUE and ALPHA channel (4-bytes per color)
 
-		/*
-		RG 0x8227
-		RG_INTEGER 0x8228
-		R8 0x8229
-		R16 0x822A
-		RG8 0x822B
-		RG16 0x822C
-		R16F 0x822D
-		R32F 0x822E
-		RG16F 0x822F
-		RG32F 0x8230
-		R8I 0x8231
-		R8UI 0x8232
-		R16I 0x8233
-		R16UI 0x8234
-		R32I 0x8235
-		R32UI 0x8236
-		RG8I 0x8237
-		RG8UI 0x8238
-		RG16I 0x8239
-		RG16UI 0x823A
-		RG32I 0x823B
-		RG32UI 0x823C
-		*/
+		R32UI,																		// 1-component texture with only a RED channel (4-byte unsigned integer)
+		RGBA16F,																	// 4-component texture with a RED, GREEN, BLUE and ALPHA channel (16-bytes per color)
+		RGBA32F,																	// 4-component texture with a RED, GREEN, BLUE and ALPHA channel (32-bytes per color)
+
+		D32,																		// High precision depth texture (32-bytes per depth value)
+		D24S8,																		// Standard depth texture (24-bytes per depth value and 8-bytes per stencil value)
 	};
 
 	enum class TextureLoadType {
@@ -88,7 +75,7 @@ namespace MK {
 
 		i32 Width = 1;																// The expected width of each cubeMap texture
 		i32 Height = 1;																// The expected of each cubeMap texture
-		TextureChannels Channels = TextureChannels::RGBA;							// The expected format from each texture
+		TextureFormat Channels = TextureFormat::RGBA;								// The expected format from each texture
 
 		std::array<str, 6> imagePaths = {};											// The paths to the images on disk. used only when loading texture data from disk
 	};
@@ -97,7 +84,7 @@ namespace MK {
 	struct TextureCreateConfig {
 		i32 Width = 1;																// the width of the texture.
 		i32 Height = 1;																// the height of the texture.
-		TextureChannels Channels = TextureChannels::RGBA;							// number of Channels.
+		TextureFormat Channels = TextureFormat::RGBA;								// number of Channels.
 	};
 
 
@@ -108,6 +95,15 @@ namespace MK {
 	// load pixel data from memory.
 	std::vector<u8> LoadPixelData(const u8* ptr, u64 size, i32& width, i32& height, i32& nrChannels);
 
+	// map texture format to internal
+	struct TextureOpts {
+		GLenum internalFormat = 0;
+		GLenum generalFormat = 0;
+		GLenum dataType = 0;
+	};
+
+	// Interpret engine format to Intenal OpenGL texture format + some other info.
+	TextureOpts MapIntenal(TextureFormat engineFormat);
 
 
 	class Texture : public Asset {

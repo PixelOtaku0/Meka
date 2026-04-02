@@ -52,6 +52,67 @@ namespace MK {
 
 #pragma region Texture
 
+	TextureOpts MapIntenal(TextureFormat engineFormat) {
+		TextureOpts result = {};
+
+		switch (engineFormat) {
+
+		case TextureFormat::R:
+			result.internalFormat = GL_R8;
+			result.generalFormat = GL_RED;
+			result.dataType = GL_UNSIGNED_BYTE;
+			break;
+		case TextureFormat::RG:
+			result.internalFormat = GL_RG8;
+			result.generalFormat = GL_RG;
+			result.dataType = GL_UNSIGNED_BYTE;
+			break;
+		case TextureFormat::RGB:
+			result.internalFormat = GL_RGB8;
+			result.generalFormat = GL_RGB;
+			result.dataType = GL_UNSIGNED_BYTE;
+			break;
+		case TextureFormat::RGBA:
+			result.internalFormat = GL_RGBA8;
+			result.generalFormat = GL_RGBA;
+			result.dataType = GL_UNSIGNED_BYTE;
+			break;
+
+		case TextureFormat::R32UI:
+			result.internalFormat = GL_R32UI;
+			result.generalFormat = GL_RED_INTEGER;
+			result.dataType = GL_UNSIGNED_INT;
+			break;
+		case TextureFormat::RGBA16F:
+			result.internalFormat = GL_RGBA16F;
+			result.generalFormat = GL_RGBA;
+			result.dataType = GL_HALF_FLOAT;
+			break;
+		case TextureFormat::RGBA32F:
+			result.internalFormat = GL_RGBA32F;
+			result.generalFormat = GL_RGBA;
+			result.dataType = GL_FLOAT;
+			break;
+
+		case TextureFormat::D32:
+			result.internalFormat = GL_DEPTH_COMPONENT32F;
+			result.generalFormat = GL_DEPTH_COMPONENT;
+			result.dataType = GL_FLOAT;
+			break;
+		case TextureFormat::D24S8:
+			result.internalFormat = GL_DEPTH24_STENCIL8;
+			result.generalFormat = GL_DEPTH_STENCIL;
+			result.dataType = GL_UNSIGNED_INT_24_8;
+			break;
+
+		default:
+			m_assert(0, "Invalid texture format!!!");
+		}
+
+		return result;
+	}
+
+
 	Texture::~Texture() {
 		if (id != 0) {
 			glDeleteTextures(1, &id);
@@ -83,7 +144,7 @@ namespace MK {
 		TextureCreateConfig createConfig = {};
 		createConfig.Width = w;
 		createConfig.Height = h;
-		createConfig.Channels = (TextureChannels)nrC;
+		createConfig.Channels = (TextureFormat)nrC;
 
 		Ref<Texture> texture = Create(createConfig, settings);
 
@@ -108,7 +169,7 @@ namespace MK {
 		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, (GLuint)settings.MAG_FILTER);
 
 		// Set texture swizzle (for single-channel textures)
-		if (createConfig.Channels == TextureChannels::R) {
+		if (createConfig.Channels == TextureFormat::R) {
 			GLint swizzle[4] = { GL_ONE, GL_ONE, GL_ONE, GL_RED };		// map r, g, and b to 1.0 then a to RED
 			glTextureParameteriv(texID, GL_TEXTURE_SWIZZLE_RGBA, swizzle);
 		}
@@ -131,39 +192,12 @@ namespace MK {
 		m_assert((id != 0), "Attempting to write to an uninitialized texture!");
 		m_assert((width * height * nrChannels == pixelData.size()), "Texture size and pixel data size mismatch!");
 
-		// Figure out the texture's format
-		GLenum format;
-		GLenum internal_format;
-
-		// TODO: Actually add a format member to the TextureSettings struct.
-		switch (nrChannels) {
-		case 1:
-			format = GL_RED;
-			internal_format = GL_R8;
-			break;
-
-		case 2:
-			format = GL_RG;
-			internal_format = GL_RG8;
-			break;
-
-		case 3:
-			format = GL_RGB;
-			internal_format = GL_RGB8;
-			break;
-
-		case 4:
-			format = GL_RGBA;
-			internal_format = GL_RGBA8;
-			break;
-
-		default:
-			return;
-		}
+		// Get the texture format, internal format and type.
+		TextureOpts info = MapIntenal((TextureFormat)nrChannels);
 
 		// Set the pixel data then generate a mipmap.
 		glBindTexture(GL_TEXTURE_2D, id);
-		glTexImage2D(GL_TEXTURE_2D, 0, internal_format, width, height, 0, format, GL_UNSIGNED_BYTE, pixelData.data());
+		glTexImage2D(GL_TEXTURE_2D, 0, info.internalFormat, width, height, 0, info.generalFormat, info.dataType, pixelData.data());
 		glGenerateMipmap(GL_TEXTURE_2D);
 	}
 
@@ -242,7 +276,7 @@ namespace MK {
 		glTexParameteri(GL_TEXTURE_CUBE_MAP, GL_TEXTURE_MAG_FILTER, (GLuint)settings.MAG_FILTER);
 
 		// Set texture swizzle (for single-channel textures)
-		if (createConfig.Channels == TextureChannels::R) {
+		if (createConfig.Channels == TextureFormat::R) {
 			GLint swizzle[4] = { GL_ONE, GL_ONE, GL_ONE, GL_RED };		// map r, g, and b to 1.0 then a to RED
 			glTextureParameteriv(cubeMapID, GL_TEXTURE_SWIZZLE_RGBA, swizzle);
 		}
@@ -259,38 +293,12 @@ namespace MK {
 		m_assert((id != 0), "Attempting to write to an uninitialized cubeMap!");
 		m_assert((width * height * nrChannels == pixelData.size()), "Texture size and pixel data size mismatch!");
 
-		// Figure out the texture's format
-		GLenum format;
-		GLenum internal_format;
 
-		// TODO: Actually add a format member to the TextureSettings struct.
-		switch (nrChannels) {
-		case 1:
-			format = GL_RED;
-			internal_format = GL_R8;
-			break;
-
-		case 2:
-			format = GL_RG;
-			internal_format = GL_RG8;
-			break;
-
-		case 3:
-			format = GL_RGB;
-			internal_format = GL_RGB8;
-			break;
-
-		case 4:
-			format = GL_RGBA;
-			internal_format = GL_RGBA8;
-			break;
-
-		default:
-			return;
-		}
+		// Get the texture format, internal format and type.
+		TextureOpts info = MapIntenal((TextureFormat)nrChannels);
 
 		// Set the pixel data then generate a mipmap. I'm expecting the cubeMap to already be bound.
-		glTexImage2D(GL_TEXTURE_CUBE_MAP_POSITIVE_X + index, 0, internal_format, width, height, 0, format, GL_UNSIGNED_BYTE, pixelData.data());
+		glTexImage2D(GL_TEXTURE_CUBE_MAP_POSITIVE_X + index, 0, info.internalFormat, width, height, 0, info.generalFormat, info.dataType, pixelData.data());
 	}
 
 	u32 CubeMap::getID(i32 index) const {

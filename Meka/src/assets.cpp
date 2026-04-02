@@ -23,7 +23,7 @@ namespace MK {
 			TextureCreateConfig createConfig = {};
 			createConfig.Width = 1;
 			createConfig.Height = 1;
-			createConfig.Channels = TextureChannels::RGBA;
+			createConfig.Channels = TextureFormat::RGBA;
 
 			std::vector<u8> pixelData = { 0xff, 0xff, 0xff, 0xff };
 			AssetHandle white = makeTexture("white", createConfig, settings);

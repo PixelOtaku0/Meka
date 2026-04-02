@@ -103,6 +103,21 @@ namespace MK::UI {
 		m_stack.back()->children.push_back(widget);
 		return true;
 	}
+	bool UIContext::texture(const Rect& rect, u32 texID, const vec2& uv0, const vec2& uv1, const Widget::Style& style) {
+		if (texID == 0) return false;
+
+		Ref<UI::PanelWidget> widget = MakeRef<UI::PanelWidget>();
+
+		widget->texID = texID;
+		widget->uv0 = uv0;
+		widget->uv1 = uv1;
+		widget->rect = rect;
+		widget->style = style;
+		widget->mode = Widget::LayoutMode::ABSOLUTE;
+
+		m_stack.back()->children.push_back(widget);
+		return true;
+	}
 	bool UIContext::text(AssetHandle fontHandle, const str& Text, const vec2& pos, const Widget::Style& style) {
 		if (!fontHandle) return false;
 

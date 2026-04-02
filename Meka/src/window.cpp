@@ -82,6 +82,15 @@ namespace MK {
 		return false;
 	}
 
+	void Window::setViewport(i32 width, i32 height) {
+		if (!m_instance) return;
+		glViewport(0, 0, width, height);
+	}
+	void Window::resetViewport() {
+		if (!m_instance) return;
+		glViewport(0, 0, m_instance->m_size.x, m_instance->m_size.y);
+	}
+
 	ivec2 Window::getSize() {
 		if (m_instance) {
 			return m_instance->m_size;

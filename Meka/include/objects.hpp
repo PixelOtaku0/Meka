@@ -1,108 +1,124 @@
 #pragma once
 
 #include "config.hpp"
+#include "texture.hpp"
 
 namespace MK {
 
-    // Attribute types
-    enum class AttribType: u8 {
-        FLOAT1,
-        FLOAT2,
-        FLOAT3,
-        FLOAT4,
-        INT1,
-        INT2,
-        INT3,
-        INT4,
-    };
+	// Attribute types
+	enum class AttribType : u8 {
+		FLOAT1,
+		FLOAT2,
+		FLOAT3,
+		FLOAT4,
+		INT1,
+		INT2,
+		INT3,
+		INT4,
+	};
 
 	// Vertex Array
-    class VertexArray {
+	class VertexArray {
 	public:
 		VertexArray();
 
 		void bind();
 		void unbind();
-        void del();
+		void del();
 
 	private:
 		u32 m_id;
 	};
 
 
-    // Vertex Buffer
-    class VertexBuffer {
-    public:
-        VertexBuffer();
+	// Vertex Buffer
+	class VertexBuffer {
+	public:
+		VertexBuffer();
 
-        void setData(const void* vertices, u64 size);
-        void setData(u64 size);
+		void setData(const void* vertices, u64 size);
+		void setData(u64 size);
 
-        // update the buffer data
-        void updData(u64 size, const void* data);
+		// update the buffer data
+		void updData(u64 size, const void* data);
 
-        // set the attribute layout, this will determine which layout location will be used within the shader.
-        void setLayout(std::initializer_list<AttribType> attributes);
+		// set the attribute layout, this will determine which layout location will be used within the shader.
+		void setLayout(std::initializer_list<AttribType> attributes);
 
-        void bind();
-        void del();
+		void bind();
+		void del();
 
-    private:
-        u32 m_id;
-        u32 m_size = 0;
-    };
-
-
-    // Index Buffer
-    class IndexBuffer {
-    public:
-        IndexBuffer();
-
-        void setData(const void* indices, u64 size);
-        void setData(u64 size);
-
-        // update the buffer data
-        void updData(u64 size, const void* data);
-
-        void bind() const;
-        void del();
-
-    private:
-        u32 m_id;
-        u32 m_size = 0;
-    };
+	private:
+		u32 m_id;
+		u32 m_size = 0;
+	};
 
 
-    // Frame Buffer
+	// Index Buffer
+	class IndexBuffer {
+	public:
+		IndexBuffer();
 
-    // Stores create information for a Frame Buffer Texture.
-    struct FrameBufferTextureCreateConfig {
+		void setData(const void* indices, u64 size);
+		void setData(u64 size);
 
-    };
+		// update the buffer data
+		void updData(u64 size, const void* data);
 
-    // Create information for a Frame Buffer.
-    struct FrameBufferCreateConfig {
+		void bind() const;
+		void del();
 
-    };
-
-    // Frame Buffer
-    class FrameBuffer {
-    public:
-        FrameBuffer();
-
-        void bind() const;
-        void resize(u32 width, u32 height);
-        void del();
-
-    private:
-
-        u32 m_id = 0;
-        i32 m_width = 1;
-        i32 m_height = 1;
+	private:
+		u32 m_id;
+		u32 m_size = 0;
+	};
 
 
+	// Frame Buffer
 
+	// Create information for a Frame Buffer.
+	struct FrameBufferCreateConfig {
+		u32 width = 0;
+		u32 height = 0;
+		TextureFormat depthAttachment = TextureFormat::NONE;
+		std::vector<TextureFormat> colorAttachments;
+	};
 
-    };
+	// Frame Buffer
+	class FrameBuffer {
+	public:
+		FrameBuffer();
+
+		void setData(const FrameBufferCreateConfig& createConfig);
+		void resize(u32 width, u32 height);
+
+		void bind() const;
+		void unbind() const;
+		void del();
+
+		u32 getColorAttachmentID(u32 index = 0) const;
+		u32 getDepthAttachemntID() const;
+
+		u32 getWidth() const { return m_width; }
+		u32 getHeight() const { return m_height; }
+
+	private:
+		void deleteAttachments();
+
+	private:
+
+		// FBO specific info
+		u32 m_id = 0;
+		u32 m_width = 0;
+		u32 m_height = 0;
+
+		// Config
+		FrameBufferCreateConfig m_createConfig = {};
+
+		// Render targets
+		u32 m_depthAttachment = 0;
+		std::vector<u32> m_colorAttachments;
+
+	};
 
 } // MK

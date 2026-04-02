@@ -55,6 +55,7 @@ namespace MK::UI {
 		bool overlay(const Rect& rect = {}, const Widget::Style& style = {});
 		bool text(AssetHandle fontHandle, const str& Text, const vec2& pos, const Widget::Style& style = {});
 		bool image(const Rect& rect = {}, AssetHandle texHandle = {}, const vec2& uv0 = {0.0f, 0.0f}, const vec2& uv1 = {1.0f, 1.0f}, const Widget::Style& style = {});
+		bool texture(const Rect& rect = {}, u32 texID = {}, const vec2& uv0 = { 0.0f, 0.0f }, const vec2& uv1 = { 1.0f, 1.0f }, const Widget::Style& style = {});
 		void end();
 
 	private:

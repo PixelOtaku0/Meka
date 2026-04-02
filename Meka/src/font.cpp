@@ -98,7 +98,7 @@ namespace MK {
 		TextureCreateConfig createConfig = {};
 		createConfig.Width = loadConfig.atlasSize;
 		createConfig.Height = loadConfig.atlasSize;
-		createConfig.Channels = TextureChannels::R;
+		createConfig.Channels = TextureFormat::R;
 
 		font->atlasHandle = AssetManager::makeTexture(name + "_fontAtlas", createConfig, {});
 		Ref<Texture> atlasTexture = AssetManager::getTexture(font->atlasHandle);
