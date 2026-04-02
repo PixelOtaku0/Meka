@@ -10,6 +10,9 @@ namespace MK {
 
 	std::vector<u8> LoadPixelData(str imagePath, i32& width, i32& height, i32& nrChannels) {
 
+		// flip horizontally. TODO: figure out why this is causing problems
+		// stbi_set_flip_vertically_on_load(true);
+
 		// load data from disk.
 		u8* raw_data = stbi_load(imagePath.c_str(), &width, &height, &nrChannels, 0);
 
@@ -226,29 +229,36 @@ namespace MK {
 
 	Ref<CubeMap> CubeMap::Load(const CubeMapLoadConfig& loadConfig, const TextureSettings& settings) {
 
-		// Create empty cubeMap
-		TextureCreateConfig createConfig = {};
-		createConfig.Width = loadConfig.Width;
-		createConfig.Height = loadConfig.Height;
-		createConfig.Channels = loadConfig.Channels;
-		Ref<CubeMap> cubeMap = Create(createConfig, settings);
 
-		// Bind CubeMap
-		glBindTexture(GL_TEXTURE_CUBE_MAP, cubeMap->id);
+		// Get pixel data
+		TextureCreateConfig createConfig = {};
+		std::array<std::vector<u8>, 6> cubeData;
 
 		// Set up all 6 CubeMap Textures.
 		for (u64 i = 0; i < 6; i++) {
 
 			// get pixel data from disk
 			i32 w = 0, h = 0, nrC = 0;
-			std::vector<u8> pixel_data = LoadPixelData(loadConfig.imagePaths[i], w, h, nrC);
+			cubeData[i] = LoadPixelData(loadConfig.imagePaths[i], w, h, nrC);
 
-			// validation
-			m_assert((loadConfig.Width == w && loadConfig.Height == h && (i32)loadConfig.Channels == nrC), "ALL! cubeMap images have to be the same dimensions and of the same type!");
-
-			// set pixel data to texture
-			cubeMap->SetPixelData(i, pixel_data);
+			// first iteration
+			if (i == 0) {
+				createConfig.Width = w;
+				createConfig.Height = h;
+				createConfig.Channels = (TextureFormat)nrC;
+			}
+			else {
+				// validation
+				m_assert((createConfig.Width == w && createConfig.Height == h && (i32)createConfig.Channels == nrC), "All cube map images should have the same size and format!");
+			}
 		}
+
+		// Create and bind empty cubemap
+		Ref<CubeMap> cubeMap = Create(createConfig, settings);
+		glBindTexture(GL_TEXTURE_CUBE_MAP, cubeMap->id);
+
+		// Set pixel data for each cubeMap texture
+		for (u64 i = 0; i < 6; i++) cubeMap->SetPixelData(i, cubeData[i]);
 
 		// Return the cubeMap.
 		return cubeMap;

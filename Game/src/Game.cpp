@@ -62,7 +62,6 @@ namespace MK {
 			rp3d::Transform transform = rp3d::Transform(rp3d::Vector3(pp.x, pp.y, pp.z), rp3d::Quaternion::identity());
 			pb = scene->physicsWorld->createRigidBody(transform);
 			pb->setType(rp3d::BodyType::STATIC);
-			pb->setMass(5.0f);
 
 			auto& pc = plane.AddComponent<ColliderComponent>().collider;
 			pc = scene->physicsCommon.createBoxShape({ 10.0f, 0.5f, 10.0f });
@@ -78,6 +77,8 @@ namespace MK {
 			l0.diffuse = { 0.3f, 0.2f, 0.4f };
 			l0.specular = { 0.5f, 0.3f, 0.8f };
 		}
+
+
 	}
 	void GameLayer::OnDetach() {
 		scene->Shutdown();

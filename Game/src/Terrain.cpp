@@ -174,10 +174,10 @@ namespace MK {
 
 		// Calculate the UV co-ordinates.
 		/*
-		std::array<f32, 2> uv00 = { (CellX + 0) * TSX, (CellY + 0) * TSY };		// top-left
-		std::array<f32, 2> uv01 = { (CellX + 0) * TSX, (CellY + 1) * TSY };		// top-right
-		std::array<f32, 2> uv11 = { (CellX + 1) * TSX, (CellY + 1) * TSY };		// bottom-right
-		std::array<f32, 2> uv10 = { (CellX + 1) * TSX, (CellY + 0) * TSY };		// bottom-left
+		std::array<f32, 2> uv00 = { (CellX + 0) * TS, (CellY + 0) * TS };		// top-left
+		std::array<f32, 2> uv01 = { (CellX + 0) * TS, (CellY + 1) * TS };		// top-right
+		std::array<f32, 2> uv11 = { (CellX + 1) * TS, (CellY + 1) * TS };		// bottom-right
+		std::array<f32, 2> uv10 = { (CellX + 1) * TS, (CellY + 0) * TS };		// bottom-left
 		*/
 
 		std::array<f32, 2> uv00 = { (CellX + 0) * TS, (CellY + 1) * TS };		// top-left
@@ -252,7 +252,7 @@ namespace MK {
 		std::stringstream ss;
 		ss << " The terrain texture 'assets/images/diffuse.png' must strictly have a size of '" << terrainTextureSize << "x" << terrainTextureSize << "'";
 		str err = ss.str();
-		m_assert( (size.x == terrainTextureSize && size.y == terrainTextureSize), err);
+		m_assert((size.x == terrainTextureSize && size.y == terrainTextureSize), err);
 
 
 		// Make Terrain Shader

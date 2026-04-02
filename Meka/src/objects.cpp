@@ -334,7 +334,7 @@ namespace MK {
 			TextureOpts info = MapIntenal(m_createConfig.depthAttachment);
 
 			// figure out type, then create
-			if (m_createConfig.depthAttachment == TextureFormat::D32 || m_createConfig.depthAttachment == TextureFormat::D24S8) {
+			if (!m_createConfig.depthTexture) {
 
 				// Generate OpenGL Render Buffer ID
 				glGenRenderbuffers(1, &m_depthAttachment);
@@ -359,7 +359,7 @@ namespace MK {
 				glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
 
 				// Set up as a Frame Buffer Target
-				glFramebufferTexture2D(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, GL_TEXTURE_2D, m_depthAttachment, 0);
+				glFramebufferTexture2D(GL_FRAMEBUFFER, ((m_createConfig.depthAttachment == TextureFormat::D32) ? GL_DEPTH_ATTACHMENT : GL_DEPTH_STENCIL_ATTACHMENT), GL_TEXTURE_2D, m_depthAttachment, 0);
 			}
 		}
 

@@ -235,12 +235,12 @@ namespace MK {
 		cubeMapLoadConfig0.Height = 64;
 		cubeMapLoadConfig0.Channels = TextureFormat::RGBA;
 		cubeMapLoadConfig0.imagePaths = {
-			"assets/images/cube1/00.png",
-			"assets/images/cube1/01.png",
-			"assets/images/cube1/02.png",
-			"assets/images/cube1/03.png",
-			"assets/images/cube1/04.png",
-			"assets/images/cube1/05.png"
+			"assets/images/skyBox0/00.png",
+			"assets/images/skyBox0/01.png",
+			"assets/images/skyBox0/02.png",
+			"assets/images/skyBox0/03.png",
+			"assets/images/skyBox0/04.png",
+			"assets/images/skyBox0/05.png"
 		};
 
 		m_cubeMap = CubeMap::Load(cubeMapLoadConfig0, textureSettings);

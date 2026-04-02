@@ -19,9 +19,6 @@ i32 main() {
 	loadConfig.fontSize = 18;
 	MK::AssetManager::loadFont("font0", loadConfig);
 
-	// Load Model
-	MK::AssetManager::loadModel("model0", { "assets/models/cube.glb" });
-
 
 	MK::Application::pushLayer(MakeRef<MK::TestLayer>());
 	MK::Application::Run();

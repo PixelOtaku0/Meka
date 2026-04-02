@@ -6,7 +6,6 @@ namespace MK {
 
 		// get handles.
 		font0 = AssetManager::getHandle("font0");
-		model0 = AssetManager::getHandle("model0");
 
 		// Create Frame Buffer
 		FrameBufferCreateConfig fboCreateConfig = {};
