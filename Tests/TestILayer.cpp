@@ -4,21 +4,12 @@
 namespace MK {
 
 
-	static u64 seed = 0;
+	static u64 seed = 9674687043;
 	static std::mt19937 gen = std::mt19937(seed);
 
 	struct Room {
 		ivec2 pos = { 0, 0 };
 		ivec2 size = { 1, 1 };
-		vec4 color = { 0.0f, 0.0f, 0.0f, 1.0f };
-	};
-
-	static std::array<Room, 5> rooms = {
-		Room({ 0, 0 }, { 100, 100 }, { 0.5f, 0.0f, 0.5f, 1.0f }),
-		Room({ 0, 0 }, { 80, 100 }, { 0.1f, 0.7f, 0.0f, 1.0f }),
-		Room({ 0, 0 }, { 60, 60 }, { 2.0f, 0.0f, 0.0f, 1.0f }),
-		Room({ 0, 0 }, { 60, 100 }, { 0.8f, 0.4f, 0.0f, 1.0f }),
-		Room({ 0, 0 }, { 80, 80 }, { 0.0f, 0.2f, 0.9f, 1.0f }),
 	};
 
 	struct Corridor {
@@ -31,6 +22,9 @@ namespace MK {
 	public:
 
 		bool isRoom = false;			// is the current node a corridor?
+		bool connPointResolved = false; // is the connection point resolved?
+		bool wasVertical = false;		// was the parent split vertically?
+		bool isVertical = false;		// was the parent split vertically?
 		ivec2 pos = { 0, 0 };			// the current Node's position
 		ivec2 size = { 1, 1 };			// the current node's dimensions
 		Room room = {};					// the room
@@ -57,18 +51,34 @@ namespace MK {
 			// else make a corridor with child nodes as this is not a leaf node.
 			else {
 
-				// randomization
-				f64 o = 0.3;
+				// randomization split weight
+				f64 o = 0.4;
 				std::uniform_real_distribution<f64> d0(o, (1.0 - o));
 				f64 weight = d0(gen);
 
-				std::bernoulli_distribution d1(0.5);
-				bool vertical = d1(gen);
+
+				// randomize split axis with constraints.
+				f32 aspect = (f32)node->size.x / (f32)node->size.y;
+
+				if (aspect > 1.25f) {
+					node->isVertical = true;
+				}
+				else if (aspect < 0.8f) {
+					node->isVertical = false;
+				}
+				else {
+					std::bernoulli_distribution d1(0.5);
+					node->isVertical = d1(gen);
+				}
 
 				// partition space for nodes based on a weight
-				if (vertical) {
+				if (node->isVertical) {
 					node->left = BuildTree(x, y, static_cast<i32>(w * weight), h, depth - 1);
 					node->right = BuildTree(x + static_cast<i32>(w * weight), y, static_cast<i32>(w * (1.0f - weight)), h, depth - 1);
+
+					// Set Flag
+					node->left->wasVertical = true;
+					node->right->wasVertical = true;
 				}
 				else {
 					node->left = BuildTree(x, y, w, static_cast<i32>(h * weight), depth - 1);
@@ -98,8 +108,9 @@ namespace MK {
 
 
 			if (!isRoom) {
-				left->Draw(ui);
-				right->Draw(ui);
+
+				if (left) left->Draw(ui);
+				if (right) right->Draw(ui);
 
 				UI::Widget::Style s = {};
 				s.color = { 0.05f, 0.05f, 0.05f, 1.0f };
@@ -107,53 +118,11 @@ namespace MK {
 
 				f32 a = 10.0f;
 
-				if (left->isRoom && right->isRoom) {
+				if (1) {
 
-					// draw line 1
-					if (corridor.p0.x == corridor.p1.x) {
-						f32 height = corridor.p1.y - corridor.p0.y;
-
-						if (height >= 0.0f) {
-							ui.quad({ (f32)corridor.p0.x - a / 2.0f, (f32)corridor.p0.y, a, height }, s);
-						}
-						else {
-							ui.quad({ (f32)corridor.p0.x - a / 2.0f + height, (f32)corridor.p0.y, a, std::fabs(height) }, s);
-						}
-					}
-					else {
-						f32 width = corridor.p1.x - corridor.p0.x;
-
-						if (width >= 0.0f) {
-							ui.quad({ (f32)corridor.p0.x, (f32)corridor.p0.y - a / 2.0f, width, a }, s);
-						}
-						else {
-							ui.quad({ (f32)corridor.p0.x, (f32)corridor.p0.y - a / 2.0f + width, std::fabs(width), a }, s);
-						}
-					}
-
-
-					// draw line 2
-					if (corridor.p1.x == corridor.p2.x) {
-						f32 height = corridor.p2.y - corridor.p1.y;
-
-						if (height >= 0.0f) {
-							ui.quad({ (f32)corridor.p1.x - a / 2.0f, (f32)corridor.p1.y, a, height }, s);
-						}
-						else {
-							ui.quad({ (f32)corridor.p1.x - a / 2.0f + height, (f32)corridor.p1.y, a, std::fabs(height) }, s);
-						}
-					}
-					else {
-						f32 width = corridor.p2.x - corridor.p1.x;
-
-						if (width >= 0.0f) {
-							ui.quad({ (f32)corridor.p1.x, (f32)corridor.p1.y - a / 2.0f, width, a }, s);
-						}
-						else {
-							ui.quad({ (f32)corridor.p1.x, (f32)corridor.p1.y - a / 2.0f + width, std::fabs(width), a }, s);
-						}
-					}
-
+					// draw corridor
+					drawCorridor(ui, corridor.p0, corridor.p1, a, s);
+					drawCorridor(ui, corridor.p1, corridor.p2, a, s);
 
 					// Draw start, end, and turning points
 					s.rounding = (a - 1.0f) / 2.0f;
@@ -169,7 +138,7 @@ namespace MK {
 					// end
 					s.color = { 0.0f, 1.0f, 1.0f, 1.0f };
 					ui.quad({ (f32)corridor.p2.x - a / 2.0f, (f32)corridor.p2.y - a / 2.0f,  a, a }, s);
-				
+
 				}
 
 			}
@@ -180,30 +149,99 @@ namespace MK {
 
 		void makeRoom() {
 
-			// get random room
-			std::uniform_int_distribution<i32> d0(0, 4);
-			room = rooms[d0(gen)];
+			// create room
+			room = {};
+
+			// room size constraints.
+			i32 minW = static_cast<i32>(size.x * 0.4f);
+			i32 minH = static_cast<i32>(size.y * 0.4f);
+			i32 maxW = static_cast<i32>(size.x * 0.8f);
+			i32 maxH = static_cast<i32>(size.y * 0.8f);
+
+			// generate random room size.
+			std::uniform_int_distribution<i32> distW(minW, maxW);
+			std::uniform_int_distribution<i32> distH(minH, maxH);
+			room.size.x = distW(gen);
+			room.size.y = distH(gen);
 
 			// place room in a random position in the BSPNode area
 			std::uniform_real_distribution<f64> d1(0.0, 1.0);
 			room.pos.x = pos.x + 2 + static_cast<i32>((size.x - room.size.x - 4) * d1(gen));
 			room.pos.y = pos.y + 2 + static_cast<i32>((size.y - room.size.y - 4) * d1(gen));
 
+			// room has met all criteria, keep
 			isRoom = true;
 		}
 
 		void makeCorridor() {
 
 			// get the start, end, and turning points of the corridor
-			corridor.p0 = { left->room.pos.x + left->room.size.x / 2, left->room.pos.y + left->room.size.y / 2 };
-			corridor.p2 = { right->room.pos.x + right->room.size.x / 2, right->room.pos.y + right->room.size.y / 2 };
+			corridor.p0 = left->getConnectionPoint();
+			corridor.p2 = right->getConnectionPoint();
+			corridor.p1 = (wasVertical) ? ivec2(corridor.p0.x, corridor.p2.y) : ivec2(corridor.p2.x, corridor.p0.y);
 
-			// pick random turning direction
-			std::bernoulli_distribution d0(0.5);
-			corridor.p1 = (d0(gen)) ? ivec2(corridor.p0.x, corridor.p2.y) : ivec2(corridor.p2.x, corridor.p0.y);
-
+			// Set Flag
 			isRoom = false;
 
+		}
+
+		ivec2 getConnectionPoint() {
+
+			// if this node contains a room, the connetion point should be at the center of the room, thus resolve connection point
+			if (isRoom) {
+				connPointResolved = true;
+				return room.pos + (room.size / 2);
+			}
+
+			// if this node does not contain a room, the connection point should be the 'ConnectionPoint' of either child if they exist.
+			if (left->connPointResolved && right->connPointResolved) {
+
+				// resolve connection point
+				connPointResolved = true;
+
+				// since both left and right exist, randomly pick one.
+				std::bernoulli_distribution distConnPoint(0.5);
+				if (distConnPoint(gen))
+					return left->getConnectionPoint();
+				else
+					return right->getConnectionPoint();
+
+			}
+			else {
+
+				// currently, there's no way this will happen
+				// resolve connection point
+				connPointResolved = true;
+
+				// since one is null, pick the one that is valid
+				if (left)
+					return left->getConnectionPoint();
+				if (right)
+					return right->getConnectionPoint();
+
+			}
+
+			// if there's no children just return this Nodes center. currently, there's no way this will happen
+			connPointResolved = false;
+			return pos + (size / 2);
+
+		}
+
+		void drawCorridor(UI::UIContext& ui, ivec2 p0, ivec2 p1, f32 t, UI::Widget::Style s) {
+
+			// Horizontal
+			if (p0.x != p1.x) {
+				f32 x = std::min(p0.x, p1.x);
+				f32 w = std::abs(p1.x - p0.x) + t;
+				ui.quad({ x - t / 2, (f32)p0.y - t / 2, w, t }, s);
+			}
+
+			// Vertical
+			else {
+				f32 y = std::min(p0.y, p1.y);
+				f32 h = std::abs(p1.y - p0.y) + t;
+				ui.quad({ (f32)p0.x - t / 2, y - t / 2, t, h }, s);
+			}
 		}
 	};
 

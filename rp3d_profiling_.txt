@@ -1,70 +1,109 @@
 ---------------
-| Profiling : Root (total running time : 9053.6 ms) ---
-|   0 -- PhysicsWorld::update() : 0.239992 % | 0.131684 ms/frame (165 calls)
-|   1 -- CollisionShape::computeAABB() : 0.000149112 % | 8.18182e-05 ms/frame (1 calls)
-|   2 -- SphereShape::computeAABB() : 0.000108244 % | 5.93939e-05 ms/frame (1 calls)
-| Unaccounted : 9031.85 ms (99.7598 %)
+| Profiling : Root (total running time : 43869.8 ms) ---
+|   0 -- PhysicsWorld::update() : 0.299045 % | 0.155439 ms/frame (844 calls)
+|   1 -- CollisionShape::computeAABB() : 2.30227e-05 % | 1.19668e-05 ms/frame (1 calls)
+|   2 -- SphereShape::computeAABB() : 2.41624e-05 % | 1.25592e-05 ms/frame (1 calls)
+| Unaccounted : 43738.6 ms (99.7009 %)
    ---------------
-   | Profiling : PhysicsWorld::update() (total running time : 21.7279 ms) ---
-   |   0 -- PhysicsWorld::updateSleepingBodies() : 0.834411 % | 0.00109879 ms/frame (165 calls)
-   |   1 -- BroadPhaseSystem::updateColliders() : 1.71853 % | 0.00226303 ms/frame (165 calls)
-   |   2 -- DynamicsSystem::updateBodiesState() : 1.42213 % | 0.00187273 ms/frame (165 calls)
-   |   3 -- PhysicsWorld::solvePositionCorrection() : 7.27544 % | 0.00958061 ms/frame (165 calls)
-   |   4 -- DynamicsSystem::integrateRigidBodiesPositions() : 1.03876 % | 0.00136788 ms/frame (165 calls)
-   |   5 -- PhysicsWorld::solveContactsAndConstraints() : 19.9403 % | 0.0262582 ms/frame (165 calls)
-   |   6 -- DynamicsSystem::integrateRigidBodiesVelocities() : 1.72405 % | 0.0022703 ms/frame (165 calls)
-   |   7 -- OverlappingPairs::updateCollidingInPreviousFrame() : 0.111838 % | 0.000147273 ms/frame (165 calls)
-   |   8 -- CollisionDetectionSystem::createContacts() : 5.10726 % | 0.00672545 ms/frame (165 calls)
-   |   9 -- PhysicsWorld::createIslands() : 10.3609 % | 0.0136436 ms/frame (165 calls)
-   |   10 -- CollisionDetectionSystem::computeCollisionDetection() : 35.4622 % | 0.0466982 ms/frame (165 calls)
-   | Unaccounted : 3.2601 ms (15.0042 %)
+   | Profiling : PhysicsWorld::update() (total running time : 131.19 ms) ---
+   |   0 -- PhysicsWorld::updateSleepingBodies() : 0.941913 % | 0.0014641 ms/frame (844 calls)
+   |   1 -- BroadPhaseSystem::updateColliders() : 2.3395 % | 0.00363649 ms/frame (844 calls)
+   |   2 -- DynamicsSystem::updateBodiesState() : 1.07111 % | 0.00166493 ms/frame (844 calls)
+   |   3 -- PhysicsWorld::solvePositionCorrection() : 6.15723 % | 0.00957073 ms/frame (844 calls)
+   |   4 -- DynamicsSystem::integrateRigidBodiesPositions() : 0.810578 % | 0.00125995 ms/frame (844 calls)
+   |   5 -- PhysicsWorld::solveContactsAndConstraints() : 19.9557 % | 0.031019 ms/frame (844 calls)
+   |   6 -- DynamicsSystem::integrateRigidBodiesVelocities() : 1.45415 % | 0.00226031 ms/frame (844 calls)
+   |   7 -- OverlappingPairs::updateCollidingInPreviousFrame() : 0.10702 % | 0.000166351 ms/frame (844 calls)
+   |   8 -- CollisionDetectionSystem::createContacts() : 6.19756 % | 0.00963341 ms/frame (844 calls)
+   |   9 -- PhysicsWorld::createIslands() : 7.6142 % | 0.0118354 ms/frame (844 calls)
+   |   10 -- CollisionDetectionSystem::computeCollisionDetection() : 40.5162 % | 0.062978 ms/frame (844 calls)
+   | Unaccounted : 16.838 ms (12.8348 %)
       ---------------
-      | Profiling : BroadPhaseSystem::updateColliders() (total running time : 0.3734 ms) ---
-      |   0 -- BroadPhaseSystem::updateCollidersComponents() : 82.1103 % | 0.00185818 ms/frame (58 calls)
-      | Unaccounted : 0.0668 ms (17.8897 %)
+      | Profiling : PhysicsWorld::updateSleepingBodies() (total running time : 1.2357 ms) ---
+      |   0 -- OverlappingPairs::disablePair() : 1.64279 % | 2.40521e-05 ms/frame (1 calls)
+      | Unaccounted : 1.2154 ms (98.3572 %)
          ---------------
-         | Profiling : BroadPhaseSystem::updateCollidersComponents() (total running time : 0.3066 ms) ---
-         |   0 -- DynamicAABBTree::updateObject() : 12.7202 % | 0.000236364 ms/frame (58 calls)
-         |   1 -- SphereShape::computeAABB() : 13.0137 % | 0.000241818 ms/frame (58 calls)
-         | Unaccounted : 0.2277 ms (74.2661 %)
-      ---------------
-      | Profiling : PhysicsWorld::solvePositionCorrection() (total running time : 1.5808 ms) ---
-      |   0 -- ConstraintSolverSystem::solvePositionConstraints() : 88.8221 % | 0.0085097 ms/frame (495 calls)
-      | Unaccounted : 0.1767 ms (11.1779 %)
-      ---------------
-      | Profiling : PhysicsWorld::solveContactsAndConstraints() (total running time : 4.3326 ms) ---
-      |   0 -- ContactSolver::storeImpulses() : 0.849375 % | 0.00022303 ms/frame (165 calls)
-      |   1 -- ContactSolverSystem::solve() : 3.42058 % | 0.000898182 ms/frame (990 calls)
-      |   2 -- ConstraintSolverSystem::solveVelocityConstraints() : 29.4488 % | 0.00773273 ms/frame (990 calls)
-      |   3 -- ConstraintSolverSystem::initialize() : 38.0049 % | 0.00997939 ms/frame (165 calls)
-      |   4 -- ContactSolver::init() : 0.648571 % | 0.000170303 ms/frame (165 calls)
-      | Unaccounted : 1.197 ms (27.6278 %)
-      ---------------
-      | Profiling : CollisionDetectionSystem::createContacts() (total running time : 1.1097 ms) ---
-      |   0 -- CollisionDetectionSystem::computeLostContactPairs() : 8.35361 % | 0.000561818 ms/frame (165 calls)
-      | Unaccounted : 1.017 ms (91.6464 %)
-      ---------------
-      | Profiling : CollisionDetectionSystem::computeCollisionDetection() (total running time : 7.7052 ms) ---
-      |   0 -- CollisionDetectionSystem::computeNarrowPhase() : 29.118 % | 0.0135976 ms/frame (165 calls)
-      |   1 -- CollisionDetectionSystem::computeMiddlePhase() : 7.58449 % | 0.00354182 ms/frame (165 calls)
-      |   2 -- CollisionDetectionSystem::computeBroadPhase() : 56.1763 % | 0.0262333 ms/frame (165 calls)
-      | Unaccounted : 0.5487 ms (7.12116 %)
-         ---------------
-         | Profiling : CollisionDetectionSystem::computeNarrowPhase() (total running time : 2.2436 ms) ---
-         |   0 -- CollisionDetectionSystem::reducePotentialContactManifolds() : 1.88091 % | 0.000255758 ms/frame (165 calls)
-         |   1 -- CollisionDetectionSystem::processPotentialContacts() : 6.32466 % | 0.00086 ms/frame (990 calls)
-         | Unaccounted : 2.0595 ms (91.7944 %)
-         ---------------
-         | Profiling : CollisionDetectionSystem::computeMiddlePhase() (total running time : 0.5844 ms) ---
-         |   0 -- OverlappingPairs::clearObsoleteLastFrameCollisionInfos() : 3.83299 % | 0.000135758 ms/frame (165 calls)
-         | Unaccounted : 0.562 ms (96.167 %)
-         ---------------
-         | Profiling : CollisionDetectionSystem::computeBroadPhase() (total running time : 4.3285 ms) ---
-         |   0 -- CollisionDetectionSystem::removeNonOverlappingPairs() : 3.20896 % | 0.000841818 ms/frame (165 calls)
-         |   1 -- CollisionDetectionSystem::updateOverlappingPairs() : 1.77429 % | 0.000465455 ms/frame (165 calls)
-         |   2 -- BroadPhaseSystem::computeOverlappingPairs() : 77.1815 % | 0.0202473 ms/frame (165 calls)
-         | Unaccounted : 0.772 ms (17.8353 %)
+         | Profiling : OverlappingPairs::disablePair() (total running time : 0.0203 ms) ---
+         |   0 -- OverlappingPairs::disableConvexPairWithIndex() : 79.3103 % | 1.90758e-05 ms/frame (1 calls)
+         | Unaccounted : 0.0042 ms (20.6897 %)
             ---------------
-            | Profiling : BroadPhaseSystem::computeOverlappingPairs() (total running time : 3.3408 ms) ---
-            |   0 -- DynamicAABBTree::reportAllShapesOverlappingWithShapes() : 57.3126 % | 0.0116042 ms/frame (165 calls)
-            | Unaccounted : 1.4261 ms (42.6874 %)
+            | Profiling : OverlappingPairs::disableConvexPairWithIndex() (total running time : 0.0161 ms) ---
+            |   0 -- OverlappingPairs::removeConvexPairWithIndex() : 44.0994 % | 8.41232e-06 ms/frame (1 calls)
+            | Unaccounted : 0.009 ms (55.9006 %)
+      ---------------
+      | Profiling : BroadPhaseSystem::updateColliders() (total running time : 3.0692 ms) ---
+      |   0 -- BroadPhaseSystem::updateCollidersComponents() : 86.1853 % | 0.00313412 ms/frame (280 calls)
+      | Unaccounted : 0.424 ms (13.8147 %)
+         ---------------
+         | Profiling : BroadPhaseSystem::updateCollidersComponents() (total running time : 2.6452 ms) ---
+         |   0 -- DynamicAABBTree::updateObject() : 30.9013 % | 0.000968483 ms/frame (280 calls)
+         |   1 -- SphereShape::computeAABB() : 10.6835 % | 0.000334834 ms/frame (280 calls)
+         | Unaccounted : 1.5452 ms (58.4152 %)
+      ---------------
+      | Profiling : PhysicsWorld::solvePositionCorrection() (total running time : 8.0777 ms) ---
+      |   0 -- ConstraintSolverSystem::solvePositionConstraints() : 88.0486 % | 0.0084269 ms/frame (2532 calls)
+      | Unaccounted : 0.9654 ms (11.9514 %)
+      ---------------
+      | Profiling : PhysicsWorld::solveContactsAndConstraints() (total running time : 26.18 ms) ---
+      |   0 -- ContactSolver::storeImpulses() : 0.79259 % | 0.000245853 ms/frame (844 calls)
+      |   1 -- ContactSolverSystem::solve() : 7.0573 % | 0.0021891 ms/frame (5064 calls)
+      |   2 -- ConstraintSolverSystem::solveVelocityConstraints() : 25.0325 % | 0.00776481 ms/frame (5064 calls)
+      |   3 -- ConstraintSolverSystem::initialize() : 34.2857 % | 0.0106351 ms/frame (844 calls)
+      |   4 -- ContactSolver::init() : 6.7437 % | 0.00209182 ms/frame (844 calls)
+      | Unaccounted : 6.8299 ms (26.0882 %)
+         ---------------
+         | Profiling : ContactSolver::init() (total running time : 1.7655 ms) ---
+         |   0 -- ContactSolver::warmStart() : 16.5166 % | 0.000345498 ms/frame (67 calls)
+         |   1 -- ContactSolver::initializeForIsland() : 63.4211 % | 0.00132666 ms/frame (67 calls)
+         | Unaccounted : 0.3542 ms (20.0623 %)
+            ---------------
+            | Profiling : ContactSolver::initializeForIsland() (total running time : 1.1197 ms) ---
+            |   0 -- ContactSolver::computeFrictionVectors() : 21.7648 % | 0.000288744 ms/frame (67 calls)
+            | Unaccounted : 0.876 ms (78.2352 %)
+      ---------------
+      | Profiling : CollisionDetectionSystem::createContacts() (total running time : 8.1306 ms) ---
+      |   0 -- CollisionDetectionSystem::computeLostContactPairs() : 5.72651 % | 0.000551659 ms/frame (844 calls)
+      | Unaccounted : 7.665 ms (94.2735 %)
+      ---------------
+      | Profiling : CollisionDetectionSystem::computeCollisionDetection() (total running time : 53.1534 ms) ---
+      |   0 -- CollisionDetectionSystem::computeNarrowPhase() : 31.9588 % | 0.020127 ms/frame (844 calls)
+      |   1 -- CollisionDetectionSystem::computeMiddlePhase() : 12.6028 % | 0.00793697 ms/frame (844 calls)
+      |   2 -- CollisionDetectionSystem::computeBroadPhase() : 48.7894 % | 0.0307265 ms/frame (844 calls)
+      | Unaccounted : 3.5342 ms (6.64906 %)
+         ---------------
+         | Profiling : CollisionDetectionSystem::computeNarrowPhase() (total running time : 16.9872 ms) ---
+         |   0 -- GJKAlgorithm::testCollision() : 16.35 % | 0.00329076 ms/frame (105 calls)
+         |   1 -- CollisionDetectionSystem::reducePotentialContactManifolds() : 2.03918 % | 0.000410427 ms/frame (844 calls)
+         |   2 -- CollisionDetectionSystem::processPotentialContacts() : 7.74936 % | 0.00155972 ms/frame (5064 calls)
+         | Unaccounted : 12.547 ms (73.8615 %)
+            ---------------
+            | Profiling : CollisionDetectionSystem::reducePotentialContactManifolds() (total running time : 0.3464 ms) ---
+            |   0 -- CollisionDetectionSystem::removeDuplicatedContactPointsInManifold() : 10.2483 % | 4.20616e-05 ms/frame (67 calls)
+            | Unaccounted : 0.3109 ms (89.7517 %)
+         ---------------
+         | Profiling : CollisionDetectionSystem::computeMiddlePhase() (total running time : 6.6988 ms) ---
+         |   0 -- OverlappingPairs::clearObsoleteLastFrameCollisionInfos() : 1.99289 % | 0.000158175 ms/frame (844 calls)
+         | Unaccounted : 6.5653 ms (98.0071 %)
+         ---------------
+         | Profiling : CollisionDetectionSystem::computeBroadPhase() (total running time : 25.9332 ms) ---
+         |   0 -- CollisionDetectionSystem::removeNonOverlappingPairs() : 3.63164 % | 0.00111588 ms/frame (844 calls)
+         |   1 -- CollisionDetectionSystem::updateOverlappingPairs() : 4.46879 % | 0.0013731 ms/frame (844 calls)
+         |   2 -- BroadPhaseSystem::computeOverlappingPairs() : 73.7437 % | 0.0226589 ms/frame (844 calls)
+         | Unaccounted : 4.7084 ms (18.1559 %)
+            ---------------
+            | Profiling : CollisionDetectionSystem::removeNonOverlappingPairs() (total running time : 0.9418 ms) ---
+            |   0 -- OverlappingPairs::removeConvexPairWithIndex() : 11.8072 % | 0.000131754 ms/frame (2 calls)
+            |   1 -- BroadPhaseSystem::testOverlappingShapes() : 0.0318539 % | 3.5545e-07 ms/frame (2 calls)
+            | Unaccounted : 0.8303 ms (88.161 %)
+            ---------------
+            | Profiling : CollisionDetectionSystem::updateOverlappingPairs() (total running time : 1.1589 ms) ---
+            |   0 -- OverlappingPairs::addPair() : 7.28277 % | 0.0001 ms/frame (3 calls)
+            | Unaccounted : 1.0745 ms (92.7172 %)
+               ---------------
+               | Profiling : OverlappingPairs::addPair() (total running time : 0.0844 ms) ---
+               |   0 -- CollisionDispatch::selectNarrowPhaseAlgorithm() : 1.18483 % | 1.18483e-06 ms/frame (3 calls)
+               | Unaccounted : 0.0834 ms (98.8152 %)
+            ---------------
+            | Profiling : BroadPhaseSystem::computeOverlappingPairs() (total running time : 19.1241 ms) ---
+            |   0 -- DynamicAABBTree::reportAllShapesOverlappingWithShapes() : 51.3399 % | 0.0116331 ms/frame (844 calls)
+            | Unaccounted : 9.3058 ms (48.6601 %)
