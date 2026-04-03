@@ -14,8 +14,6 @@ namespace MK {
 		virtual void OnUIRender(UI::UIContext& ui) override;
 
 		AssetHandle font0 = {};
-
-		FrameBuffer fbo = {};
 	};
 
 } // ui

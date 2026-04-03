@@ -51,7 +51,6 @@ namespace MK {
 			}
 		}
 
-		m_assert(0, "Failed to get handle, the string key is invalid!");
 		return {};
 	}
 

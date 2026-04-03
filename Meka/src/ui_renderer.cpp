@@ -8,7 +8,6 @@
 
 namespace MK::UI {
 
-
 	UIRenderer::UIRenderer() {
 
 		// setup OpenGL objects.
@@ -94,7 +93,9 @@ namespace MK::UI {
 			}
 		)";
 
-		m_shaderHandle = AssetManager::makeShader("UIRendererShader", createConfig);
+		// TODO: Think of something else besides this, This could be rather problematic
+		m_shaderHandle = AssetManager::getHandle("UIRendererShader");
+		if (!m_shaderHandle) m_shaderHandle = AssetManager::makeShader("UIRendererShader", createConfig);
 	}
 	UIRenderer::~UIRenderer() {
 		// Delete OpenGL objects
