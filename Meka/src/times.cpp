@@ -21,7 +21,7 @@ namespace MK {
 		if (m_instance) {
 			// Update delta time
 			f64 current_time = getTime();
-			m_instance->m_deltaTime = std::clamp(current_time - m_instance->m_lastFrameTime, 1.0/1000.0, 1.0);
+			m_instance->m_deltaTime = std::clamp(current_time - m_instance->m_lastFrameTime, 0.001, 0.0333);		// clamp between 30FPS and 1000FPS
 			m_instance->m_lastFrameTime = current_time;
 
 			// Accululate timers

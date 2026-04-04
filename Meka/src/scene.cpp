@@ -42,10 +42,10 @@ namespace MK {
 		}
 
 		// Update the physics world
-		acc += 1.0 / 30.0;
-		while (acc >= timeStep) {
-			physicsWorld->update(dt);
-			acc -= timeStep;
+		acc += dt;
+		while (acc >= PhysicsTimeStep) {
+			physicsWorld->update(PhysicsTimeStep);
+			acc -= PhysicsTimeStep;
 		}
 
 		// Update the rigid bodies

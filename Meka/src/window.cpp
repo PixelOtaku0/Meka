@@ -68,7 +68,7 @@ namespace MK {
 			// Set viewport
 			m_instance->m_size = { width, height };
 			glViewport(0, 0, width, height);
-			glfwSwapInterval(1);
+			glfwSwapInterval(0);
 
 			// this is for textures a bit later
 			glPixelStorei(GL_UNPACK_ALIGNMENT, 1);

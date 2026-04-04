@@ -22,7 +22,7 @@ namespace MK {
 		Terrain terrain;
 
 		Renderer renderer;
-		FrameBuffer fbo = {};
+		FrameBuffer fbo;
 
 		// Currently Selected Block
 		BlockType selectedBlock = BlockType::DIRT;

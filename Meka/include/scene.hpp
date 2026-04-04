@@ -8,6 +8,8 @@ namespace MK {
 
 	class Entity;
 
+	static constexpr f64 PhysicsTimeStep = 1.0 / 30.0;
+
 	// Contains the entities within the world
 	class Scene {
 	public:
@@ -26,10 +28,9 @@ namespace MK {
 		void Shutdown();
 		void OnUpdate(f64 dt);
 
-		//
+		// Physics
 		rp3d::PhysicsCommon physicsCommon;
 		rp3d::PhysicsWorld* physicsWorld = nullptr;
-
 
 	private:
 
@@ -37,8 +38,8 @@ namespace MK {
 		entt::registry m_registry;
 		friend class Entity;
 
+		// Physics Accumulator.
 		f64 acc = 0.0f;
-		f64 timeStep = 1.0 / 10.0f;
 	};
 
 

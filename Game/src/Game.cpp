@@ -78,6 +78,14 @@ namespace MK {
 			l0.specular = { 0.5f, 0.3f, 0.8f };
 		}
 
+		// setup framebuffer
+		FrameBufferCreateConfig FBOcfg = {};
+		FBOcfg.width = 1280;
+		FBOcfg.height = 720;
+		FBOcfg.depthAttachment = TextureFormat::D24S8;
+		FBOcfg.colorAttachments = { TextureFormat::RGBA };
+
+		fbo.setData(FBOcfg);
 
 	}
 	void GameLayer::OnDetach() {
@@ -153,10 +161,10 @@ namespace MK {
 
 		// flush renderer
 		renderer.end();
+
 	}
 
 	void GameLayer::OnUIRender(UI::UIContext& ui) {
-
 
 		UI::Widget::Style s = {};
 		s.color = { 0.4f, 0.3f, 0.2f, 0.5f };
