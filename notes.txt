@@ -1,147 +1,42 @@
-Is this gonnat compile? also, is there a better way to do this:
+Please make sense of this for me:A
 
 ```
-template<typename T, typename ... Args>
-Event(Args&&... args) : handled(false), type(T::getType()), category(T::getCategory()), data(T(std::forward<Args>(args)...)) {}     // literally the most confusing template I've ever written
-```
-
-The rest of the header (for context):
-
-```
-#pragma once
-
-#include "config.hpp"
-
-namespace MK {
-
-    class EventDispatcher;
-
-	// The specific type of event
-    enum class EventType : u8 {
-        None = 0,
-        WindowClose, WindowResize, AppTerminate,
-        KeyPressed, KeyReleased, KeyTyped,
-        MouseButtonPressed, MouseButtonReleased,
-        MouseMoved, MouseScrolled
-	};
-
-    // The general type of event
-    enum EventCategory : u8 {
-        EventCategoryNone            = 0,
-        EventCategoryApplication     = 1 << 1,
-        EventCategoryInput           = 1 << 2,
-        EventCategoryKeyBoard        = 1 << 3,
-        EventCategoryMouse           = 1 << 4,
-        EventCategoryMouseButton     = 1 << 5,
-    };
-
-#define EVENT_CLASS_TYPE(type) static EventType getType() { return EventType::type; }
-#define EVENT_CLASS_CATEGORY(category) static u8 getCategory() { return category; }
-
-    // Events
-    struct WindowCloseEvent {
-        EVENT_CLASS_TYPE(WindowClose);
-        EVENT_CLASS_CATEGORY(EventCategoryApplication);
-    };
-    struct WindowResizeEvent {
-        u32 width;
-        u32 height;
-        EVENT_CLASS_TYPE(WindowResize);
-        EVENT_CLASS_CATEGORY(EventCategoryApplication);
-    };
-    struct AppTerminateEvent {
-        EVENT_CLASS_TYPE(AppTerminate);
-        EVENT_CLASS_CATEGORY(EventCategoryApplication);
-    };
-    struct KeyPressedEvent {
-        i32 key;
-        bool repeat;
-        EVENT_CLASS_TYPE(KeyPressed);
-        EVENT_CLASS_CATEGORY(EventCategoryInput | EventCategoryKeyBoard);
-    };
-    struct KeyReleasedEvent {
-        i32 key;
-        EVENT_CLASS_TYPE(KeyReleased);
-        EVENT_CLASS_CATEGORY(EventCategoryInput | EventCategoryKeyBoard);
-    };
-    struct KeyTypedEvent {
-        i32 key;
-        EVENT_CLASS_TYPE(KeyTyped);
-        EVENT_CLASS_CATEGORY(EventCategoryInput | EventCategoryKeyBoard)
-    };
-    struct MouseButtonPressedEvent {
-        i32 button;
-        EVENT_CLASS_TYPE(MouseButtonPressed);
-        EVENT_CLASS_CATEGORY(EventCategoryInput | EventCategoryMouseButton | EventCategoryMouse);
-    };
-    struct MouseButtonReleasedEvent {
-        i32 button;
-        EVENT_CLASS_TYPE(MouseButtonReleased);
-        EVENT_CLASS_CATEGORY(EventCategoryInput | EventCategoryMouseButton | EventCategoryMouse);
-    };
-    struct MouseMovedEvent {
-        i32 x;
-        i32 y;
-        EVENT_CLASS_TYPE(MouseMoved);
-        EVENT_CLASS_CATEGORY(EventCategoryInput | EventCategoryMouse);
-    };
-    struct MouseScrolledEvent {
-        i32 x;
-        i32 y;
-        EVENT_CLASS_TYPE(MouseScrolled);
-        EVENT_CLASS_CATEGORY(EventCategoryInput | EventCategoryMouse);
-    };
-
-    class Event {
-        friend class Window;
-        friend class EventDispatcher;
-
-    public:
-
-        template<typename T, typename ... Args>
-        Event(Args&&... args) : handled(false), type(T::getType()), category(T::getCategory()), data(T(std::forward<Args>(args)...)) {}     // literally the most confusing template I've ever written
-        Event() = default;
-
-        bool isHandled() const;
-        EventType getType() const;
-        bool isInCategory(EventCategory c) const;
-
-    private:
-
-        // event information
-        bool handled = true;
-        EventType type = EventType::None;
-        EventCategory category = EventCategoryNone;
-        std::variant<
-            std::monostate, WindowCloseEvent, WindowResizeEvent,
-            AppTerminateEvent, KeyPressedEvent, KeyReleasedEvent,
-            KeyTypedEvent, MouseButtonPressedEvent, MouseButtonReleasedEvent,
-            MouseMovedEvent, MouseScrolledEvent
-        > data;
-    };
-
-
-    class EventDispatcher {
-    public:
-        EventDispatcher(Event& e) : event(e) {}
-
-        template<typename T, typename F>
-        void dispatch(F&& fn) {
-            
-            // check whether or not the event has already bee dispatched
-            if (event.handled) return;
-
-            // dispatch
-            if (auto* e = std::get_if<T>(&event.data)) {
-                if (fn(*e)) {
-                    event.handled = true;
-                }
-            }
-        }
-
-    private:
-        Event& event;
-    };
-
-} // MK
+  FAILED: Meka/CMakeFiles/Meka.dir/src/model.cpp.obj 
+  C:\PROGRA~1\MICROS~4\18\COMMUN~1\VC\Tools\MSVC\1450~1.357\bin\Hostx64\x64\cl.exe  /nologo /TP -DIS_RP3D_PROFILING_ENABLED -IC:\Dev\Meka\Meka\include -IC:\Dev\Meka\Meka\extern -IC:\Dev\Meka\Meka -IC:\Dev\Meka\Meka\extern\cgltf -IC:\Dev\Meka\Meka\extern\freetype2\include -IC:\Dev\Meka\Meka\extern\ReactPhysics3D\include -IC:\Dev\Meka\Meka\extern\assimp\include -IC:\Dev\Meka\Meka\extern\glm -IC:\Dev\Meka\Meka\glm -IC:\Dev\Meka\Meka\extern\glad\include -IC:\Dev\Meka\Meka\extern\glfw\include -IC:\Dev\Meka\Meka\extern\assimp\code\..\include -IC:\Dev\Meka\out\build\x64-Debug\Meka\extern\assimp\code\..\include -IC:\Dev\Meka\out\build\x64-Debug\Meka\extern\freetype2\include -IC:\Dev\Meka\Meka\extern\reactphysics3d\include /DWIN32 /D_WINDOWS /EHsc /Ob0 /Od -std:c++20 -MDd -RTC1 -Zi /showIncludes @Meka\CMakeFiles\Meka.dir\src\model.cpp.obj.modmap /FoMeka\CMakeFiles\Meka.dir\src\model.cpp.obj /FdMeka\CMakeFiles\Meka.dir\Meka.pdb /FS -c C:\Dev\Meka\Meka\src\model.cpp
+C:\Program Files\Microsoft Visual Studio\18\Community\VC\Tools\MSVC\14.50.35717\include\xmemory(734): error C2672: 'std::construct_at': no matching overloaded function found
+  C:\Program Files\Microsoft Visual Studio\18\Community\VC\Tools\MSVC\14.50.35717\include\xutility(507): note: could be '_Ty *std::construct_at(_Ty *const ,_Types ...) noexcept(<expr>)'
+  C:\Program Files\Microsoft Visual Studio\18\Community\VC\Tools\MSVC\14.50.35717\include\xmemory(734): note: the associated constraints are not satisfied
+  C:\Program Files\Microsoft Visual Studio\18\Community\VC\Tools\MSVC\14.50.35717\include\xutility(505): note: 'MK::Mesh::Mesh(const MK::Mesh &)': attempting to reference a deleted function
+  C:\Dev\Meka\Meka\include\model.hpp(69): note: compiler has generated 'MK::Mesh::Mesh' here
+  C:\Dev\Meka\Meka\include\model.hpp(69): note: 'MK::Mesh::Mesh(const MK::Mesh &)': function was implicitly deleted because a data member invokes a deleted or inaccessible function 'MK::VertexBuffer::VertexBuffer(const MK::VertexBuffer &)'
+  C:\Dev\Meka\Meka\include\objects.hpp(46): note: 'MK::VertexBuffer::VertexBuffer(const MK::VertexBuffer &)': function was explicitly deleted
+  C:\Program Files\Microsoft Visual Studio\18\Community\VC\Tools\MSVC\14.50.35717\include\xutility(505): note: 'MK::Mesh::Mesh(const MK::Mesh &)': attempting to reference a deleted function
+  C:\Dev\Meka\Meka\include\model.hpp(69): note: compiler has generated 'MK::Mesh::Mesh' here
+  C:\Dev\Meka\Meka\include\model.hpp(69): note: 'MK::Mesh::Mesh(const MK::Mesh &)': function was implicitly deleted because a data member invokes a deleted or inaccessible function 'MK::VertexBuffer::VertexBuffer(const MK::VertexBuffer &)'
+  C:\Dev\Meka\Meka\include\objects.hpp(46): note: 'MK::VertexBuffer::VertexBuffer(const MK::VertexBuffer &)': function was explicitly deleted
+  C:\Program Files\Microsoft Visual Studio\18\Community\VC\Tools\MSVC\14.50.35717\include\xmemory(734): note: the template instantiation context (the oldest one first) is
+  C:\Dev\Meka\Meka\include\model.hpp(87): note: see reference to class template instantiation 'std::vector<MK::Mesh,std::allocator<MK::Mesh>>' being compiled
+  C:\Program Files\Microsoft Visual Studio\18\Community\VC\Tools\MSVC\14.50.35717\include\vector(932): note: while compiling class template member function 'void std::vector<MK::Mesh,std::allocator<MK::Mesh>>::push_back(const _Ty &)'
+          with
+          [
+              _Ty=MK::Mesh
+          ]
+  C:\Dev\Meka\Meka\src\model.cpp(143): note: see the first reference to 'std::vector<MK::Mesh,std::allocator<MK::Mesh>>::push_back' in 'MK::Model::processMesh'
+  C:\Program Files\Microsoft Visual Studio\18\Community\VC\Tools\MSVC\14.50.35717\include\vector(933): note: see reference to function template instantiation '_Ty &std::vector<_Ty,std::allocator<_Ty>>::_Emplace_one_at_back<const _Ty&>(const _Ty &)' being compiled
+          with
+          [
+              _Ty=MK::Mesh
+          ]
+  C:\Program Files\Microsoft Visual Studio\18\Community\VC\Tools\MSVC\14.50.35717\include\vector(845): note: see reference to function template instantiation '_Ty &std::vector<_Ty,std::allocator<_Ty>>::_Emplace_back_with_unused_capacity<const _Ty&>(const _Ty &)' being compiled
+          with
+          [
+              _Ty=MK::Mesh
+          ]
+  C:\Program Files\Microsoft Visual Studio\18\Community\VC\Tools\MSVC\14.50.35717\include\vector(863): note: see reference to function template instantiation 'void std::_Default_allocator_traits<_Alloc>::construct<_Ty,const _Ty&>(_Alloc &,_Objty *const ,const _Ty &)' being compiled
+          with
+          [
+              _Alloc=std::allocator<MK::Mesh>,
+              _Ty=MK::Mesh,
+              _Objty=MK::Mesh
+          ]
 ```

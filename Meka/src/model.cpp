@@ -9,9 +9,6 @@ namespace MK {
 	// Mesh
 	void Mesh::del() {
 		std::cout << "\033[31mDeleting mesh!\033[0m\n";
-		ibo.del();
-		vbo.del();
-		vao.del();
 	}
 
 	void Mesh::setupMesh() {
@@ -143,7 +140,7 @@ namespace MK {
 		*/
 
 		// Add Mesh to MeshArray
-		meshes.push_back(mesh);
+		meshes.push_back(std::move(mesh));
 	}
 	AssetHandle Model::loadMaterialTextures(aiMaterial* assimp_material, aiTextureType type, const aiScene* assimp_scene) {
 		// I'm only gonna be working with a single diffuse, specular, etc. texture per material.

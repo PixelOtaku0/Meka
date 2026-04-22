@@ -98,10 +98,7 @@ namespace MK::UI {
 		if (!m_shaderHandle) m_shaderHandle = AssetManager::makeShader("UIRendererShader", createConfig);
 	}
 	UIRenderer::~UIRenderer() {
-		// Delete OpenGL objects
-		m_vao.del();
-		m_vbo.del();
-		m_ibo.del();
+
 	}
 
 	void UIRenderer::draw(UIContext& ctx) {

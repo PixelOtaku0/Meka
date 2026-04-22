@@ -48,6 +48,10 @@ namespace MK {
 		friend class Renderer;
 	public:
 		Mesh() = default;
+		Mesh(const Mesh&) = delete;
+		Mesh& operator=(const Mesh&) = delete;
+		Mesh(Mesh&&) = default;
+		Mesh& operator=(Mesh&&) = default;
 
 		void del();	// delete mesh data.
 

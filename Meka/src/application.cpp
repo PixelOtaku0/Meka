@@ -36,15 +36,13 @@ namespace MK {
 			m_instance = new Application();
 
 			//====> Init Subsystems
-			memStats.Init();										// init memStats
-			Times::Init();											// init Times
-
-			Window::Init();											// init Window
+			memStats.Init();
+			Times::Init();
+			Window::Init();
 			Window::Setup(spec.Width, spec.Height, spec.Title);
 			Window::SetEventCallback(std::bind(&Application::OnEvent, m_instance, std::placeholders::_1));
-
-			Input::Init();											// init Input
-			AssetManager::Init();									// init AssetManager
+			Input::Init();
+			AssetManager::Init();
 
 			// Init UIRenderer
 			m_instance->m_renderer = MakeRef<UI::UIRenderer>();
@@ -64,8 +62,6 @@ namespace MK {
 			// Update subsystems
 			Times::Update();
 			Input::Update();
-
-			// user defined logic.
 
 			//===> Configure the OpenGL State for normal rendering.
 			glEnable(GL_DEPTH_TEST);

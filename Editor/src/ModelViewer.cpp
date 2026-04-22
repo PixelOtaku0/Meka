@@ -53,9 +53,7 @@ namespace MK {
 
 	}
 	void ModelViewerLayer::OnDetach() {
-		ibo.del();
-		vbo.del();
-		vao.del();
+
 	}
 	void ModelViewerLayer::OnEvent(Event& e) {
 		EventDispatcher dispatcher(e);

@@ -21,13 +21,20 @@ namespace MK {
 	class VertexArray {
 	public:
 		VertexArray();
+		~VertexArray();
+		VertexArray(const VertexArray&) = delete;
+		VertexArray& operator=(const VertexArray&) = delete;
+		VertexArray(VertexArray&& other) noexcept;
+		VertexArray& operator=(VertexArray&& other) noexcept;
 
 		void bind();
 		void unbind();
+
+	private:
 		void del();
 
 	private:
-		u32 m_id;
+		u32 m_id = 0;
 	};
 
 
@@ -35,21 +42,23 @@ namespace MK {
 	class VertexBuffer {
 	public:
 		VertexBuffer();
+		~VertexBuffer();
+		VertexBuffer(const VertexBuffer&) = delete;
+		VertexBuffer& operator=(const VertexBuffer&) = delete;
+		VertexBuffer(VertexBuffer&& other) noexcept;
+		VertexBuffer& operator=(VertexBuffer&& other) noexcept;
 
 		void setData(const void* vertices, u64 size);
 		void setData(u64 size);
-
-		// update the buffer data
 		void updData(u64 size, const void* data);
-
-		// set the attribute layout, this will determine which layout location will be used within the shader.
 		void setLayout(std::initializer_list<AttribType> attributes);
-
 		void bind();
+
+	private:
 		void del();
 
 	private:
-		u32 m_id;
+		u32 m_id = 0;
 		u32 m_size = 0;
 	};
 
@@ -58,18 +67,22 @@ namespace MK {
 	class IndexBuffer {
 	public:
 		IndexBuffer();
+		~IndexBuffer();
+		IndexBuffer(const IndexBuffer&) = delete;
+		IndexBuffer& operator=(const IndexBuffer&) = delete;
+		IndexBuffer(IndexBuffer&& other) noexcept;
+		IndexBuffer& operator=(IndexBuffer&& other) noexcept;
 
 		void setData(const void* indices, u64 size);
 		void setData(u64 size);
-
-		// update the buffer data
 		void updData(u64 size, const void* data);
-
 		void bind() const;
+
+	private:
 		void del();
 
 	private:
-		u32 m_id;
+		u32 m_id = 0;
 		u32 m_size = 0;
 	};
 

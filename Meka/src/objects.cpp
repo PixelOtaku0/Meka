@@ -84,14 +84,19 @@ namespace MK {
 	//====> Vertex Array
 	VertexArray::VertexArray() {
 		glGenVertexArrays(1, &m_id);
-		// std::cout << "created vao: " << m_id << std::endl;
 	}
-	void VertexArray::del() {
-		if (m_id != 0) {
-			glDeleteVertexArrays(1, &m_id);
-			// std::cout << "deleting vao: " << m_id << std::endl;
-			m_id = 0;
+	VertexArray::~VertexArray() {
+		del();
+	}
+	VertexArray::VertexArray(VertexArray&& other) noexcept {
+		m_id = std::exchange(other.m_id, 0);
+	}
+	VertexArray& VertexArray::operator=(VertexArray&& other) noexcept {
+		if (this != &other) {
+			del();
+			m_id = std::exchange(other.m_id, 0);
 		}
+		return *this;
 	}
 
 	void VertexArray::bind() {
@@ -99,6 +104,12 @@ namespace MK {
 	}
 	void VertexArray::unbind() {
 		glBindVertexArray(0);
+	}
+	void VertexArray::del() {
+		if (m_id != 0) {
+			glDeleteVertexArrays(1, &m_id);
+			m_id = 0;
+		}
 	}
 
 
@@ -108,14 +119,19 @@ namespace MK {
 	//====> Vertex Buffer
 	VertexBuffer::VertexBuffer() {
 		glGenBuffers(1, &m_id);
-		// std::cout << "created vbo: " << m_id << std::endl;
 	}
-	void VertexBuffer::del() {
-		if (m_id != 0) {
-			glDeleteBuffers(1, &m_id);
-			// std::cout << "deleting vbo: " << m_id << std::endl;
-			m_id = 0;
+	VertexBuffer::~VertexBuffer() {
+		del();
+	}
+	VertexBuffer::VertexBuffer(VertexBuffer&& other) noexcept {
+		m_id = std::exchange(other.m_id, 0);
+	}
+	VertexBuffer& VertexBuffer::operator=(VertexBuffer&& other) noexcept {
+		if (this != &other) {
+			del();
+			m_id = std::exchange(other.m_id, 0);
 		}
+		return *this;
 	}
 
 	void VertexBuffer::setData(const void* vertices, u64 size) {
@@ -128,7 +144,6 @@ namespace MK {
 		glBufferData(GL_ARRAY_BUFFER, size, nullptr, GL_DYNAMIC_DRAW);
 		m_size = size;
 	}
-
 	void VertexBuffer::updData(u64 size, const void* data) {
 		if (size == 0) return;
 
@@ -136,7 +151,6 @@ namespace MK {
 		m_assert((size <= m_size), "Failed to push vertex data to the GPU!");
 		glBufferSubData(GL_ARRAY_BUFFER, 0, size, data);
 	}
-
 	void VertexBuffer::setLayout(std::initializer_list<AttribType> attributes) {
 
 		u32 stride = 0;
@@ -176,9 +190,14 @@ namespace MK {
 			offset += GetAttribSize(attribute);     // Add the size of the current layout
 		}
 	}
-
 	void VertexBuffer::bind() {
 		glBindBuffer(GL_ARRAY_BUFFER, m_id);
+	}
+	void VertexBuffer::del() {
+		if (m_id != 0) {
+			glDeleteBuffers(1, &m_id);
+			m_id = 0;
+		}
 	}
 
 
@@ -187,14 +206,19 @@ namespace MK {
 
 	IndexBuffer::IndexBuffer() {
 		glGenBuffers(1, &m_id);
-		// std::cout << "created ibo: " << m_id << std::endl;
 	}
-	void IndexBuffer::del() {
-		if (m_id != 0) {
-			glDeleteBuffers(1, &m_id);
-			// std::cout << "deleting ibo: " << m_id << std::endl;
-			m_id = 0;
+	IndexBuffer::~IndexBuffer() {
+		del();
+	}
+	IndexBuffer::IndexBuffer(IndexBuffer&& other) noexcept {
+		m_id = std::exchange(other.m_id, 0);
+	}
+	IndexBuffer& IndexBuffer::operator=(IndexBuffer&& other) noexcept {
+		if (this != &other) {
+			del();
+			m_id = std::exchange(other.m_id, 0);
 		}
+		return *this;
 	}
 
 	void IndexBuffer::setData(const void* indices, u64 size) {
@@ -207,8 +231,6 @@ namespace MK {
 		glBufferData(GL_ELEMENT_ARRAY_BUFFER, size, nullptr, GL_DYNAMIC_DRAW);
 		m_size = size;
 	}
-
-	// update the buffer data
 	void IndexBuffer::updData(u64 size, const void* data) {
 		if (size == 0) return;
 
@@ -216,9 +238,14 @@ namespace MK {
 		m_assert((size <= m_size), "Failed to push index data to the GPU!");
 		glBufferSubData(GL_ELEMENT_ARRAY_BUFFER, 0, size, data);
 	}
-
 	void IndexBuffer::bind() const {
 		glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, m_id);
+	}
+	void IndexBuffer::del() {
+		if (m_id != 0) {
+			glDeleteBuffers(1, &m_id);
+			m_id = 0;
+		}
 	}
 
 
@@ -375,26 +402,25 @@ namespace MK {
 		// Check completeness
 		GLenum status = glCheckFramebufferStatus(GL_FRAMEBUFFER);
 		if (status != GL_FRAMEBUFFER_COMPLETE) {
+			str errMsg = "FrameBuffer incomplete: ";
 
 			switch (status) {
 			case GL_FRAMEBUFFER_INCOMPLETE_ATTACHMENT:
-				std::cout << "\033[1;30mFrameBuffer Incomplete Attachment!\033[0m\n" << std::endl;
+				errMsg += "FrameBuffer Incomplete Attachment!";
 				break;
 
 			case GL_FRAMEBUFFER_INCOMPLETE_MISSING_ATTACHMENT:
-				std::cout << "\033[1;30mFrameBuffer Missing Attachment!\033[0m\n" << std::endl;
+				errMsg += "FrameBuffer Missing Attachment!";
 				break;
 
 			case GL_FRAMEBUFFER_UNSUPPORTED:
-				std::cout << "\033[1;30mFrameBuffer Unsupported Attachment!\033[0m\n" << std::endl;
+				errMsg += "FrameBuffer Unsupported Attachment!";
 				break;
 
 			default:
 				break;
 			}
-
-			// assert
-			m_assert(0, "FrameBuffer incomplete!");
+			m_assert(0, errMsg);
 		}
 
 		// Unind Frame Buffer
