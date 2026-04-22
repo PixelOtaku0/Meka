@@ -52,62 +52,64 @@ namespace MK {
 	}
 
 	void Application::Run() {
-
-		// Early return if Application not initialized
 		if (m_instance == nullptr) return;
 
 		// Call all the layers' 'OnAttach' methods
 		for (auto& layer : m_instance->m_layerStack) layer->OnAttach();
 
 		// Enter mainloop.
-		if (m_instance) {
-			while (!glfwWindowShouldClose(Window::GetNative())) {
+		m_instance->m_running = true;
+		while (m_instance->m_running) {
 
-				// Update subsystems
-				Times::Update();
-				Input::Update();
+			// Update subsystems
+			Times::Update();
+			Input::Update();
 
-				// user defined logic.
+			// user defined logic.
 
-				//===> Configure the OpenGL State for normal rendering.
-				glEnable(GL_DEPTH_TEST);
-				glDepthFunc(GL_LEQUAL);
-				glDepthMask(GL_TRUE);
-				glEnable(GL_CULL_FACE);
-				glCullFace(GL_BACK);
-				glFrontFace(GL_CCW);
-				glDisable(GL_BLEND);
+			//===> Configure the OpenGL State for normal rendering.
+			glEnable(GL_DEPTH_TEST);
+			glDepthFunc(GL_LEQUAL);
+			glDepthMask(GL_TRUE);
+			glEnable(GL_CULL_FACE);
+			glCullFace(GL_BACK);
+			glFrontFace(GL_CCW);
+			glDisable(GL_BLEND);
 
-				// update the layers
-				for (auto& layer : m_instance->m_layerStack) layer->OnUpdate(Times::getDeltaTime());
+			// update the layers
+			for (auto& layer : m_instance->m_layerStack) layer->OnUpdate(Times::getDeltaTime());
 
-				// draw ui
-				ivec2 dims = Window::getSize();
-				UI::UIContext ui;
+			// draw ui
+			ivec2 dims = Window::getSize();
+			UI::UIContext ui;
 
-				//===> Configure the OpenGL State for UI rendering.
-				glDisable(GL_DEPTH_TEST);
-				glDisable(GL_CULL_FACE);
-				glDepthMask(GL_FALSE);
-				glEnable(GL_BLEND);
-				glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+			//===> Configure the OpenGL State for UI rendering.
+			glDisable(GL_DEPTH_TEST);
+			glDisable(GL_CULL_FACE);
+			glDepthMask(GL_FALSE);
+			glEnable(GL_BLEND);
+			glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
 
-				// update the layers
-				ui.beginFrame({ 0.0f, 0.0f, (f32)dims.x, (f32)dims.y });
-				for (auto& layer : m_instance->m_layerStack) layer->OnUIRender(ui);
-				ui.endFrame();
+			// update the layers
+			ui.beginFrame({ 0.0f, 0.0f, (f32)dims.x, (f32)dims.y });
+			for (auto& layer : m_instance->m_layerStack) layer->OnUIRender(ui);
+			ui.endFrame();
 
-				m_instance->m_renderer->draw(ui);
+			m_instance->m_renderer->draw(ui);
 
-				// swap buffers
-				glfwSwapBuffers(Window::GetNative());
-			}
+			// swap buffers
+			glfwSwapBuffers(Window::GetNative());
 		}
 	}
 
-	void Application::Shutdown() {
 
-		// Early return if Application not initialized
+	void Application::Terminate() {
+		if (m_instance == nullptr) return;
+		Event e = Event::create<AppTerminateEvent>();
+		m_instance->OnEvent(e);
+	}
+
+	void Application::Shutdown() {
 		if (m_instance == nullptr) return;
 
 		//====> Clear LayerStack
@@ -152,29 +154,33 @@ namespace MK {
 
 	// Layers
 	void Application::pushLayer(Ref<Layer> layer) {
-		if (m_instance) {
-			m_instance->m_layerStack.pushLayer(layer);
-		}
+		if (m_instance == nullptr) return;
+		m_instance->m_layerStack.pushLayer(layer);
 	}
 	void Application::popLayer(Ref<Layer> layer) {
-		if (m_instance) {
-			m_instance->m_layerStack.popLayer(layer);
-		}
+		if (m_instance == nullptr) return;
+		m_instance->m_layerStack.popLayer(layer);
 	}
 	void Application::pushOverlay(Ref<Layer> layer) {
-		if (m_instance) {
-			m_instance->m_layerStack.pushOverlay(layer);
-		}
+		if (m_instance == nullptr) return;
+		m_instance->m_layerStack.pushOverlay(layer);
 	}
 	void Application::popOverlay(Ref<Layer> layer) {
-		if (m_instance) {
-			m_instance->m_layerStack.pushOverlay(layer);
-		}
+		if (m_instance == nullptr) return;
+		m_instance->m_layerStack.pushOverlay(layer);
 	}
 
 
-
+	// OnEvent
 	void Application::OnEvent(Event& e) {
+		if (m_instance == nullptr) return;
+
+		// Handle 'Application' related events
+		EventDispatcher dispatcher(e);
+		dispatcher.dispatch<AppTerminateEvent>([&](AppTerminateEvent& e) -> bool {
+			m_instance->m_running = false;
+			return true;
+		});
 
 		// Propagate events down the layer stack
 		for (auto it = m_layerStack.end(); it != m_layerStack.begin();) {
@@ -183,6 +189,7 @@ namespace MK {
 				break;
 			}
 		}
+
 	}
 
 } // MK

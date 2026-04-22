@@ -57,6 +57,13 @@ namespace MK {
 		vbo.del();
 		vao.del();
 	}
+	void ModelViewerLayer::OnEvent(Event& e) {
+		EventDispatcher dispatcher(e);
+		dispatcher.dispatch<WindowCloseEvent>([](WindowCloseEvent& e) -> bool {
+			Application::Terminate();
+			return false;
+		});
+	}
 	void ModelViewerLayer::OnUpdate(f32 dt) {
 
 		MakeScopedTimer;

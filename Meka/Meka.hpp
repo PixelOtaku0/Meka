@@ -5,6 +5,7 @@
 // Core
 #include "include/application.hpp"
 #include "include/config.hpp"
+#include "include/event.hpp"
 #include "include/input.hpp"
 #include "include/layer.hpp"
 #include "include/objects.hpp"

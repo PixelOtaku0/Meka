@@ -23,6 +23,7 @@ namespace MK {
 	public:
 		static void Init(AppSpec& spec);
 		static void Run();
+		static void Terminate();
 		static void Shutdown();
 
 		// Layers
@@ -46,6 +47,7 @@ namespace MK {
 		std::filesystem::path m_cwd = {};												// The application excecution path.
 
 	private:
+		bool m_running = false;
 		LayerStack m_layerStack;
 		Ref<UI::UIRenderer> m_renderer = nullptr;
 	};

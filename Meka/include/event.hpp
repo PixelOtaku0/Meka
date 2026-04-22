@@ -57,7 +57,7 @@ namespace MK {
     struct KeyTypedEvent {
         i32 key;
         EVENT_CLASS_TYPE(KeyTyped);
-        EVENT_CLASS_CATEGORY(EventCategoryInput | EventCategoryKeyBoard)
+        EVENT_CLASS_CATEGORY(EventCategoryInput | EventCategoryKeyBoard);
     };
     struct MouseButtonPressedEvent {
         i32 button;
@@ -88,9 +88,17 @@ namespace MK {
 
     public:
 
-        template<typename T>
-        Event(T&& e) : handled(false), type(e.getType()), category(e.getCategory()), data(std::forward<T>(e)) {}
         Event() = default;
+
+        template<typename T, typename... Args>
+        static Event create(Args&&... args) {
+            Event e = {};
+            e.handled = false;
+            e.type = T::getType();
+            e.category = (EventCategory)T::getCategory();
+            e.data.emplace<T>(std::forward<Args>(args)...);
+            return e;
+        };
 
         bool isHandled() const;
         EventType getType() const;

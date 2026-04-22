@@ -74,7 +74,83 @@ namespace MK {
 			glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
 
 			// setup callbacks
-			// ...
+			glfwSetWindowUserPointer(m_instance->m_window, m_instance);
+
+			glfwSetWindowCloseCallback(m_instance->m_window, [](GLFWwindow* window) -> void {
+				Window& data = *(Window*)glfwGetWindowUserPointer(window);
+				Event e = Event::create<WindowCloseEvent>();
+				data.m_eventCallback(e);
+			});
+			glfwSetWindowSizeCallback(m_instance->m_window, [](GLFWwindow* window, i32 width, i32 height) {
+				Window& data = *(Window*)glfwGetWindowUserPointer(window);
+
+				data.m_size.x = width;
+				data.m_size.y = height;
+				glViewport(0, 0, width, height);
+
+				Event e = Event::create<WindowResizeEvent>(width, height);
+				data.m_eventCallback(e);
+			});
+			glfwSetKeyCallback(m_instance->m_window, [](GLFWwindow* window, i32 key, i32 scancode, i32 action, i32 mods) {
+				Window& data = *(Window*)glfwGetWindowUserPointer(window);
+
+				Event e = {};
+				
+				switch (action) {
+				case GLFW_PRESS:
+					e = Event::create<KeyPressedEvent>(key, false);
+					data.m_eventCallback(e);
+					break;
+				
+				case GLFW_REPEAT:
+					e = Event::create<KeyPressedEvent>(key, true);
+					data.m_eventCallback(e);
+					break;
+
+				case GLFW_RELEASE:
+					e = Event::create<KeyReleasedEvent>(key);
+					data.m_eventCallback(e);
+					break;
+
+				default:
+					break;
+				}
+			});
+			glfwSetCharCallback(m_instance->m_window, [](GLFWwindow* window, u32 key) {
+				Window& data = *(Window*)glfwGetWindowUserPointer(window);
+				Event e = Event::create<KeyTypedEvent>(key);
+				data.m_eventCallback(e);
+			});
+			glfwSetMouseButtonCallback(m_instance->m_window, [](GLFWwindow* window, i32 button, i32 action, i32 mods) {
+				Window& data = *(Window*)glfwGetWindowUserPointer(window);
+
+				Event e = {};
+
+				switch (action) {
+				case GLFW_PRESS:
+					e = Event::create<MouseButtonPressedEvent>(button);
+					data.m_eventCallback(e);
+					break;
+
+				case GLFW_RELEASE:
+					e = Event::create < MouseButtonReleasedEvent > (button);
+					data.m_eventCallback(e);
+					break;
+
+				default:
+					break;
+				}
+			});
+			glfwSetCursorPosCallback(m_instance->m_window, [](GLFWwindow* window, f64 xpos, f64 ypos) {
+				Window& data = *(Window*)glfwGetWindowUserPointer(window);
+				Event e = Event::create<MouseMovedEvent>(xpos, ypos);
+				data.m_eventCallback(e);
+			});
+			glfwSetScrollCallback(m_instance->m_window, [](GLFWwindow* window, f64 xoffset, f64 yoffset) {
+				Window& data = *(Window*)glfwGetWindowUserPointer(window);
+				Event e = Event::create<MouseScrolledEvent>(xoffset, yoffset);
+				data.m_eventCallback(e);
+			});
 
 			return true;
 
