@@ -15,6 +15,11 @@
                     "name": "RP3D_PROFILING_ENABLED",
                     "value": "True",
                     "type": "BOOL"
+                },
+                {
+                    "name": "ASSIMP_BUILD_TESTS",
+                    "value": "true",
+                    "type": "BOOL"
                 }
             ]
         },
@@ -27,7 +32,14 @@
             "cmakeCommandArgs": "",
             "buildCommandArgs": "",
             "ctestCommandArgs": "",
-            "inheritEnvironments": [ "msvc_x64_x64" ]
+            "inheritEnvironments": [ "msvc_x64_x64" ],
+            "variables": [
+                {
+                    "name": "ASSIMP_BUILD_TESTS",
+                    "value": "true",
+                    "type": "BOOL"
+                }
+            ]
         }
     ]
 }

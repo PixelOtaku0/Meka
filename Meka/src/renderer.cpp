@@ -7,11 +7,13 @@ namespace MK {
 
 	// Vertex3D
 	Vertex3D::Vertex3D(std::array<f32, 3> position, std::array<f32, 3> normal, std::array<f32, 2> uv)
-		: position(position), normal(normal), uv(uv) {
-	}
+		: position(position), normal(normal), uv(uv) {}
+
+	// DrawCmd
+	DrawCmd::DrawCmd(AssetHandle handle, const TransformComponent& transform)
+		: handle(handle), transform(transform) {}
 
 	// Renderer
-
 	Renderer::Renderer() {
 
 		// Make Model Shader
@@ -52,10 +54,12 @@ namespace MK {
 			// Camera position in world space
 			uniform vec3 u_ViewPos;
 
+
 			// The mesh's material properties
 			uniform sampler2D u_diffuse;
 			uniform sampler2D u_specular;
 			uniform float     u_shininess;
+
 
 			// An object that brings illumination/luminance to a scene
 			struct Light {
@@ -69,14 +73,20 @@ namespace MK {
 				float linear;
 				float quadratic;
 			};
+
 			
 			#define MAX_LIGHT_CNT 16
 			uniform int u_LightCnt;
 			uniform Light u_Lights[MAX_LIGHT_CNT];
 
 
+			// The skybox, used for environment mapping
+			uniform samplerCube u_skyBox;
+
+
 			// compute light contribution of a single light.		
 			vec3 computeLighting(Light light, vec3 normal, vec3 viewDir, vec3 diffuse, vec3 specular);
+			vec3 computeEnvironmentLighting(vec3 normal, vec3 indicence);
 
 
 			void main() {
@@ -87,8 +97,13 @@ namespace MK {
 				vec3 diffuse = texture(u_diffuse, UV).rgb;
 				vec3 specular = texture(u_specular, UV).rgb;
 
-				vec3 outColor = vec3(0.1) * diffuse;
+				// Ambient lighting
+				vec3 outColor = vec3(0.15) * diffuse;
 
+				// Lighting from the environment (skyBox)			
+				outColor += computeEnvironmentLighting(normal, -viewDir);
+
+				// Lighting from the lights
 				for (int i = 0; i < u_LightCnt; i++) {
 					outColor += computeLighting(u_Lights[i], normal, viewDir, diffuse, specular);
 				}
@@ -121,7 +136,11 @@ namespace MK {
 				vec3 d = vec3(1.00) * diffuse * max(dot(normal, lightDir), 0.0) * light.diffuse;
 				vec3 s = vec3(1.00) * specular * pow(max(dot(normal, reflectDir), 0.0), u_shininess) * light.specular;
 
-				return vec3(attenuation) * (d + s);
+				return vec3(attenuation) * (a + d + s);
+			}
+
+			vec3 computeEnvironmentLighting(vec3 normal, vec3 indicence) {
+				return texture(u_skyBox, reflect(indicence, normal)).rgb;
 			}
 		)";
 
@@ -235,12 +254,12 @@ namespace MK {
 		cubeMapLoadConfig0.Height = 64;
 		cubeMapLoadConfig0.Channels = TextureFormat::RGBA;
 		cubeMapLoadConfig0.imagePaths = {
-			"assets/images/skyBox0/00.png",
-			"assets/images/skyBox0/01.png",
-			"assets/images/skyBox0/02.png",
-			"assets/images/skyBox0/03.png",
-			"assets/images/skyBox0/04.png",
-			"assets/images/skyBox0/05.png"
+			"assets/images/skyBox1/00.jpg",
+			"assets/images/skyBox1/01.jpg",
+			"assets/images/skyBox1/02.jpg",
+			"assets/images/skyBox1/03.jpg",
+			"assets/images/skyBox1/04.jpg",
+			"assets/images/skyBox1/05.jpg"
 		};
 
 		m_cubeMap = CubeMap::Load(cubeMapLoadConfig0, textureSettings);
@@ -286,6 +305,7 @@ namespace MK {
 		shader->SetMat4("u_Proj", m_sceneData.proj);				// The Camera's Projection Matrix
 		shader->SetMat4("u_View", m_sceneData.view);				// The Camera's View Matrix
 		shader->SetVec3("u_ViewPos", m_sceneData.viewPos);			// The Camera's Position in world space
+		shader->SetCubeMap("u_skyBox", m_cubeMap->getID(0));		// The SkyBox for environment mapping
 
 		// Set the lights and stuff
 		shader->SetInt("u_LightCnt", static_cast<i32>(m_sceneData.lights.size()));
@@ -346,7 +366,7 @@ namespace MK {
 		drawCmd.handle = handle;
 		drawCmd.transform = transform;
 
-		m_drawCommands.push_back(drawCmd);
+		m_drawCommands.emplace_back(handle, transform);
 	}
 
 } // MK

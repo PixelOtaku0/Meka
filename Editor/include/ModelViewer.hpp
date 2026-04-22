@@ -21,8 +21,6 @@ namespace MK {
 		VertexArray vao;
 		VertexBuffer vbo;
 		IndexBuffer ibo;
-
-		FrameBuffer fbo;
 		
 		AssetHandle shader0 = {};
 	};

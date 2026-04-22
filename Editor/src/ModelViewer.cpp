@@ -12,7 +12,7 @@ namespace MK {
 		};
 
 		indices = {
-			0, 1, 2
+			1, 0, 2
 		};
 
 		vao.bind();
@@ -51,15 +51,6 @@ namespace MK {
 
 		shader0 = AssetManager::makeShader("shader0", shaderCreateConfig0);
 
-		// Configure FrameBuffer
-		FrameBufferCreateConfig config = {};
-		config.width = 640;
-		config.height = 360;
-		config.depthAttachment = TextureFormat::D24S8;
-		config.colorAttachments = { TextureFormat::RGBA };
-
-		fbo.setData(config);
-
 	}
 	void ModelViewerLayer::OnDetach() {
 		ibo.del();
@@ -68,8 +59,9 @@ namespace MK {
 	}
 	void ModelViewerLayer::OnUpdate(f32 dt) {
 
+		MakeScopedTimer;
 
-		glClearColor(1.0f, 1.0f, 1.0f, 1.0f);
+		glClearColor(0.9f, 0.3f, 0.9f, 1.0f);
 		glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 
 		Ref<Shader> shader = AssetManager::getShader(shader0);
@@ -83,7 +75,7 @@ namespace MK {
 
 	}
 	void ModelViewerLayer::OnUIRender(UI::UIContext& ui) {
-		// ui.texture({ 0.0f, 0.0f, 640.0f, 360.0f }, fbo.getColorAttachmentID(0));
+
 	}
 
 } // MK

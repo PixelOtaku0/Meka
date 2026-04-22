@@ -24,7 +24,7 @@ namespace MK {
 			m_instance->m_deltaTime = std::clamp(current_time - m_instance->m_lastFrameTime, 0.001, 0.0333);		// clamp between 30FPS and 1000FPS
 			m_instance->m_lastFrameTime = current_time;
 
-			// Accululate timers
+			// Accumulate timers
 			m_instance->m_totalTime += m_instance->m_deltaTime;
 			m_instance->m_frameCnt += 1;
 		}
@@ -32,7 +32,7 @@ namespace MK {
 
 
 	f64 Times::getTime() {
-		return std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::system_clock::now().time_since_epoch()).count() / 1000.0;
+		return static_cast<f64>(std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::system_clock::now().time_since_epoch()).count() / 1000.0);
 	}
 	f64 Times::getDeltaTime() {
 		if (m_instance) return m_instance->m_deltaTime;
@@ -43,11 +43,16 @@ namespace MK {
 		return 0.0;
 	}
 
+	Times::ScopeTimer Times::makeProfile(const char* name) {
+		return ScopeTimer(name);
+	}
 
 
-	ScopedTimer::ScopedTimer(const char* name) : name(name), start(Times::getTime()) {}
-	ScopedTimer::~ScopedTimer() {
-		std::cout << name << " took " << Times::getTime() - start << "s to execute\n";
+	Times::ScopeTimer::ScopeTimer(const str& name) : name(name) {
+		start = (m_instance) ? m_instance->getTime() : 0.0f;
+	}
+	Times::ScopeTimer::~ScopeTimer() {
+		if (m_instance) m_instance->m_perfIDs[name] = Times::getTime() - start;
 	}
 
 } // MK

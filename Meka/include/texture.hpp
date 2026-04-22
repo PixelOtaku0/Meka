@@ -77,7 +77,7 @@ namespace MK {
 		i32 Height = 1;																// The expected of each cubeMap texture
 		TextureFormat Channels = TextureFormat::RGBA;								// The expected format from each texture
 
-		std::array<str, 6> imagePaths = {};											// The paths to the images on disk. used only when loading texture data from disk
+		std::array<str, 6> imagePaths = {};											// The paths to the images on disk. used only when loading texture data from disk. The order should be right, left, top, bottom, front, back. (+X, -X, +Y, -Y, +Z, -Z)
 	};
 
 	// Configuration settings used when creating a procedural texture.

@@ -82,6 +82,13 @@ namespace MK {
 		return false;
 	}
 
+
+	void Window::SetEventCallback(std::function<void(Event&)> eventCallback) {
+		if (m_instance) {
+			m_instance->m_eventCallback = eventCallback;
+		}
+	}
+
 	void Window::setViewport(i32 width, i32 height) {
 		if (!m_instance) return;
 		glViewport(0, 0, width, height);

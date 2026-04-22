@@ -38,8 +38,11 @@ namespace MK {
 			//====> Init Subsystems
 			memStats.Init();										// init memStats
 			Times::Init();											// init Times
+
 			Window::Init();											// init Window
 			Window::Setup(spec.Width, spec.Height, spec.Title);
+			Window::SetEventCallback(std::bind(&Application::OnEvent, m_instance, std::placeholders::_1));
+
 			Input::Init();											// init Input
 			AssetManager::Init();									// init AssetManager
 
@@ -81,7 +84,6 @@ namespace MK {
 				// draw ui
 				ivec2 dims = Window::getSize();
 				UI::UIContext ui;
-				UI::UIFrame frame;
 
 				//===> Configure the OpenGL State for UI rendering.
 				glDisable(GL_DEPTH_TEST);
@@ -167,6 +169,19 @@ namespace MK {
 	void Application::popOverlay(Ref<Layer> layer) {
 		if (m_instance) {
 			m_instance->m_layerStack.pushOverlay(layer);
+		}
+	}
+
+
+
+	void Application::OnEvent(Event& e) {
+
+		// Propagate events down the layer stack
+		for (auto it = m_layerStack.end(); it != m_layerStack.begin();) {
+			(*--it)->OnEvent(e);
+			if (e.isHandled()) {
+				break;
+			}
 		}
 	}
 

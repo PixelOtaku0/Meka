@@ -53,3 +53,6 @@ target_link_libraries(Meka PUBLIC
     freetype
     reactphysics3d
 )
+
+#
+target_sources(Meka PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/MKHints.cpp.hint")

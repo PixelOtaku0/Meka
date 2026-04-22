@@ -1,5 +1,7 @@
 #include <ui_builder.hpp>
 
+#include <input.hpp>
+
 #include <font.hpp>
 #include <texture.hpp>
 
@@ -117,6 +119,27 @@ namespace MK::UI {
 
 		m_stack.back()->children.push_back(widget);
 		return true;
+	}
+	bool UIContext::button(const Rect& rect, const Widget::Style& style) {
+
+		// Is the mouse hovering over the rect?
+		ivec2 mpos = Input::GetMousePos();
+		bool hovered = (rect.pos.x <= mpos.x && mpos.x <= (rect.pos.x + rect.size.x) && rect.pos.y <= mpos.y && mpos.y <= (rect.pos.y + rect.size.y)) ? true : false;
+		bool active = hovered && Input::IsMouseJustPressed(MOUSE_BUTTON_LEFT);
+
+		Widget::Style s = {};
+		s.rounding = style.rounding;
+		s.color = style.color * vec4(0.7f, 0.7f, 0.7f, 1.0f);
+
+		if (hovered && !active) {
+			s.color = style.color;
+		}
+		else if (hovered && active) {
+			s.color = style.color * vec4(0.3f, 0.3f, 0.3f, 1.0f);
+		}
+
+		quad(rect, s);
+		return active;
 	}
 	bool UIContext::text(AssetHandle fontHandle, const str& Text, const vec2& pos, const Widget::Style& style) {
 		if (!fontHandle) return false;

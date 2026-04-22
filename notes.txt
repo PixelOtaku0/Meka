@@ -1,0 +1,158 @@
+Alright, is this fine now? is this event system plausable enough?:
+
+HEADER
+```
+#pragma once
+
+#include "config.hpp"
+#include "window.hpp"
+
+namespace MK {
+
+    class EventDispatcher;
+
+	// The specific type of event
+    enum class EventType : u8 {
+        None = 0,
+        WindowClose, WindowResize, AppTerminate,
+        KeyPressed, KeyReleased, KeyTyped,
+        MouseButtonPressed, MouseButtonReleased,
+        MouseMoved, MouseScrolled
+	};
+
+    // The general type of event
+    enum EventCategory : u8 {
+        None            = 0,
+        Application     = 1 << 1,
+        Input           = 1 << 2,
+        KeyBoard        = 1 << 3,
+        Mouse           = 1 << 4,
+        MouseButton     = 1 << 5,
+    };
+
+    // Events
+    struct WindowCloseEvent {
+        static EventType getType() { return EventType::WindowClose; }
+        static u8 getCategory() { return Application; }
+    };
+    struct WindowResizeEvent {
+        u32 width;
+        u32 height;
+        static EventType getType() { return EventType::WindowResize; }
+        static u8 getCategory() { return Application; }
+    };
+    struct AppTerminateEvent {
+        static EventType getType() { return EventType::AppTerminate; }
+        static u8 getCategory() { return Application; }
+    };
+    struct KeyPressedEvent {
+        i32 key;
+        bool repeat;
+        static EventType getType() { return EventType::KeyPressed; }
+        static u8 getCategory() { return (u8)Input | (u8)KeyBoard; }
+    };
+    struct KeyReleasedEvent {
+        i32 key;
+        static EventType getType() { return EventType::KeyReleased; }
+        static u8 getCategory() { return (u8)Input | (u8)KeyBoard; }
+    };
+    struct KeyTypedEvent {
+        i32 key;
+        static EventType getType() { return EventType::KeyTyped; }
+        static u8 getCategory() { return (u8)Input | (u8)KeyBoard; }
+    };
+    struct MouseButtonPressedEvent {
+        i32 button;
+        static EventType getType() { return EventType::MouseButtonPressed; }
+        static u8 getCategory() { return (u8)Input | (u8)MouseButton | (u8)Mouse; }
+    };
+    struct MouseButtonReleasedEvent {
+        i32 button;
+        static EventType getType() { return EventType::MouseButtonReleased; }
+        static u8 getCategory() { return (u8)Input | (u8)MouseButton | (u8)Mouse; }
+    };
+    struct MouseMovedEvent {
+        i32 x;
+        i32 y;
+        static EventType getType() { return EventType::MouseMoved; }
+        static u8 getCategory() { return (u8)Input | (u8)Mouse; }
+    };
+    struct MouseScrolledEvent {
+        i32 x;
+        i32 y;
+        static EventType getType() { return EventType::MouseScrolled; }
+        static u8 getCategory() { return (u8)Input | (u8)Mouse; }
+    };
+
+    class Event {
+        friend class Window;
+        friend class EventDispatcher;
+
+    public:
+
+        template<typename T>
+        Event(T&& e) : handled(false), type(e.getType()), category(e.getCategory()), data(std::forward<T>(e)) {}
+        Event() = default;
+
+        bool isHandled() const;
+        EventType getType() const;
+        bool isInCategory(EventCategory c) const;
+
+    private:
+
+        // event information
+        bool handled = true;
+        EventType type = EventType::None;
+        EventCategory category = None;
+        std::variant<
+            std::monostate, WindowCloseEvent, WindowResizeEvent,
+            AppTerminateEvent, KeyPressedEvent, KeyReleasedEvent,
+            KeyTypedEvent, MouseButtonPressedEvent, MouseButtonReleasedEvent,
+            MouseMovedEvent, MouseScrolledEvent
+        > data;
+    };
+
+
+    class EventDispatcher {
+    public:
+        EventDispatcher(Event& e) : event(e) {}
+
+        template<typename T, typename F>
+        void dispatch(F&& fn) {
+            if (auto* e = std::get_if<T>(&event.data)) {
+
+                // if the event was already habdled, don't dispatch
+                if (event.handled) return;
+
+                // dispatch
+                if (fn(e*)) {
+                    event.handled = true;
+                }
+            }
+        }
+
+    private:
+        Event& event;
+    };
+
+} // MK
+```
+
+IMPLEMENTATION
+```
+#include <event.hpp>
+
+namespace MK {
+
+    bool Event::isHandled() const {
+        return handled;
+    }
+    EventType Event::getType() const {
+        return type;
+    }
+    bool Event::isInCategory(EventCategory c) const {
+        return (category & c);
+    }
+
+} // MK
+```

@@ -1,6 +1,7 @@
 #pragma once
 
 #include "config.hpp"
+#include "event.hpp"
 #include "ui_widgets.hpp"
 #include "ui_builder.hpp"
 #include "ui_renderer.hpp"
@@ -14,9 +15,8 @@ namespace MK {
 
 		virtual void OnAttach() {};															// Called when layer is attached.
 		virtual void OnDetach() {};															// Called when layer is detached.
-
+		virtual void OnEvent(Event& e) {};													// Called when an event occurs.
 		virtual void OnUpdate(f32 dt) {};													// Called every frame.
-
 		virtual void OnUIRender(UI::UIContext& ui) {};										// Called every frame during UI updates.
 	};
 

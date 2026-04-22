@@ -1,6 +1,9 @@
 #include "TestLayer.hpp"
 #include <random>
 
+
+// TODO: Rebuild the entire thing and make sure not to use any 'Ref'
+
 namespace MK {
 
 
@@ -60,10 +63,13 @@ namespace MK {
 				// randomize split axis with constraints.
 				f32 aspect = (f32)node->size.x / (f32)node->size.y;
 
-				if (aspect > 1.25f) {
+				f32 maxL = 5.0f;
+				f32 maxB = 4.0f;
+
+				if (aspect > (maxL / maxB)) {
 					node->isVertical = true;
 				}
-				else if (aspect < 0.8f) {
+				else if (aspect < (maxB / maxL)) {
 					node->isVertical = false;
 				}
 				else {
@@ -109,37 +115,18 @@ namespace MK {
 
 			if (!isRoom) {
 
-				if (left) left->Draw(ui);
-				if (right) right->Draw(ui);
+				// Draw children
+				left->Draw(ui);
+				right->Draw(ui);
 
+				// Draw corridor between children connection points
 				UI::Widget::Style s = {};
 				s.color = { 0.05f, 0.05f, 0.05f, 1.0f };
 				s.rounding = 0.0f;
 
-				f32 a = 10.0f;
-
-				if (1) {
-
-					// draw corridor
-					drawCorridor(ui, corridor.p0, corridor.p1, a, s);
-					drawCorridor(ui, corridor.p1, corridor.p2, a, s);
-
-					// Draw start, end, and turning points
-					s.rounding = (a - 1.0f) / 2.0f;
-
-					// elbow
-					s.color = { 0.0f, 1.0f, 0.0f, 1.0f };
-					ui.quad({ (f32)corridor.p1.x - a / 2.0f, (f32)corridor.p1.y - a / 2.0f, a, a }, s);
-
-					// start
-					s.color = { 1.0f, 0.0f, 0.0f, 1.0f };
-					ui.quad({ (f32)corridor.p0.x - a / 2.0f, (f32)corridor.p0.y - a / 2.0f,  a, a }, s);
-
-					// end
-					s.color = { 0.0f, 1.0f, 1.0f, 1.0f };
-					ui.quad({ (f32)corridor.p2.x - a / 2.0f, (f32)corridor.p2.y - a / 2.0f,  a, a }, s);
-
-				}
+				f32 width = 8.0f;
+				drawCorridor(ui, corridor.p0, corridor.p1, width, s);
+				drawCorridor(ui, corridor.p1, corridor.p2, width, s);
 
 			}
 
@@ -169,7 +156,7 @@ namespace MK {
 			room.pos.x = pos.x + 2 + static_cast<i32>((size.x - room.size.x - 4) * d1(gen));
 			room.pos.y = pos.y + 2 + static_cast<i32>((size.y - room.size.y - 4) * d1(gen));
 
-			// room has met all criteria, keep
+			// Set Flag
 			isRoom = true;
 		}
 
@@ -201,23 +188,17 @@ namespace MK {
 
 				// since both left and right exist, randomly pick one.
 				std::bernoulli_distribution distConnPoint(0.5);
-				if (distConnPoint(gen))
-					return left->getConnectionPoint();
-				else
-					return right->getConnectionPoint();
+				if (distConnPoint(gen))		return left->getConnectionPoint();
+				else						return right->getConnectionPoint();
 
 			}
 			else {
-
-				// currently, there's no way this will happen
 				// resolve connection point
 				connPointResolved = true;
 
 				// since one is null, pick the one that is valid
-				if (left)
-					return left->getConnectionPoint();
-				if (right)
-					return right->getConnectionPoint();
+				if (left)	return left->getConnectionPoint();
+				if (right)	return right->getConnectionPoint();
 
 			}
 
@@ -255,7 +236,7 @@ namespace MK {
 		font0 = AssetManager::getHandle("font0");
 
 		// generate BSP Tree
-		BSPTree = BSPNode::BuildTree(20, 20, 600, 600, 3);
+		BSPTree = BSPNode::BuildTree(64, 64, 512, 512, 3);
 	}
 	void TestLayer::OnDetach() {
 
@@ -264,7 +245,7 @@ namespace MK {
 
 		if (Input::IsKeyJustPressed(KEY_R)) {
 			gen = std::mt19937(seed++);
-			BSPTree = BSPNode::BuildTree(20, 20, 600, 600, 3);
+			BSPTree = BSPNode::BuildTree(64, 64, 512, 512, 3);
 		}
 
 		glClearColor(0.1f, 0.1f, 0.1f, 1.0f);
@@ -272,6 +253,10 @@ namespace MK {
 	}
 	void TestLayer::OnUIRender(UI::UIContext& ui) {
 		BSPTree->Draw(ui);
+
+		UI::Widget::Style s = {};
+		s.color = { 0.8f, 0.3f, 0.2f, 1.0f };
+		s.rounding = 8;
 	}
 
 } // MK

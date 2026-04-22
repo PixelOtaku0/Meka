@@ -1,0 +1,5 @@
+// Hint files help the Visual Studio IDE interpret Visual C++ identifiers
+// such as names of functions and macros.
+// For more information see https://go.microsoft.com/fwlink/?linkid=865984
+#define EVENT_CLASS_TYPE(type) static EventType getType() { return EventType::type; }
+#define EVENT_CLASS_CATEGORY(category) static u8 getCategory() { return category; }

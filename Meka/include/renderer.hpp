@@ -15,6 +15,7 @@ namespace MK {
 		TransformComponent transform = {};											// The object's transform.
 
 		DrawCmd() = default;
+		DrawCmd(AssetHandle handle, const TransformComponent& transform);
 	};
 
 	// data about the environment as well as the camera needed to render the scene.

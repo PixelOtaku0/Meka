@@ -6,7 +6,7 @@
 int main() {
 
 	MK::AppSpec spec = {};
-	spec.Title = "Model Viewer";
+	spec.Title = "Editor";
 	spec.Width = 1280;
 	spec.Height = 720;
 

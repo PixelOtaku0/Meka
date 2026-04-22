@@ -1,6 +1,7 @@
 #pragma once
 
 #include "times.hpp"
+#include "event.hpp"
 #include "window.hpp"
 #include "input.hpp"
 #include "layer.hpp"
@@ -33,6 +34,9 @@ namespace MK {
 
 		static std::filesystem::path getRootDir();										// get the directory that the application will use for relative paths.
 		static std::filesystem::path getCWD();											// get the current working directory, or the directory the application was excecuted from.
+
+	private:
+		void OnEvent(Event& e);
 
 	private:
 		Application() = default;

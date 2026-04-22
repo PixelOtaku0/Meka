@@ -1,6 +1,7 @@
 #pragma once
 
 #include "config.hpp"
+#include "event.hpp"
 #include <glad/glad.h>
 #include <GLFW/glfw3.h>
 
@@ -14,6 +15,7 @@ namespace MK {
 		static void Shutdown();													// Shutdown Window singleton
 
 		static bool Setup(i32 width, i32 height, const char* title);			// Set up the window
+		static void SetEventCallback(std::function<void(Event&)> eventCallback);
 
 		static void setViewport(i32 width, i32 height);
 		static void resetViewport();
@@ -25,6 +27,7 @@ namespace MK {
 	private:
 		Window() = default;
 		static Window* m_instance;
+		std::function<void(Event&)> m_eventCallback = nullptr;
 
 		// GLFW Window Handle
 		GLFWwindow* m_window = nullptr;
