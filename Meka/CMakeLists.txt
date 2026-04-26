@@ -2,11 +2,8 @@
 # Make the 'Meka' static library
 add_library(Meka STATIC)
 
-file(GLOB SRC CONFIGURE_DEPENDS
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/*.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/*.c"
-)
-target_sources(Meka PRIVATE "${SRC}")
+file(GLOB MekaSrc CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/src/*.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/src/*.c")
+target_sources(Meka PRIVATE "${MekaSrc}")
 
 target_include_directories(Meka PUBLIC
 
@@ -32,6 +29,12 @@ target_include_directories(glm INTERFACE "${CMAKE_CURRENT_SOURCE_DIR}/extern/glm
 add_library(glad STATIC "${CMAKE_CURRENT_SOURCE_DIR}/extern/glad/src/glad.c")
 target_include_directories(glad PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/extern/glad/include")
 
+# Make 'ImGui' static library
+add_library(ImGui STATIC)
+file(GLOB ImGuiSrc CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/extern/ImGui/src/*.cpp")
+target_sources(ImGui PRIVATE "${ImGuiSrc}")
+target_include_directories(ImGui PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/extern/ImGui/include")
+
 # Add 'GLFW' as a subdirectory
 add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/extern/glfw")
 
@@ -44,6 +47,7 @@ add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/extern/freetype2")
 # Add 'ReactPhysics3D' as a subdirectory
 add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/extern/reactphysics3d")
 
+
 # Link external libraries.
 target_link_libraries(Meka PUBLIC
     glm
@@ -52,7 +56,8 @@ target_link_libraries(Meka PUBLIC
     assimp
     freetype
     reactphysics3d
+    ImGui
 )
 
-#
+# Hint file (not necessary, at all)
 target_sources(Meka PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/MKHints.cpp.hint")

@@ -1,8 +1,8 @@
-#include <ModelViewer.hpp>
+#include <Editor.hpp>
 
 namespace MK {
 
-	void ModelViewerLayer::OnAttach() {
+	void Editor::OnAttach() {
 
 		// Setup OpenGL Objects
 		verts = {
@@ -52,17 +52,17 @@ namespace MK {
 		shader0 = AssetManager::makeShader("shader0", shaderCreateConfig0);
 
 	}
-	void ModelViewerLayer::OnDetach() {
+	void Editor::OnDetach() {
 
 	}
-	void ModelViewerLayer::OnEvent(Event& e) {
+	void Editor::OnEvent(Event& e) {
 		EventDispatcher dispatcher(e);
 		dispatcher.dispatch<WindowCloseEvent>([](WindowCloseEvent& e) -> bool {
 			Application::Terminate();
 			return false;
 		});
 	}
-	void ModelViewerLayer::OnUpdate(f32 dt) {
+	void Editor::OnUpdate(f32 dt) {
 
 		MakeScopedTimer;
 
@@ -79,7 +79,7 @@ namespace MK {
 		vao.unbind();
 
 	}
-	void ModelViewerLayer::OnUIRender(UI::UIContext& ui) {
+	void Editor::OnUIRender(UI::UIContext& ui) {
 
 	}
 

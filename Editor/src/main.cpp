@@ -1,5 +1,5 @@
 #include <Meka/Meka.hpp>
-#include <ModelViewer.hpp>
+#include <Editor.hpp>
 
 #define __DEBUG__
 
@@ -12,7 +12,7 @@ int main() {
 
 	MK::Application::Init(spec);
 
-	MK::Application::pushLayer(MakeRef<MK::ModelViewerLayer>());
+	MK::Application::pushLayer(MakeRef<MK::Editor>());
 
 	MK::Application::Run();
 	MK::Application::Shutdown();

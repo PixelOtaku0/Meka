@@ -4,9 +4,9 @@
 
 namespace MK {
 
-	class ModelViewerLayer : public MK::Layer {
+	class Editor : public MK::Layer {
 	public:
-		ModelViewerLayer() = default;
+		Editor() = default;
 
 		virtual void OnAttach() override;
 		virtual void OnDetach() override;
