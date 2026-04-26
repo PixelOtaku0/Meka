@@ -95,7 +95,6 @@ namespace MK::UI {
 
 		// TODO: Think of something else besides this, This could be rather problematic
 		m_shaderHandle = AssetManager::getHandle("UIRendererShader");
-		if (!m_shaderHandle) m_shaderHandle = AssetManager::makeShader("UIRendererShader", createConfig);
 	}
 	UIRenderer::~UIRenderer() {
 
@@ -112,8 +111,6 @@ namespace MK::UI {
 
 			// Draw every frame.
 			for (auto& frame : ctx.frames) {
-
-				// std::cout << "frames: " << ctx.frames.size() << std::endl;
 
 				if (frame.indexCnt >= 3) {
 
