@@ -1,30 +1,5 @@
 #include <application.hpp>
 
-
-static struct MemStats {
-
-	bool initialized = false;
-	u64 usage = 0;
-
-	void Init() { initialized = true; }
-	void Shutdown() { initialized = false; }
-
-} memStats;
-
-void* operator new(size_t size) {
-	if (memStats.initialized) {
-		memStats.usage += size;
-	}
-	return malloc(size);
-}
-
-void operator delete(void* ptr, size_t size) {
-	if (memStats.initialized) {
-		memStats.usage -= size;
-	}
-	free(ptr);
-}
-
 namespace MK {
 
 	Application* Application::m_instance = nullptr;
@@ -36,7 +11,6 @@ namespace MK {
 			m_instance = new Application();
 
 			//====> Init Subsystems
-			memStats.Init();
 			Times::Init();
 			Window::Init();
 			Window::Setup(spec.Width, spec.Height, spec.Title);
@@ -44,7 +18,8 @@ namespace MK {
 			Input::Init();
 			AssetManager::Init();
 
-			// Init UIRenderer
+			m_instance->m_imGuiLayer = MakeRef<ImGuiLayer>();
+			pushOverlay(m_instance->m_imGuiLayer);
 			m_instance->m_renderer = MakeRef<UI::UIRenderer>();
 		}
 	}
@@ -75,26 +50,14 @@ namespace MK {
 			// update the layers
 			for (auto& layer : m_instance->m_layerStack) layer->OnUpdate(Times::getDeltaTime());
 
-			// draw ui
-			ivec2 dims = Window::getSize();
-			UI::UIContext ui;
-
-			//===> Configure the OpenGL State for UI rendering.
-			glDisable(GL_DEPTH_TEST);
-			glDisable(GL_CULL_FACE);
-			glDepthMask(GL_FALSE);
-			glEnable(GL_BLEND);
-			glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
-
 			// update the layers
-			ui.beginFrame({ 0.0f, 0.0f, (f32)dims.x, (f32)dims.y });
-			for (auto& layer : m_instance->m_layerStack) layer->OnUIRender(ui);
-			ui.endFrame();
-
-			m_instance->m_renderer->draw(ui);
+			m_instance->m_imGuiLayer->Begin();
+			for (auto& layer : m_instance->m_layerStack) layer->OnUIRender();
+			m_instance->m_imGuiLayer->End();
 
 			// swap buffers
 			glfwSwapBuffers(Window::GetNative());
+			Times::SwapBuffers();
 		}
 	}
 
@@ -116,18 +79,10 @@ namespace MK {
 		Input::Shutdown();							// shutdown input
 		Window::Shutdown();							// shutdown window
 		Times::Shutdown();							// shutdown times
-		memStats.Shutdown();						// shutdown memStats
 
 		//====> Delete Application Instance	
 		delete m_instance;
 		m_instance = nullptr;
-
-		if (memStats.usage > 0) {
-			std::cout << "You have a " << memStats.usage << " byte(s) memory leak!!\n";
-		}
-		else {
-			std::cout << "All memory successfully freed!!\n";
-		}
 	}
 
 

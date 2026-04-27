@@ -17,7 +17,7 @@ namespace MK {
 		virtual void OnDetach() {};															// Called when layer is detached.
 		virtual void OnEvent(Event& e) {};													// Called when an event occurs.
 		virtual void OnUpdate(f32 dt) {};													// Called every frame.
-		virtual void OnUIRender(UI::UIContext& ui) {};										// Called every frame during UI updates.
+		virtual void OnUIRender() {};														// Called every frame during UI updates.
 	};
 
 
@@ -29,10 +29,8 @@ namespace MK {
 
 		void pushLayer(Ref<Layer> layer);													// Add a layer to the top of the layerStack.
 		void popLayer(Ref<Layer> layer);													// Pop a layer from the top of the layerStack.
-
 		void pushOverlay(Ref<Layer> layer);													// Add an overlay to the top of the layerStack.
 		void popOverlay(Ref<Layer> layer);													// Pop an overlay from the top of the layerStack.
-
 		void clear();																		// Clear layerStack.
 
 		// This will enable for-each loop iteration of objects.

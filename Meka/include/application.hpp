@@ -1,10 +1,12 @@
 #pragma once
 
+#include "config.hpp"
 #include "times.hpp"
 #include "event.hpp"
 #include "window.hpp"
 #include "input.hpp"
 #include "layer.hpp"
+#include "ImGuiLayer.hpp"
 #include "assets.hpp"
 
 namespace MK {
@@ -29,7 +31,6 @@ namespace MK {
 		// Layers
 		static void pushLayer(Ref<Layer> layer);										// Add a layer to the top of the layerStack.
 		static void popLayer(Ref<Layer> layer);											// Pop a layer from the top of the layerStack.
-
 		static void pushOverlay(Ref<Layer> layer);										// Add an overlay to the top of the layerStack.
 		static void popOverlay(Ref<Layer> layer);										// Pop an overlay from the top of the layerStack.
 
@@ -49,6 +50,8 @@ namespace MK {
 	private:
 		bool m_running = false;
 		LayerStack m_layerStack;
+
+		Ref<ImGuiLayer> m_imGuiLayer = nullptr;
 		Ref<UI::UIRenderer> m_renderer = nullptr;
 	};
 

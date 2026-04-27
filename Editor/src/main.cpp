@@ -1,7 +1,6 @@
 #include <Meka/Meka.hpp>
 #include <Editor.hpp>
 
-#define __DEBUG__
 
 int main() {
 

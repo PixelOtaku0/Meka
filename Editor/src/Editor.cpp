@@ -1,55 +1,17 @@
 #include <Editor.hpp>
+#include <imgui.h>
 
 namespace MK {
 
 	void Editor::OnAttach() {
 
-		// Setup OpenGL Objects
-		verts = {
-			-0.5f, -0.5f,
-			 0.0f,  0.5f,
-			 0.5f, -0.5f,
-		};
-
-		indices = {
-			1, 0, 2
-		};
-
-		vao.bind();
-
-		vbo.bind();
-		vbo.setData(verts.data(), verts.size() * sizeof(f32));
-		vbo.setLayout({
-			AttribType::FLOAT2
-		});
-
-		ibo.bind();
-		ibo.setData(indices.data(), indices.size() * sizeof(u32));
-
-		vao.unbind();
-
-		// Make the shader
-		ShaderCreateConfig shaderCreateConfig0 = {};
-		shaderCreateConfig0.vertSrc = R"(
-			#version 430 core
-
-			layout (location = 0) in vec2 aPos;
-
-			void main() {
-				gl_Position = vec4(aPos, 0.0, 1.0);
-			}
-		)";
-		shaderCreateConfig0.fragSrc = R"(
-			#version 430 core
-
-			layout (location = 0) out vec4 fragColor;
-
-			void main() {
-				fragColor = vec4(1.0, 0.0, 0.0, 1.0);
-			}
-		)";
-
-		shader0 = AssetManager::makeShader("shader0", shaderCreateConfig0);
+		// Create Frame Buffer
+		FrameBufferCreateConfig frameBufferCreateConfig = {};
+		frameBufferCreateConfig.width = 640;
+		frameBufferCreateConfig.height = 360;
+		frameBufferCreateConfig.depthAttachment = TextureFormat::D24S8;
+		frameBufferCreateConfig.colorAttachments = { TextureFormat::RGBA };
+		m_viewportFrameBuffer.setData(frameBufferCreateConfig);
 
 	}
 	void Editor::OnDetach() {
@@ -63,24 +25,37 @@ namespace MK {
 		});
 	}
 	void Editor::OnUpdate(f32 dt) {
+		ProfileScope();
 
-		MakeScopedTimer;
-
-		glClearColor(0.9f, 0.3f, 0.9f, 1.0f);
+		// Clear default frame buffer attachments.
+		glClearColor(0.1f, 0.1f, 0.1f, 1.0f);
 		glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 
-		Ref<Shader> shader = AssetManager::getShader(shader0);
-		shader->bind();
+		// Bind frame buffer.
+		m_viewportFrameBuffer.bind();
+		Window::setViewport(640, 360);
 
-		vao.bind();
-		vbo.bind();
-		ibo.bind();
-		glDrawElements(GL_TRIANGLES, indices.size(), GL_UNSIGNED_INT, (void*)0);
-		vao.unbind();
+		// Clear frame buffer attachments.
+		glClearColor(0.1f, 0.2f, 0.2f, 1.0f);
+		glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+
+		// Unbind frame buffer.
+		m_viewportFrameBuffer.unbind();
+		Window::resetViewport();
 
 	}
-	void Editor::OnUIRender(UI::UIContext& ui) {
+	void Editor::OnUIRender() {
+		ImGui::ShowMetricsWindow();
 
+		if (ImGui::Begin("Viewport")) {
+			ImGui::Image(
+				m_viewportFrameBuffer.getColorAttachmentID(0),
+				ImVec2(640, 360),
+				ImVec2(0, 1),
+				ImVec2(1, 0)
+			);
+		}
+		ImGui::End();
 	}
 
 } // MK

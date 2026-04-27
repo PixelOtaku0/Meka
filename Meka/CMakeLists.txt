@@ -29,14 +29,17 @@ target_include_directories(glm INTERFACE "${CMAKE_CURRENT_SOURCE_DIR}/extern/glm
 add_library(glad STATIC "${CMAKE_CURRENT_SOURCE_DIR}/extern/glad/src/glad.c")
 target_include_directories(glad PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/extern/glad/include")
 
+# Add 'GLFW' as a subdirectory
+add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/extern/glfw")
+
 # Make 'ImGui' static library
 add_library(ImGui STATIC)
 file(GLOB ImGuiSrc CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/extern/ImGui/src/*.cpp")
 target_sources(ImGui PRIVATE "${ImGuiSrc}")
-target_include_directories(ImGui PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/extern/ImGui/include")
-
-# Add 'GLFW' as a subdirectory
-add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/extern/glfw")
+target_include_directories(ImGui PUBLIC
+    "${CMAKE_CURRENT_SOURCE_DIR}/extern/ImGui/include"
+    "${CMAKE_CURRENT_SOURCE_DIR}/extern/glfw/include/"
+)
 
 # Add 'Assimp' as a subdirectory
 add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/extern/assimp")
