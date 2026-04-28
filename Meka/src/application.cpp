@@ -172,7 +172,12 @@ namespace MK {
 		dispatcher.dispatch<AppTerminateEvent>([&](AppTerminateEvent& e) -> bool {
 			m_instance->m_running = false;
 			return true;
-			});
+		});
+
+		dispatcher.dispatch<MouseScrolledEvent>([&](MouseScrolledEvent& e) -> bool {
+			Input::SetMouseScroll(e.x, e.y);
+			return false;
+		});
 
 		// Propagate events down the layer stack
 		for (auto it = m_layerStack.end(); it != m_layerStack.begin();) {

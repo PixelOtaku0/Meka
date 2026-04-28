@@ -15,9 +15,6 @@ namespace MK {
 		f32 near_clip = 1.0f;
 		f32 far_clip = 1.0f;
 
-		vec3 local_pos = { 0.0f, 0.0f, 0.0f };
-		vec3 local_rotation = { 0.0f, 0.0f, 0.0f };
-
 		void Recalculate();
 		mat4 GetProj();
 

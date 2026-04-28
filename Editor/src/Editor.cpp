@@ -39,6 +39,9 @@ namespace MK {
 		glClearColor(0.1f, 0.2f, 0.2f, 1.0f);
 		glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 
+		vec2 scroll = Input::GetMouseScroll();
+		if (scroll.x + scroll.y != 0.0f) std::cout << "\033[32mscrollX: " << scroll.x << ", scrollY: " << scroll.y << "\033[0m\n";
+
 		// Unbind frame buffer.
 		m_viewportFrameBuffer.unbind();
 		Window::resetViewport();

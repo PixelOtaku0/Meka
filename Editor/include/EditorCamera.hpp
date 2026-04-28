@@ -33,6 +33,8 @@ namespace MK {
 		mat4 getView() const;
 
 	private:
+		void updateDirVectors();
+
 		void orbit(f32 dt);
 		void pan(f32 dt);
 		void fly(f32 dt);
@@ -51,6 +53,10 @@ namespace MK {
 		bool m_ShiftLock = false;							// capture mouse
 
 		CamMode m_camMode = CamMode::FLY;					// determines how u change your vantage point.
+
+		vec3 m_pivotPos = { 0.0f, 0.0f, 0.0f };
+		vec3 m_pivotRot = { 0.0f, 0.0f, 0.0f };
+		f32 m_distance = 8.0f;
 
 		f32 m_Speed = 10.0f;								// TODO: rethink this entire thing.
 

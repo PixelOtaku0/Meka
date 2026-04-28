@@ -4,6 +4,8 @@
 
 namespace MK {
 
+	class Application;
+
     //=============== KEYCODES ==============
 	constexpr i32 KEY_SPACE						= 32;
 	constexpr i32 KEY_APOSTROPHE				= 39;
@@ -178,6 +180,7 @@ namespace MK {
 	};
 
 	class Input {
+		friend class Application;
 	public:
 		static void Init();
 		static void Shutdown();
@@ -196,6 +199,11 @@ namespace MK {
 		static vec2 GetMouseDelta();
 		static void SetMouseMode(MouseMode mode);
 
+		static vec2 GetMouseScroll();
+
+	private:
+		static void SetMouseScroll(f32 x, f32 y);
+
 	private:
 		Input() = default;
 		static Input* m_instance;
@@ -212,6 +220,9 @@ namespace MK {
 
 		vec2 oldMousePos = { 0.0f, 0.0f };
 		vec2 deltaMousePos = { 0.0f, 0.0f };
+
+		u32 scrollTick = 0;
+		vec2 mouseScroll = { 0.0f, 0.0f };
 
 	};
 

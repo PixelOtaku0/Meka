@@ -39,11 +39,17 @@ namespace MK {
 			// poll events
 			glfwPollEvents();
 
-
-			// update mouse position data.
+			// update mouse data.
 			vec2 newMousePos = GetMousePos();
 			m_instance->deltaMousePos = newMousePos - m_instance->oldMousePos;
 			m_instance->oldMousePos = newMousePos;
+
+			if (m_instance->scrollTick != 0) {
+				m_instance->scrollTick -= 1;
+			}
+			else {
+				m_instance->mouseScroll.x = m_instance->mouseScroll.y = 0.0f;
+			}
 
 
 			// update the keyboard states.
@@ -131,6 +137,20 @@ namespace MK {
 
 			default: break;
 			}
+		}
+	}
+
+	vec2 Input::GetMouseScroll() {
+		if (m_instance) {
+			return m_instance->mouseScroll;
+		}
+		return { 0.0f, 0.0f };
+	}
+	void Input::SetMouseScroll(f32 x, f32 y) {
+		if (m_instance) {
+			m_instance->mouseScroll.x = x;
+			m_instance->mouseScroll.y = y;
+			m_instance->scrollTick = 1;
 		}
 	}
 
