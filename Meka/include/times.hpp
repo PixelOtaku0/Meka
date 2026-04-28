@@ -3,21 +3,26 @@
 #include "config.hpp"
 #include "application.hpp"
 
-// Make a scoped timer within 'Times' with the current function's function signature as a name.
-#ifdef __DEBUG__
-	#define ProfileScope() Times::makeProfile(__FUNCSIG__)
-#else
-	#define ProfileScope()
-#endif // __DEBUG__
+// Make a scoped timer within 'Times' with the current function's function signature as a name. TODO: make it prettier.
+#define ProfileScope() Times::ScopeTimer __scopeTimer##__COUNT__ = Times::makeProfile(__FUNCSIG__)
 
 namespace MK {
+
+	//
+	struct TimeStep {
+
+	};
+
+	// TODO: I might want to adjust this programaically, IDK.
+	static constexpr u64 profileSampleHistorySize = 10;
 
 	// The Meka Global Time Manager.
 	class Times {
 		friend struct ScopeTimer;
 		friend class Application;
-
-		// Records the time from it's creation to it's destruction in 'Times'
+	public:
+		
+		// Generates a profile sample
 		struct  ScopeTimer {
 			str name = "ScopeTimer";
 			f64 start = 0.0;
@@ -26,13 +31,12 @@ namespace MK {
 			~ScopeTimer();
 		};
 
-	public:
 		static f64 getTime();													// Returns the current time since epoch. Uses 'chrono'
 		static f64 getDeltaTime();												// Returns the delta time.
 		static f64 getActiveTime();												// Returns the time since 'Times' was initialized.
 
-		static ScopeTimer makeProfile(const char* name);
-		static const std::unordered_map<str, u64> getProfileIDs();
+		static ScopeTimer makeProfile(const char* name);						// create a new profile
+		static const std::unordered_map<str, u64>& getProfileIDs();				// 
 		static f64 getProfile(u64 ID);
 		static void SwapBuffers();
 
@@ -40,6 +44,7 @@ namespace MK {
 		static void Init();														// Initialize TimeManager singleton
 		static void Shutdown();													// Shutdown TimeManager singleton
 		static void Update();
+		
 
 	private:
 		Times() = default;
@@ -50,9 +55,11 @@ namespace MK {
 		f64 m_deltaTime = 0.0;													// time differance from last frame.
 		u64 m_frameCnt = 0;														// the number of frames since start of program.
 
-		u8 m_activeIndex = 0;													// current buffer index.
-		std::vector<f64> m_perfSamples = {};									// perf sample values for both 'active' and 'storage' buffers.
-		std::unordered_map<str, u64> m_perfIDs = {};							// string to perf sample index.
+		u8 m_readIndex = 0;														// index of buffer to be read from.
+		u8 m_writeIndex = 1;													// index of buffer to store to.
+		std::vector<f64> m_profileSamples = {};									// perf sample values for both 'active' and 'storage' buffers.
+		std::vector<std::vector<f64>> m_profileSampleHistory = {};				// perf sample history.
+		std::unordered_map<str, u64> m_profileIDs = {};							// string to perf sample index.
 	};
 
 } // MK

@@ -1,4 +1,5 @@
 #include <application.hpp>
+#include <imgui.h>
 
 namespace MK {
 
@@ -53,6 +54,15 @@ namespace MK {
 			// update the layers
 			m_instance->m_imGuiLayer->Begin();
 			for (auto& layer : m_instance->m_layerStack) layer->OnUIRender();
+
+			// profiler window
+			if (ImGui::Begin("Profiler Window")) {
+				for (auto& [k, v] : Times::getProfileIDs()) {
+					ImGui::Text("%-36s: %f ms", k.c_str(), Times::getProfile(v) * 1000.0);
+				}
+			}
+			ImGui::End();
+
 			m_instance->m_imGuiLayer->End();
 
 			// swap buffers

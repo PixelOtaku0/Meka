@@ -32,7 +32,7 @@ namespace MK {
 
 
 	f64 Times::getTime() {
-		return std::chrono::duration<f64>(std::chrono::system_clock::now().time_since_epoch()).count();;
+		return std::chrono::duration<f64>(std::chrono::steady_clock::now().time_since_epoch()).count();
 	}
 	f64 Times::getDeltaTime() {
 		if (m_instance) return m_instance->m_deltaTime;
@@ -46,23 +46,51 @@ namespace MK {
 	Times::ScopeTimer Times::makeProfile(const char* name) {
 		return ScopeTimer(name);
 	}
-	const std::unordered_map<str, u64> Times::getProfileIDs() {
-		if (m_instance) return m_instance->m_perfIDs;
+	const std::unordered_map<str, u64>& Times::getProfileIDs() {
+		if (m_instance) return m_instance->m_profileIDs;
 		return {};
 	}
-	f64 Times::getProfile(u64 ID) {
+	f64 Times::getProfile(u64 id) {
 		if (m_instance) {
-			m_assert((ID < m_instance->m_perfIDs.size()), "PerfID out of range!");
+			m_assert(((id * 2) < m_instance->m_profileSamples.size()), "PerfID out of range!");
 
-			u64 storageIndex = (m_instance->m_activeIndex + 1) % 2;
-			return m_instance->m_perfSamples[ID + storageIndex];
+			// generate smoothed profile
+			auto& ProfileHistoryBuffer = m_instance->m_profileSampleHistory[id];
+			if (ProfileHistoryBuffer.size() == 0) return 0.0;
+
+			f64 sum = 0.0;
+			for (auto& value : ProfileHistoryBuffer) {
+				sum += value;
+			}
+
+			// return arithmetic mean/average of the values in the history buffer.
+			return sum / ProfileHistoryBuffer.size();
 		}
 		return 0.0;
 	}
 	void Times::SwapBuffers() {
 		if (m_instance) {
-			for (auto& [k, v] : m_instance->m_perfIDs) std::swap(m_instance->m_perfSamples[v], m_instance->m_perfSamples[v + 1]);
-			m_instance->m_activeIndex = (m_instance->m_activeIndex + 1) % 2;
+			// switches from 1-0 or from 0-1.
+			m_instance->m_readIndex ^= 1;
+			m_instance->m_writeIndex ^= 1;
+
+			// update buffer values
+			for (u64 id = 0; (id * 2) < m_instance->m_profileSamples.size(); id++) {
+
+				// 1. reset write buffer
+				m_instance->m_profileSamples[id * 2 + m_instance->m_writeIndex] = 0.0f;
+
+				// 2. save read data in history buffer
+				auto& ProfileHistoryBuffer = m_instance->m_profileSampleHistory[id];
+
+				// add current read value to the history buffer. no need to validate ID, it's already been done.
+				ProfileHistoryBuffer.push_back(m_instance->m_profileSamples[id * 2 + m_instance->m_readIndex]);
+
+				// if history buffer size is above maximum, remove the least recent profile.
+				if (ProfileHistoryBuffer.size() > profileSampleHistorySize) {
+					ProfileHistoryBuffer.erase(ProfileHistoryBuffer.begin());
+				}
+			}
 		}
 	}
 
@@ -71,18 +99,20 @@ namespace MK {
 	}
 	Times::ScopeTimer::~ScopeTimer() {
 		if (m_instance) {
-			auto& PerfIDs = m_instance->m_perfIDs;
-			auto& PerfSamples = m_instance->m_perfSamples;
+			auto& ProfileIDs = m_instance->m_profileIDs;
+			auto& ProfileSamples = m_instance->m_profileSamples;
+			auto& ProfileHistory = m_instance->m_profileSampleHistory;
 
 			// add perf sample if it doesn't exist yet
-			if (PerfIDs.find(name) == PerfIDs.end()) {
-				PerfIDs[name] = PerfSamples.size();
-				PerfSamples.resize(PerfSamples.size() + 2, 0.0);
+			if (ProfileIDs.find(name) == ProfileIDs.end()) {
+				ProfileIDs[name] = static_cast<u64>(ProfileSamples.size() / 2);		// return to the new perfID
+				ProfileSamples.resize(ProfileSamples.size() + 2, 0.0);				// resize perfSample array size such that there's two extra slots for the new perfID
+				ProfileHistory.emplace_back().reserve(profileSampleHistorySize);
 			}
 
-			// update the perf sample in the current/inactive/back
-			u64 storageIndex = (m_instance->m_activeIndex + 1) % 2;
-			PerfSamples[PerfIDs[name] + storageIndex] = Times::getTime() - start;
+			// update the perf sample in the current/inactive/back. Add because the function may be called multiple times in a frame.
+			f64 end = Times::getTime();
+			ProfileSamples[ProfileIDs[name] * 2 + m_instance->m_writeIndex] += end - start;
 		}
 	}
 

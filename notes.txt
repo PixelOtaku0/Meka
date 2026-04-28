@@ -1,473 +1,187 @@
-c++ is really starting to tick me off (or maybe it's just my bad code). For whatever reason, my app stopped compiling and
-I've been getting errors related to files failing to find/include stuff from the standard library. Here's a diff since my
-last commit, maybe I did something wrong (Note: I've been tryna work on the profiler for my engine so please don't judge
-it yet, I haven't even tested it yet):
+I've implemented something of the sort before but not to this scale. Either way, here's the code
+please inform me if you spot anything funky with my implementation:
 
-Git diff
+times.hpp
 ```
-Author:   
-Committer:   
-Parent: e00509ff3b0c733abc527fbc803645270f93b1d6 (Alright, I belive I've got ImGui into the project (at least, it compiles). Now, Imma move on to the rest of the ImGui injection)
-Branch: 
-Follows: 
-Precedes: 
+#pragma once
 
-    Local uncommitted changes, not checked in to index
+#include "config.hpp"
+#include "application.hpp"
 
--------------------------- Editor/include/Editor.hpp --------------------------
-index eb011a1..89840c7 100644
-@@ -12,18 +12,10 @@ namespace MK {
- 		virtual void OnDetach() override;
- 		virtual void OnEvent(Event& e) override;
- 		virtual void OnUpdate(f32 dt) override;
--		virtual void OnUIRender(UI::UIContext& ui) override;
-+		virtual void OnUIRender() override;
- 
- 	private:
--
--		std::vector<f32> verts;
--		std::vector<u32> indices;
--
--		VertexArray vao;
--		VertexBuffer vbo;
--		IndexBuffer ibo;
--		
--		AssetHandle shader0 = {};
-+		FrameBuffer m_viewportFrameBuffer;
- 	};
- 
- } // MK
-\ No newline at end of file
+// Make a scoped timer within 'Times' with the current function's function signature as a name. TODO: make it prettier.
+#define ProfileScope() Times::ScopeTimer __scopeTimer##__COUNT__ = Times::makeProfile(__FUNCSIG__)
 
----------------------------- Editor/src/Editor.cpp ----------------------------
-index 9bc2e04..542bde0 100644
-@@ -1,55 +1,17 @@
- #include <Editor.hpp>
-+#include <imgui.h>
- 
- namespace MK {
- 
- 	void Editor::OnAttach() {
- 
--		// Setup OpenGL Objects
--		verts = {
--			-0.5f, -0.5f,
--			 0.0f,  0.5f,
--			 0.5f, -0.5f,
--		};
--
--		indices = {
--			1, 0, 2
--		};
--
--		vao.bind();
--
--		vbo.bind();
--		vbo.setData(verts.data(), verts.size() * sizeof(f32));
--		vbo.setLayout({
--			AttribType::FLOAT2
--		});
--
--		ibo.bind();
--		ibo.setData(indices.data(), indices.size() * sizeof(u32));
--
--		vao.unbind();
--
--		// Make the shader
--		ShaderCreateConfig shaderCreateConfig0 = {};
--		shaderCreateConfig0.vertSrc = R"(
--			#version 430 core
--
--			layout (location = 0) in vec2 aPos;
--
--			void main() {
--				gl_Position = vec4(aPos, 0.0, 1.0);
--			}
--		)";
--		shaderCreateConfig0.fragSrc = R"(
--			#version 430 core
--
--			layout (location = 0) out vec4 fragColor;
--
--			void main() {
--				fragColor = vec4(1.0, 0.0, 0.0, 1.0);
--			}
--		)";
--
--		shader0 = AssetManager::makeShader("shader0", shaderCreateConfig0);
-+		// Create Frame Buffer
-+		FrameBufferCreateConfig frameBufferCreateConfig = {};
-+		frameBufferCreateConfig.width = 640;
-+		frameBufferCreateConfig.height = 360;
-+		frameBufferCreateConfig.depthAttachment = TextureFormat::D24S8;
-+		frameBufferCreateConfig.colorAttachments = { TextureFormat::RGBA };
-+		m_viewportFrameBuffer.setData(frameBufferCreateConfig);
- 
- 	}
- 	void Editor::OnDetach() {
-@@ -63,24 +25,37 @@ namespace MK {
- 		});
- 	}
- 	void Editor::OnUpdate(f32 dt) {
-+		ProfileScope();
- 
--		MakeScopedTimer;
--
--		glClearColor(0.9f, 0.3f, 0.9f, 1.0f);
-+		// Clear default frame buffer attachments.
-+		glClearColor(0.1f, 0.1f, 0.1f, 1.0f);
- 		glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
- 
--		Ref<Shader> shader = AssetManager::getShader(shader0);
--		shader->bind();
-+		// Bind frame buffer.
-+		m_viewportFrameBuffer.bind();
-+		Window::setViewport(640, 360);
-+
-+		// Clear frame buffer attachments.
-+		glClearColor(0.1f, 0.2f, 0.2f, 1.0f);
-+		glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
- 
--		vao.bind();
--		vbo.bind();
--		ibo.bind();
--		glDrawElements(GL_TRIANGLES, indices.size(), GL_UNSIGNED_INT, (void*)0);
--		vao.unbind();
-+		// Unbind frame buffer.
-+		m_viewportFrameBuffer.unbind();
-+		Window::resetViewport();
- 
- 	}
--	void Editor::OnUIRender(UI::UIContext& ui) {
--
-+	void Editor::OnUIRender() {
-+		ImGui::ShowMetricsWindow();
-+
-+		if (ImGui::Begin("Viewport")) {
-+			ImGui::Image(
-+				m_viewportFrameBuffer.getColorAttachmentID(0),
-+				ImVec2(640, 360),
-+				ImVec2(0, 1),
-+				ImVec2(1, 0)
-+			);
-+		}
-+		ImGui::End();
- 	}
- 
- } // MK
-\ No newline at end of file
+namespace MK {
 
------------------------------ Editor/src/main.cpp -----------------------------
-index 17843af..cf35c77 100644
-@@ -1,7 +1,6 @@
- #include <Meka/Meka.hpp>
- #include <Editor.hpp>
- 
--#define __DEBUG__
- 
- int main() {
- 
+	//
+	struct TimeStep {
 
------------------------------ Meka/CMakeLists.txt -----------------------------
-index f9a2349..56ad934 100644
-@@ -29,14 +29,17 @@ target_include_directories(glm INTERFACE "${CMAKE_CURRENT_SOURCE_DIR}/extern/glm
- add_library(glad STATIC "${CMAKE_CURRENT_SOURCE_DIR}/extern/glad/src/glad.c")
- target_include_directories(glad PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/extern/glad/include")
- 
-+# Add 'GLFW' as a subdirectory
-+add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/extern/glfw")
-+
- # Make 'ImGui' static library
- add_library(ImGui STATIC)
- file(GLOB ImGuiSrc CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/extern/ImGui/src/*.cpp")
- target_sources(ImGui PRIVATE "${ImGuiSrc}")
--target_include_directories(ImGui PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/extern/ImGui/include")
--
--# Add 'GLFW' as a subdirectory
--add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/extern/glfw")
-+target_include_directories(ImGui PUBLIC
-+    "${CMAKE_CURRENT_SOURCE_DIR}/extern/ImGui/include"
-+    "${CMAKE_CURRENT_SOURCE_DIR}/extern/glfw/include/"
-+)
- 
- # Add 'Assimp' as a subdirectory
- add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/extern/assimp")
+	};
 
-------------------------- Meka/include/application.hpp -------------------------
-index e76c7cb..3b91992 100644
-@@ -1,10 +1,12 @@
- #pragma once
- 
-+#include "config.hpp"
- #include "times.hpp"
- #include "event.hpp"
- #include "window.hpp"
- #include "input.hpp"
- #include "layer.hpp"
-+#include "ImGuiLayer.hpp"
- #include "assets.hpp"
- 
- namespace MK {
-@@ -29,7 +31,6 @@ namespace MK {
- 		// Layers
- 		static void pushLayer(Ref<Layer> layer);										// Add a layer to the top of the layerStack.
- 		static void popLayer(Ref<Layer> layer);											// Pop a layer from the top of the layerStack.
--
- 		static void pushOverlay(Ref<Layer> layer);										// Add an overlay to the top of the layerStack.
- 		static void popOverlay(Ref<Layer> layer);										// Pop an overlay from the top of the layerStack.
- 
-@@ -49,6 +50,8 @@ namespace MK {
- 	private:
- 		bool m_running = false;
- 		LayerStack m_layerStack;
-+
-+		Ref<ImGuiLayer> m_imGuiLayer = nullptr;
- 		Ref<UI::UIRenderer> m_renderer = nullptr;
- 	};
- 
+	// TODO: I might want to adjust this programaically, IDK.
+	static constexpr u64 profileSampleHistorySize = 10;
 
----------------------------- Meka/include/layer.hpp ----------------------------
-index b45db8a..4ca7813 100644
-@@ -17,7 +17,7 @@ namespace MK {
- 		virtual void OnDetach() {};															// Called when layer is detached.
- 		virtual void OnEvent(Event& e) {};													// Called when an event occurs.
- 		virtual void OnUpdate(f32 dt) {};													// Called every frame.
--		virtual void OnUIRender(UI::UIContext& ui) {};										// Called every frame during UI updates.
-+		virtual void OnUIRender() {};														// Called every frame during UI updates.
- 	};
- 
- 
-@@ -29,10 +29,8 @@ namespace MK {
- 
- 		void pushLayer(Ref<Layer> layer);													// Add a layer to the top of the layerStack.
- 		void popLayer(Ref<Layer> layer);													// Pop a layer from the top of the layerStack.
--
- 		void pushOverlay(Ref<Layer> layer);													// Add an overlay to the top of the layerStack.
- 		void popOverlay(Ref<Layer> layer);													// Pop an overlay from the top of the layerStack.
--
- 		void clear();																		// Clear layerStack.
- 
- 		// This will enable for-each loop iteration of objects.
+	// The Meka Global Time Manager.
+	class Times {
+		friend struct ScopeTimer;
+		friend class Application;
+	public:
+		
+		// Generates a profile sample
+		struct  ScopeTimer {
+			str name = "ScopeTimer";
+			f64 start = 0.0;
 
----------------------------- Meka/include/times.hpp ----------------------------
-index e803a52..77d5ccb 100644
-@@ -4,12 +4,18 @@
- #include "application.hpp"
- 
- // Make a scoped timer within 'Times' with the current function's function signature as a name.
--#define MakeScopedTimer Times::makeProfile(__FUNCSIG__)
-+#ifdef __DEBUG__
-+	#define ProfileScope() Times::makeProfile(__FUNCSIG__)
-+#else
-+	#define ProfileScope()
-+#endif // __DEBUG__
- 
- namespace MK {
- 
- 	// The Meka Global Time Manager.
- 	class Times {
-+		friend struct ScopeTimer;
-+		friend class Application;
- 
- 		// Records the time from it's creation to it's destruction in 'Times'
- 		struct  ScopeTimer {
-@@ -20,16 +26,15 @@ namespace MK {
- 			~ScopeTimer();
- 		};
- 
--		friend struct ScopeTimer;
--		friend class Application;
--
- 	public:
--
- 		static f64 getTime();													// Returns the current time since epoch. Uses 'chrono'
- 		static f64 getDeltaTime();												// Returns the delta time.
- 		static f64 getActiveTime();												// Returns the time since 'Times' was initialized.
- 
- 		static ScopeTimer makeProfile(const char* name);
-+		static const std::unordered_map<str, u64> getProfileIDs();
-+		static f64 getProfile(u64 ID);
-+		static void SwapBuffers();
- 
- 	private:
- 		static void Init();														// Initialize TimeManager singleton
-@@ -43,11 +48,11 @@ namespace MK {
- 		f64 m_totalTime = 0.0;													// Total time since start of program.
- 		f64 m_lastFrameTime = 0.0;												// start time of previous frame.
- 		f64 m_deltaTime = 0.0;													// time differance from last frame.
--
- 		u64 m_frameCnt = 0;														// the number of frames since start of program.
- 
--		std::unordered_map<str, f64> m_perfIDs;									// performance sample IDs
--
-+		u8 m_activeIndex = 0;													// current buffer index.
-+		std::vector<f64> m_perfSamples = {};									// perf sample values for both 'active' and 'storage' buffers.
-+		std::unordered_map<str, u64> m_perfIDs = {};							// string to perf sample index.
- 	};
- 
- } // MK
-\ No newline at end of file
+			ScopeTimer(const str& name);
+			~ScopeTimer();
+		};
 
---------------------------- Meka/src/application.cpp ---------------------------
-index 9056245..6cf3100 100644
-@@ -1,30 +1,5 @@
- #include <application.hpp>
- 
--
--static struct MemStats {
--
--	bool initialized = false;
--	u64 usage = 0;
--
--	void Init() { initialized = true; }
--	void Shutdown() { initialized = false; }
--
--} memStats;
--
--void* operator new(size_t size) {
--	if (memStats.initialized) {
--		memStats.usage += size;
--	}
--	return malloc(size);
--}
--
--void operator delete(void* ptr, size_t size) {
--	if (memStats.initialized) {
--		memStats.usage -= size;
--	}
--	free(ptr);
--}
--
- namespace MK {
- 
- 	Application* Application::m_instance = nullptr;
-@@ -36,7 +11,6 @@ namespace MK {
- 			m_instance = new Application();
- 
- 			//====> Init Subsystems
--			memStats.Init();
- 			Times::Init();
- 			Window::Init();
- 			Window::Setup(spec.Width, spec.Height, spec.Title);
-@@ -44,7 +18,8 @@ namespace MK {
- 			Input::Init();
- 			AssetManager::Init();
- 
--			// Init UIRenderer
-+			m_instance->m_imGuiLayer = MakeRef<ImGuiLayer>();
-+			pushOverlay(m_instance->m_imGuiLayer);
- 			m_instance->m_renderer = MakeRef<UI::UIRenderer>();
- 		}
- 	}
-@@ -75,26 +50,16 @@ namespace MK {
- 			// update the layers
- 			for (auto& layer : m_instance->m_layerStack) layer->OnUpdate(Times::getDeltaTime());
- 
--			// draw ui
--			ivec2 dims = Window::getSize();
--			UI::UIContext ui;
--
--			//===> Configure the OpenGL State for UI rendering.
--			glDisable(GL_DEPTH_TEST);
--			glDisable(GL_CULL_FACE);
--			glDepthMask(GL_FALSE);
--			glEnable(GL_BLEND);
--			glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
--
- 			// update the layers
--			ui.beginFrame({ 0.0f, 0.0f, (f32)dims.x, (f32)dims.y });
--			for (auto& layer : m_instance->m_layerStack) layer->OnUIRender(ui);
--			ui.endFrame();
-+			m_instance->m_imGuiLayer->Begin();
-+			for (auto& layer : m_instance->m_layerStack) layer->OnUIRender();
-+			ImGui::End();
- 
--			m_instance->m_renderer->draw(ui);
-+			m_instance->m_imGuiLayer->End();
- 
- 			// swap buffers
- 			glfwSwapBuffers(Window::GetNative());
-+			Times::SwapBuffers();
- 		}
- 	}
- 
-@@ -116,18 +81,10 @@ namespace MK {
- 		Input::Shutdown();							// shutdown input
- 		Window::Shutdown();							// shutdown window
- 		Times::Shutdown();							// shutdown times
--		memStats.Shutdown();						// shutdown memStats
- 
- 		//====> Delete Application Instance	
- 		delete m_instance;
- 		m_instance = nullptr;
--
--		if (memStats.usage > 0) {
--			std::cout << "You have a " << memStats.usage << " byte(s) memory leak!!\n";
--		}
--		else {
--			std::cout << "All memory successfully freed!!\n";
--		}
- 	}
- 
- 
+		static f64 getTime();													// Returns the current time since epoch. Uses 'chrono'
+		static f64 getDeltaTime();												// Returns the delta time.
+		static f64 getActiveTime();												// Returns the time since 'Times' was initialized.
 
------------------------------- Meka/src/times.cpp ------------------------------
-index 79de6b4..02f6919 100644
-@@ -32,7 +32,7 @@ namespace MK {
- 
- 
- 	f64 Times::getTime() {
--		return static_cast<f64>(std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::system_clock::now().time_since_epoch()).count() / 1000.0);
-+		return static_cast<f64>(std::chrono::duration_cast<std::chrono::seconds>(std::chrono::system_clock::now().time_since_epoch()).count());
- 	}
- 	f64 Times::getDeltaTime() {
- 		if (m_instance) return m_instance->m_deltaTime;
-@@ -46,13 +46,43 @@ namespace MK {
- 	Times::ScopeTimer Times::makeProfile(const char* name) {
- 		return ScopeTimer(name);
- 	}
-+	const std::unordered_map<str, u64> Times::getProfileIDs() {
-+		if (m_instance) return m_instance->m_perfIDs;
-+		return {};
-+	}
-+	f64 Times::getProfile(u64 ID) {
-+		if (m_instance) {
-+			m_assert((ID < m_instance->m_perfIDs.size()), "PerfID out of range!");
- 
-+			u64 storageIndex = (m_instance->m_activeIndex + 1) % 2;
-+			return m_instance->m_perfSamples[ID + storageIndex];
-+		}
-+	}
-+	void Times::SwapBuffers() {
-+		if (m_instance) {
-+			for (auto& [k, v] : m_instance->m_perfIDs) std::swap(m_instance->m_perfSamples[v], m_instance->m_perfSamples[v + 1]);
-+			m_instance->m_activeIndex = (m_instance->m_activeIndex + 1) % 2;
-+		}
-+	}
- 
- 	Times::ScopeTimer::ScopeTimer(const str& name) : name(name) {
--		start = (m_instance) ? m_instance->getTime() : 0.0f;
-+		start = (m_instance) ? Times::getTime() : 0.0f;
- 	}
- 	Times::ScopeTimer::~ScopeTimer() {
--		if (m_instance) m_instance->m_perfIDs[name] = Times::getTime() - start;
-+		if (m_instance) {
-+			auto& PerfIDs = m_instance->m_perfIDs;
-+			auto& PerfSamples = m_instance->m_perfSamples;
-+
-+			// add perf sample if it doesn't exist yet
-+			if (PerfIDs.find(name) == PerfIDs.end()) {
-+				PerfIDs.at(name) = PerfSamples.size();
-+				PerfSamples.resize(PerfSamples.size() + 2, 0.0);
-+			}
-+
-+			// update the perf sample in the current/inactive/back
-+			u64 storageIndex = (m_instance->m_activeIndex + 1) % 2;
-+			PerfSamples[PerfIDs.at(name) + storageIndex] = Times::getTime() - start;
-+		}
- 	}
- 
- } // MK
-\ No newline at end of file
+		static ScopeTimer makeProfile(const char* name);						// create a new profile
+		static const std::unordered_map<str, u64> getProfileIDs();
+		static f64 getProfile(u64 ID);
+		static void SwapBuffers();
 
+	private:
+		static void Init();														// Initialize TimeManager singleton
+		static void Shutdown();													// Shutdown TimeManager singleton
+		static void Update();
+		
+
+	private:
+		Times() = default;
+		static Times* m_instance;
+
+		f64 m_totalTime = 0.0;													// Total time since start of program.
+		f64 m_lastFrameTime = 0.0;												// start time of previous frame.
+		f64 m_deltaTime = 0.0;													// time differance from last frame.
+		u64 m_frameCnt = 0;														// the number of frames since start of program.
+
+		u8 m_activeIndex = 0;													// index of buffer to be read from.
+		u8 m_storageIndex = 1;													// index of buffer to store to.
+		std::vector<f64> m_profileSamples = {};									// perf sample values for both 'active' and 'storage' buffers.
+		std::vector<std::vector<f64>> m_profileSampleHistory = {};				// perf sample history.
+		std::unordered_map<str, u64> m_profileIDs = {};							// string to perf sample index.
+	};
+
+} // MK
+```
+
+times.cpp
+```
+#include <times.hpp>
+
+namespace MK {
+
+	// Initialize TimeManager Singleton
+	Times* Times::m_instance = nullptr;
+
+	void Times::Init() {
+		if (m_instance == nullptr) {
+			m_instance = new Times();
+		}
+	}
+	void Times::Shutdown() {
+		if (m_instance) {
+			delete m_instance;
+			m_instance = nullptr;
+		}
+	}
+
+	void Times::Update() {
+		if (m_instance) {
+			// Update delta time
+			f64 current_time = getTime();
+			m_instance->m_deltaTime = std::clamp(current_time - m_instance->m_lastFrameTime, 0.001, 0.0333);		// clamp between 30FPS and 1000FPS
+			m_instance->m_lastFrameTime = current_time;
+
+			// Accumulate timers
+			m_instance->m_totalTime += m_instance->m_deltaTime;
+			m_instance->m_frameCnt += 1;
+		}
+	}
+
+
+	f64 Times::getTime() {
+		return std::chrono::duration<f64>(std::chrono::steady_clock::now().time_since_epoch()).count();
+	}
+	f64 Times::getDeltaTime() {
+		if (m_instance) return m_instance->m_deltaTime;
+		return 0.0;
+	}
+	f64 Times::getActiveTime() {
+		if (m_instance) return m_instance->m_totalTime;
+		return 0.0;
+	}
+
+	Times::ScopeTimer Times::makeProfile(const char* name) {
+		return ScopeTimer(name);
+	}
+	const std::unordered_map<str, u64> Times::getProfileIDs() {
+		if (m_instance) return m_instance->m_profileIDs;
+		return {};
+	}
+	f64 Times::getProfile(u64 id) {
+		if (m_instance) {
+			m_assert(((id * 2) < m_instance->m_profileSamples.size()), "PerfID out of range!");
+
+			// generate smoothed profile
+			auto& ProfileHistoryBuffer = m_instance->m_profileSampleHistory[id];
+
+			f64 sum = 0.0;
+			for (auto& value : ProfileHistoryBuffer) {
+				sum += value;
+			}
+
+			// return arithmetic mean/average of the values in the history buffer.
+			return sum / ProfileHistoryBuffer.size();
+		}
+		return 0.0;
+	}
+	void Times::SwapBuffers() {
+		if (m_instance) {
+			// switches from 1-0 or from 0-1.
+			m_instance->m_activeIndex ^= 1;
+			m_instance->m_storageIndex ^= 1;
+
+			// store value in active buffer to the perf history buffer.
+			for (u64 id = 0; (id * 2) < m_instance->m_profileSamples.size(); id++) {
+				auto& ProfileHistoryBuffer = m_instance->m_profileSampleHistory[id];
+
+				// add current read value to the history buffer. no need to validate ID, it's already been done.
+				ProfileHistoryBuffer.push_back(m_instance->m_profileSamples[id * 2 + m_instance->m_activeIndex]);
+
+				// if history buffer size is above maximum, remove the least recent profile.
+				if (ProfileHistoryBuffer.size() > profileSampleHistorySize) {
+					ProfileHistoryBuffer.erase(ProfileHistoryBuffer.begin());
+				}
+			}
+		}
+	}
+
+	Times::ScopeTimer::ScopeTimer(const str& name) : name(name) {
+		start = (m_instance) ? Times::getTime() : 0.0f;
+	}
+	Times::ScopeTimer::~ScopeTimer() {
+		if (m_instance) {
+			auto& ProfileIDs = m_instance->m_profileIDs;
+			auto& ProfileSamples = m_instance->m_profileSamples;
+			auto& ProfileHistory = m_instance->m_profileSampleHistory;
+
+			// add perf sample if it doesn't exist yet
+			if (ProfileIDs.find(name) == ProfileIDs.end()) {
+				ProfileIDs[name] = static_cast<u64>(ProfileSamples.size() / 2);		// return to the new perfID
+				ProfileSamples.resize(ProfileSamples.size() + 2, 0.0);				// resize perfSample array size such that there's two extra slots for the new perfID
+				ProfileHistory.emplace_back().reserve(profileSampleHistorySize);
+			}
+
+			// update the perf sample in the current/inactive/back
+			ProfileSamples[ProfileIDs[name] * 2 + m_instance->m_storageIndex] = Times::getTime() - start;
+		}
+	}
+
+} // MK
 ```
