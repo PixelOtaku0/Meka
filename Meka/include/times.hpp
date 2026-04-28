@@ -4,17 +4,17 @@
 #include "application.hpp"
 
 // Make a scoped timer within 'Times' with the current function's function signature as a name. TODO: make it prettier.
-#define ProfileScope() Times::ScopeTimer __scopeTimer##__COUNT__ = Times::makeProfile(__FUNCSIG__)
+#define ProfileScope() Times::ScopeTimer __scopeTimer__##__LINE__ = Times::makeProfile(__FUNCSIG__)
 
 namespace MK {
 
-	//
+	// time step
 	struct TimeStep {
 
 	};
 
 	// TODO: I might want to adjust this programaically, IDK.
-	static constexpr u64 profileSampleHistorySize = 10;
+	static constexpr u64 profileSampleHistorySize = 8;
 
 	// The Meka Global Time Manager.
 	class Times {

@@ -55,13 +55,36 @@ namespace MK {
 			m_instance->m_imGuiLayer->Begin();
 			for (auto& layer : m_instance->m_layerStack) layer->OnUIRender();
 
-			// profiler window
-			if (ImGui::Begin("Profiler Window")) {
-				for (auto& [k, v] : Times::getProfileIDs()) {
-					ImGui::Text("%-36s: %f ms", k.c_str(), Times::getProfile(v) * 1000.0);
+			// toggle profiler window.
+			if (Input::IsKeyJustPressed(KEY_F3)) m_instance->m_profilerOpen = !m_instance->m_profilerOpen;
+
+			// show profiler overlay.
+			if (m_instance->m_profilerOpen) {
+				ImGuiIO& io = ImGui::GetIO();
+				ImGuiWindowFlags window_flags = ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoDocking | ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoFocusOnAppearing | ImGuiWindowFlags_NoNav;
+				
+				const ImGuiViewport* viewport = ImGui::GetMainViewport();
+				ImVec2 work_pos = viewport->WorkPos;
+				ImVec2 work_size = viewport->WorkSize;
+				ImVec2 window_pos, window_pos_pivot;
+				window_pos.x = work_pos.x + 8.0f;
+				window_pos.y = work_pos.y + 8.0f;
+				window_pos_pivot.x = 0.0f;
+				window_pos_pivot.y = 0.0f;
+				ImGui::SetNextWindowPos(window_pos, ImGuiCond_Always, window_pos_pivot);
+				ImGui::SetNextWindowViewport(viewport->ID);
+
+				ImGui::SetNextWindowBgAlpha(0.35f);
+				if (ImGui::Begin("ScopeProfilerWindow", (bool*)0, window_flags)) {
+					ImGui::Text("Scope Profiler");
+					ImGui::Separator();
+
+					for (auto& [k, v] : Times::getProfileIDs()) {
+						ImGui::Text("%-48s: %f ms", k.c_str(), Times::getProfile(v) * 1000.0);
+					}
 				}
+				ImGui::End();
 			}
-			ImGui::End();
 
 			m_instance->m_imGuiLayer->End();
 
@@ -141,7 +164,7 @@ namespace MK {
 		dispatcher.dispatch<AppTerminateEvent>([&](AppTerminateEvent& e) -> bool {
 			m_instance->m_running = false;
 			return true;
-		});
+			});
 
 		// Propagate events down the layer stack
 		for (auto it = m_layerStack.end(); it != m_layerStack.begin();) {

@@ -49,6 +49,7 @@ namespace MK {
 
 	private:
 		bool m_running = false;
+		bool m_profilerOpen = false;
 		LayerStack m_layerStack;
 
 		Ref<ImGuiLayer> m_imGuiLayer = nullptr;

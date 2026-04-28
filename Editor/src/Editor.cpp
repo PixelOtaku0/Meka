@@ -47,8 +47,6 @@ namespace MK {
 	void Editor::OnUIRender() {
 		ProfileScope();
 
-		ImGui::ShowMetricsWindow();
-
 		if (ImGui::Begin("Viewport")) {
 			ImGui::Image(
 				m_viewportFrameBuffer.getColorAttachmentID(0),
