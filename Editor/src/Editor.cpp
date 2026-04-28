@@ -22,7 +22,7 @@ namespace MK {
 		dispatcher.dispatch<WindowCloseEvent>([](WindowCloseEvent& e) -> bool {
 			Application::Terminate();
 			return false;
-		});
+			});
 	}
 	void Editor::OnUpdate(f32 dt) {
 		ProfileScope();
@@ -47,15 +47,49 @@ namespace MK {
 	void Editor::OnUIRender() {
 		ProfileScope();
 
-		if (ImGui::Begin("Viewport")) {
-			ImGui::Image(
-				m_viewportFrameBuffer.getColorAttachmentID(0),
-				ImVec2(640, 360),
-				ImVec2(0, 1),
-				ImVec2(1, 0)
-			);
+		const ImGuiViewport* viewport = ImGui::GetMainViewport();
+		ImGui::SetNextWindowPos(viewport->WorkPos);
+		ImGui::SetNextWindowSize(viewport->WorkSize);
+		ImGui::SetNextWindowViewport(viewport->ID);
+
+		ImGuiWindowFlags window_flags = 0;
+		window_flags |= ImGuiWindowFlags_MenuBar;
+		window_flags |= ImGuiWindowFlags_NoDocking;
+		window_flags |= ImGuiWindowFlags_NoTitleBar;
+		window_flags |= ImGuiWindowFlags_NoCollapse;
+		window_flags |= ImGuiWindowFlags_NoResize;
+		window_flags |= ImGuiWindowFlags_NoMove;
+		window_flags |= ImGuiWindowFlags_NoBringToFrontOnFocus;
+		window_flags |= ImGuiWindowFlags_NoNavFocus;
+
+		ImGui::PushStyleVar(ImGuiStyleVar_WindowRounding, 0.0f);
+		ImGui::PushStyleVar(ImGuiStyleVar_WindowBorderSize, 0.0f);
+		if (ImGui::Begin("FullScreenWindow", (bool*)0, window_flags)) {
+
+			// Submit the DockSpace
+			ImGuiIO& io = ImGui::GetIO();
+			if (io.ConfigFlags & ImGuiConfigFlags_DockingEnable) {
+				ImGuiID dockspace_id = ImGui::GetID("MainEditorDockSpace");
+				ImGui::DockSpace(dockspace_id, ImVec2(0.0f, 0.0f), ImGuiDockNodeFlags_None);
+			}
+
+			// Content goes here
+
+			// 1. Viewport
+			if (ImGui::Begin("Viewport")) {
+				ImGui::Image(
+					m_viewportFrameBuffer.getColorAttachmentID(0),
+					ImVec2(),
+					ImVec2(0, 1),
+					ImVec2(1, 0)
+				);
+			}
+			ImGui::End();
+
 		}
+		ImGui::PopStyleVar(2);
 		ImGui::End();
+
 	}
 
 } // MK

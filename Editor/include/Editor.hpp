@@ -16,6 +16,8 @@ namespace MK {
 
 	private:
 		FrameBuffer m_viewportFrameBuffer;
+
+		Ref<Scene> m_scene = nullptr;
 	};
 
 } // MK

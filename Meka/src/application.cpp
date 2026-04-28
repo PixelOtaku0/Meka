@@ -61,8 +61,16 @@ namespace MK {
 			// show profiler overlay.
 			if (m_instance->m_profilerOpen) {
 				ImGuiIO& io = ImGui::GetIO();
-				ImGuiWindowFlags window_flags = ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoDocking | ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoFocusOnAppearing | ImGuiWindowFlags_NoNav;
-				
+
+				ImGuiWindowFlags window_flags = 0;
+				window_flags |= ImGuiWindowFlags_NoMove;
+				window_flags |= ImGuiWindowFlags_NoDecoration;
+				window_flags |= ImGuiWindowFlags_NoDocking;
+				window_flags |= ImGuiWindowFlags_AlwaysAutoResize;
+				window_flags |= ImGuiWindowFlags_NoSavedSettings;
+				window_flags |= ImGuiWindowFlags_NoFocusOnAppearing;
+				window_flags |= ImGuiWindowFlags_NoNav;
+
 				const ImGuiViewport* viewport = ImGui::GetMainViewport();
 				ImVec2 work_pos = viewport->WorkPos;
 				ImVec2 work_size = viewport->WorkSize;
