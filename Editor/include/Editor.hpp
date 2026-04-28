@@ -1,6 +1,7 @@
 #pragma once
 
 #include <Meka/Meka.hpp>
+#include "EditorCamera.hpp"
 
 namespace MK {
 
@@ -16,6 +17,11 @@ namespace MK {
 
 	private:
 		FrameBuffer m_viewportFrameBuffer;
+
+		AssetHandle m_model0 = {};
+		AssetHandle m_shader0 = {};
+
+		EditorCamController m_camController;
 
 		Ref<Scene> m_scene = nullptr;
 	};

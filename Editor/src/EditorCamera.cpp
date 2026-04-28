@@ -27,6 +27,7 @@ namespace MK {
 	}
 
 	void EditorCamController::update(Ref<Scene> scene, f32 dt) {
+		ProfileScope();
 
 		//===== Get Active Camera and Transform =====
 
@@ -55,6 +56,7 @@ namespace MK {
 		//===== Update current camera data =====
 
 		// update direction vectors
+		updateDirVectors();
 
 		// toggle shift lock
 		if (Input::IsKeyJustPressed(KEY_LEFT_SHIFT) || Input::IsKeyJustPressed(KEY_RIGHT_SHIFT)) {
@@ -119,47 +121,35 @@ namespace MK {
 		// orbit
 		if (activeCamera->is_rotatable && m_ShiftLock) {
 			ivec2 mdelta = Input::GetMouseDelta();
-
-			m_pivotRot.y += mdelta.x;
-			m_pivotRot.x = std::clamp(m_pivotRot.x - mdelta.y, glm::radians(-89.0f), glm::radians(89.0f));
+			m_pivotRot.y += mdelta.x * 0.05f;
+			m_pivotRot.x = std::clamp(m_pivotRot.x - mdelta.y * 0.05f, glm::radians(-89.0f), glm::radians(89.0f));
 		}
-
-		// zoom
-		float scroll = Input::GetMouseScroll().y;
-		m_distance -= scroll * 2.0f;
-		m_distance = std::max(m_distance, 0.5f);
-
+		
 		updateDirVectors();
 
-		// Compute position from pivot
-		activeTransform->position = m_pivotPos - m_forward * m_distance;
+		// zoom
+		if (activeCamera->is_movable) {
+			m_distance = std::max(m_distance - Input::GetMouseScroll().y * glm::sqrt(m_distance), 1.0f);
+			activeTransform->position = m_pivotPos - m_forward * m_distance;
+		}
 	}
 	void EditorCamController::fly(f32 dt) {
 
 		// update camera position
 		if (activeCamera->is_movable) {
-
-			vec3 previousPos = activeTransform->position;
-
 			if (Input::IsKeyPressed(KEY_W)) activeTransform->position += m_Speed * m_forward * dt;
 			if (Input::IsKeyPressed(KEY_S)) activeTransform->position -= m_Speed * m_forward * dt;
 			if (Input::IsKeyPressed(KEY_D)) activeTransform->position += m_Speed * m_right * dt;
 			if (Input::IsKeyPressed(KEY_A)) activeTransform->position -= m_Speed * m_right * dt;
 			if (Input::IsKeyPressed(KEY_Q)) activeTransform->position += m_Speed * m_up * dt;
 			if (Input::IsKeyPressed(KEY_E)) activeTransform->position -= m_Speed * m_up * dt;
-
-			if (activeTransform->position != previousPos) activeCamera->cam.delta = true;
 		}
 
 		// update camera rotation
 		if (activeCamera->is_rotatable && m_ShiftLock) {
-
-			vec3 previousRotation = activeTransform->rotation;
-
-			activeTransform->rotation.x = std::clamp((f32)(activeTransform->rotation.x - Input::GetMouseDelta().y * Radian * 0.5), glm::radians(-89.0f), glm::radians(89.0f));
-			activeTransform->rotation.y += Input::GetMouseDelta().x * Radian * 0.5f;
-
-			if (activeTransform->rotation != previousRotation) activeCamera->cam.delta = true;
+			ivec2 mdelta = Input::GetMouseDelta();
+			activeTransform->rotation.x = std::clamp((f32)(activeTransform->rotation.x - mdelta.y * 0.05f), glm::radians(-89.0f), glm::radians(89.0f));
+			activeTransform->rotation.y += mdelta.x * 0.05f;
 		}
 	}
 

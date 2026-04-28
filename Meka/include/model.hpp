@@ -2,9 +2,7 @@
 
 #include "config.hpp"
 #include "objects.hpp"
-
 #include "asset_base.hpp"
-#include "assets.hpp"
 
 #include <assimp/Importer.hpp>
 #include <assimp/scene.h>
@@ -58,10 +56,10 @@ namespace MK {
 		// The material of the mesh.
 		Material material = {};
 
-	private:
+	// private:
 		void setupMesh();
 
-	private:
+	// private:
 		std::vector<Vertex3D> vertices;
 		std::vector<u32> indices;
 		std::vector<AssetHandle> textures;
@@ -82,12 +80,12 @@ namespace MK {
 		// load scene data from a model file (glTF, glB, FBX, obj, etc.) from disk.
 		static Ref<Model> Load(const ModelLoadConfig& loadConfig);
 
-	private:
+	// private:
 		void processNode(aiNode* assimp_node, const aiScene* assimp_scene);												// Process a node from the scene heirachy
 		void processMesh(aiMesh* assimp_mesh, const aiScene* assimp_scene);												// Process a mesh
 		AssetHandle loadMaterialTextures(aiMaterial* assimp_material, aiTextureType type, const aiScene* assimp_scene);		// Load textures.
 		
-	private:
+	// private:
 		std::vector<Mesh> meshes;
 		str directory = "";
 	};
