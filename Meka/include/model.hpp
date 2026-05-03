@@ -81,8 +81,8 @@ namespace MK {
 		static Ref<Model> Load(const ModelLoadConfig& loadConfig);
 
 	// private:
-		void processNode(aiNode* assimp_node, const aiScene* assimp_scene);												// Process a node from the scene heirachy
-		void processMesh(aiMesh* assimp_mesh, const aiScene* assimp_scene);												// Process a mesh
+		void processNode(aiNode* assimp_node, const aiScene* assimp_scene);													// Process a node from the scene heirachy
+		void processMesh(aiMesh* assimp_mesh, const aiScene* assimp_scene);													// Process a mesh
 		AssetHandle loadMaterialTextures(aiMaterial* assimp_material, aiTextureType type, const aiScene* assimp_scene);		// Load textures.
 		
 	// private:

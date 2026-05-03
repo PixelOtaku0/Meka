@@ -10,6 +10,7 @@
 #include "include/layer.hpp"
 #include "include/objects.hpp"
 #include "include/window.hpp"
+#include "include/renderer.hpp"
 
 // Scene
 #include "include/camera.hpp"

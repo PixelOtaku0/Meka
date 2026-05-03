@@ -50,7 +50,6 @@ namespace MK {
 				return it->second;
 			}
 		}
-
 		return {};
 	}
 

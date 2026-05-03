@@ -7,7 +7,9 @@ namespace MK {
 		: m_id(id), m_scene(scn) {}
 
 	Entity Scene::creatEntity() {
-		return Entity(m_registry.create(), this);
+		Entity e = { m_registry.create(), this };
+		e.AddComponent<TagComponent>();
+		return e;
 	}
 	void Scene::destroyEntity(Entity entity) {
 		m_registry.destroy(entity.m_id);
@@ -19,8 +21,6 @@ namespace MK {
 	
 	void Scene::Init() {
 		rp3d::PhysicsWorld::WorldSettings settings = {};
-		settings.gravity = rp3d::Vector3(0.0f, -19.6f, 0.0f);
-
 		physicsWorld = physicsCommon.createPhysicsWorld();
 	}
 	void Scene::Shutdown() {

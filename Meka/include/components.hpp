@@ -20,6 +20,15 @@ namespace MK {
 	};
 
 
+	// Used to give a name that is not necesserily universally unique.
+	struct TagComponent {
+		str tag = "Unnamed";
+
+		TagComponent() = default;
+		TagComponent(const str& tag);
+	};
+
+
 	// This describes 'where' and object is in space, it's orientation as well as it's scale.
 	struct TransformComponent {
 		vec3 position = vec3(0.0f);
@@ -33,7 +42,6 @@ namespace MK {
 
 	// Serves as a form of lighting for the scene
 	struct LightComponent {
-
 		vec4 lightVector = vec4(0.0f);			// if w == 0.0f this is going to be used as a point light where xyz is the light's position. if w != 0.0f this is going to be used as a direct light where xyz is the light's direction.
 
 		vec3 ambient = vec3(0.0f);				// ambient lighting

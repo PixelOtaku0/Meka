@@ -1,4 +1,5 @@
 #include <application.hpp>
+#include <renderer.hpp>
 #include <imgui.h>
 
 namespace MK {
@@ -18,6 +19,7 @@ namespace MK {
 			Window::SetEventCallback(std::bind(&Application::OnEvent, m_instance, std::placeholders::_1));
 			Input::Init();
 			AssetManager::Init();
+			Renderer::Init();
 
 			m_instance->m_imGuiLayer = MakeRef<ImGuiLayer>();
 			pushOverlay(m_instance->m_imGuiLayer);
@@ -82,11 +84,12 @@ namespace MK {
 				ImGui::SetNextWindowPos(window_pos, ImGuiCond_Always, window_pos_pivot);
 				ImGui::SetNextWindowViewport(viewport->ID);
 
-				ImGui::SetNextWindowBgAlpha(0.35f);
+				ImGui::SetNextWindowBgAlpha(0.6f);
 				if (ImGui::Begin("ScopeProfilerWindow", (bool*)0, window_flags)) {
-					ImGui::Text("Scope Profiler");
-					ImGui::Separator();
+					ImGui::Text("Current FPS: %f", 1.0f / Times::getDeltaTime());
 
+					ImGui::Separator();
+					ImGui::Text("Scope Profiles:");
 					for (auto& [k, v] : Times::getProfileIDs()) {
 						ImGui::Text("%-48s: %f ms", k.c_str(), Times::getProfile(v) * 1000.0);
 					}
@@ -116,6 +119,7 @@ namespace MK {
 		m_instance->m_layerStack.clear();
 
 		//====> Shutdown Subsystems
+		Renderer::Shutdown();						// shutdown renderer
 		AssetManager::Shutdown();					// shutdown asset manager
 		Input::Shutdown();							// shutdown input
 		Window::Shutdown();							// shutdown window

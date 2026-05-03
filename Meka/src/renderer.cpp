@@ -6,19 +6,33 @@
 namespace MK {
 
 	// Vertex3D
-	Vertex3D::Vertex3D(std::array<f32, 3> position, std::array<f32, 3> normal, std::array<f32, 2> uv)
-		: position(position), normal(normal), uv(uv) {}
+	Vertex3D::Vertex3D(std::array<f32, 3> position, std::array<f32, 3> normal, std::array<f32, 2> uv) : position(position), normal(normal), uv(uv) {}
 
 	// DrawCmd
-	DrawCmd::DrawCmd(AssetHandle handle, const TransformComponent& transform)
-		: handle(handle), transform(transform) {}
+	DrawCmd::DrawCmd(AssetHandle handle, const TransformComponent& transform) : handle(handle), transform(transform) {}
 
 	// Renderer
+
+	// Initialize the global window instance.
+	Renderer* Renderer::m_instance = nullptr;
+
+	void Renderer::Init() {
+		if (m_instance == nullptr) {
+			m_instance = new Renderer();
+		}
+	}
+
+	void Renderer::Shutdown() {
+		if (m_instance != nullptr) {
+			delete m_instance;
+			m_instance = nullptr;
+		}
+	}
+
 	Renderer::Renderer() {
 
 		// Make Model Shader
 		ShaderCreateConfig shaderCreateConfig0 = {};
-
 		shaderCreateConfig0.vertSrc = R"(
 			#version 430 core
 
@@ -41,7 +55,6 @@ namespace MK {
 				UV = aUV;
 			}
 		)";
-
 		shaderCreateConfig0.fragSrc = R"(
 			#version 430 core
 		
@@ -143,72 +156,11 @@ namespace MK {
 				return texture(u_skyBox, reflect(indicence, normal)).rgb;
 			}
 		)";
-
 		m_ModelShader = AssetManager::makeShader("ModelShader", shaderCreateConfig0);
 
 
-		// Setup CubeMap OpenGL Wrappers
 
-		// Cube vertices
-		Vertex3D cubeVerts[] = {
-			Vertex3D({-0.5, -0.5, 0.5}, {-1, 0, 0}, {0.375, 0}),
-			Vertex3D({-0.5, 0.5, 0.5}, {-1, 0, 0}, {0.625, 0}),
-			Vertex3D({-0.5, 0.5, -0.5}, {-1, 0, 0}, {0.625, 0}),
-			Vertex3D({-0.5, -0.5, -0.5}, {-1, 0, 0}, {0.375, 0}),
-			Vertex3D({-0.5, -0.5, -0.5}, {0, 0, -1}, {0.375, 0}),
-			Vertex3D({-0.5, 0.5, -0.5}, {0, 0, -1}, {0.625, 0}),
-			Vertex3D({0.5, 0.5, -0.5}, {0, 0, -1}, {0.625, 0}),
-			Vertex3D({0.5, -0.5, -0.5}, {0, 0, -1}, {0.375, 0}),
-			Vertex3D({0.5, -0.5, -0.5}, {1, 0, 0}, {0.375, 0}),
-			Vertex3D({0.5, 0.5, -0.5}, {1, 0, 0}, {0.625, 0}),
-			Vertex3D({0.5, 0.5, 0.5}, {1, 0, 0}, {0.625, 0}),
-			Vertex3D({0.5, -0.5, 0.5}, {1, 0, 0}, {0.375, 0}),
-			Vertex3D({0.5, -0.5, 0.5}, {0, 0, 1}, {0.375, 0}),
-			Vertex3D({0.5, 0.5, 0.5}, {0, 0, 1}, {0.625, 0}),
-			Vertex3D({-0.5, 0.5, 0.5}, {0, 0, 1}, {0.625, 0}),
-			Vertex3D({-0.5, -0.5, 0.5}, {0, 0, 1}, {0.375, 0}),
-			Vertex3D({-0.5, -0.5, -0.5}, {0, -1, 0}, {0.125, -1}),
-			Vertex3D({0.5, -0.5, -0.5}, {0, -1, 0}, {0.375, -1}),
-			Vertex3D({0.5, -0.5, 0.5}, {0, -1, 0}, {0.375, -1}),
-			Vertex3D({-0.5, -0.5, 0.5}, {0, -1, 0}, {0.125, -1}),
-			Vertex3D({0.5, 0.5, -0.5}, {0, 1, 0}, {0.625, 1}),
-			Vertex3D({-0.5, 0.5, -0.5}, {0, 1, 0}, {0.875, 1}),
-			Vertex3D({-0.5, 0.5, 0.5}, {0, 1, 0}, {0.875, 1}),
-			Vertex3D({0.5, 0.5, 0.5}, {0, 1, 0}, {0.625, 1}),
-		};
-
-		// Cube indices
-		u32 cubeIndices[] = {
-			1, 0, 2,
-			2, 0, 3,
-			5, 4, 6,
-			6, 4, 7,
-			9, 8, 10,
-			10, 8, 11,
-			13, 12, 14,
-			14, 12, 15,
-			17, 16, 18,
-			18, 16, 19,
-			21, 20, 22,
-			22, 20, 23,
-		};
-
-		m_cubeMapVAO.bind();
-
-		m_cubeMapVBO.bind();
-		m_cubeMapVBO.setData(cubeVerts, sizeof(cubeVerts));
-		m_cubeMapVBO.setLayout({
-			AttribType::FLOAT3,
-			AttribType::FLOAT3,
-			AttribType::FLOAT2
-			});
-
-		m_cubeMapIBO.bind();
-		m_cubeMapIBO.setData(cubeIndices, sizeof(cubeIndices));
-
-		m_cubeMapVAO.bind();
-
-		// Make CubeMap Shader
+		// Make SkyBox Shader
 		ShaderCreateConfig shaderCreateConfig1 = {};
 
 		shaderCreateConfig1.vertSrc = R"(
@@ -242,8 +194,42 @@ namespace MK {
 				fragCol = texture(u_skyBox, TexCoord);
 			}
 		)";
+		m_SkyBoxShader = AssetManager::makeShader("SkyBoxShader", shaderCreateConfig1);
 
-		m_CubeMapShader = AssetManager::makeShader("CubeMapShader", shaderCreateConfig1);
+
+
+		// Cube vertices
+		Vertex3D cubeVerts[] = {
+			Vertex3D({-0.5, -0.5, 0.5}, {-1, 0, 0}, {0.375, 0}), Vertex3D({-0.5, 0.5, 0.5}, {-1, 0, 0}, {0.625, 0}), Vertex3D({-0.5, 0.5, -0.5}, {-1, 0, 0}, {0.625, 0}), Vertex3D({-0.5, -0.5, -0.5}, {-1, 0, 0}, {0.375, 0}),
+			Vertex3D({-0.5, -0.5, -0.5}, {0, 0, -1}, {0.375, 0}), Vertex3D({-0.5, 0.5, -0.5}, {0, 0, -1}, {0.625, 0}), Vertex3D({0.5, 0.5, -0.5}, {0, 0, -1}, {0.625, 0}), Vertex3D({0.5, -0.5, -0.5}, {0, 0, -1}, {0.375, 0}),
+			Vertex3D({0.5, -0.5, -0.5}, {1, 0, 0}, {0.375, 0}), Vertex3D({0.5, 0.5, -0.5}, {1, 0, 0}, {0.625, 0}), Vertex3D({0.5, 0.5, 0.5}, {1, 0, 0}, {0.625, 0}), Vertex3D({0.5, -0.5, 0.5}, {1, 0, 0}, {0.375, 0}),
+			Vertex3D({0.5, -0.5, 0.5}, {0, 0, 1}, {0.375, 0}), Vertex3D({0.5, 0.5, 0.5}, {0, 0, 1}, {0.625, 0}), Vertex3D({-0.5, 0.5, 0.5}, {0, 0, 1}, {0.625, 0}), Vertex3D({-0.5, -0.5, 0.5}, {0, 0, 1}, {0.375, 0}),
+			Vertex3D({-0.5, -0.5, -0.5}, {0, -1, 0}, {0.125, -1}), Vertex3D({0.5, -0.5, -0.5}, {0, -1, 0}, {0.375, -1}), Vertex3D({0.5, -0.5, 0.5}, {0, -1, 0}, {0.375, -1}), Vertex3D({-0.5, -0.5, 0.5}, {0, -1, 0}, {0.125, -1}),
+			Vertex3D({0.5, 0.5, -0.5}, {0, 1, 0}, {0.625, 1}), Vertex3D({-0.5, 0.5, -0.5}, {0, 1, 0}, {0.875, 1}), Vertex3D({-0.5, 0.5, 0.5}, {0, 1, 0}, {0.875, 1}), Vertex3D({0.5, 0.5, 0.5}, {0, 1, 0}, {0.625, 1}),
+		};
+
+		// Cube indices
+		u32 cubeIndices[] = {
+			1, 0, 2, 2, 0, 3,
+			5, 4, 6, 6, 4, 7,
+			9, 8, 10, 10, 8, 11,
+			13, 12, 14, 14, 12, 15,
+			17, 16, 18, 18, 16, 19,
+			21, 20, 22, 22, 20, 23,
+		};
+
+
+		m_skyBoxVAO.bind();
+
+		m_skyBoxVBO.bind();
+		m_skyBoxVBO.setData(cubeVerts, sizeof(cubeVerts));
+		m_skyBoxVBO.setLayout({ AttribType::FLOAT3, AttribType::FLOAT3, AttribType::FLOAT2 });
+
+		m_skyBoxIBO.bind();
+		m_skyBoxIBO.setData(cubeIndices, sizeof(cubeIndices));
+
+		m_skyBoxVAO.bind();
+
 
 		TextureSettings textureSettings = {};
 		textureSettings.MIN_FILTER = TextureMinFilter::LINEAR;
@@ -254,79 +240,78 @@ namespace MK {
 		cubeMapLoadConfig0.Height = 64;
 		cubeMapLoadConfig0.Channels = TextureFormat::RGBA;
 		cubeMapLoadConfig0.imagePaths = {
-			"assets/images/skyBox1/00.jpg",
-			"assets/images/skyBox1/01.jpg",
-			"assets/images/skyBox1/02.jpg",
-			"assets/images/skyBox1/03.jpg",
-			"assets/images/skyBox1/04.jpg",
-			"assets/images/skyBox1/05.jpg"
+			"assets/images/skyBox1/00.jpg", "assets/images/skyBox1/01.jpg",
+			"assets/images/skyBox1/02.jpg", "assets/images/skyBox1/03.jpg",
+			"assets/images/skyBox1/04.jpg", "assets/images/skyBox1/05.jpg"
 		};
 
-		m_cubeMap = CubeMap::Load(cubeMapLoadConfig0, textureSettings);
+		m_skyBox = CubeMap::Load(cubeMapLoadConfig0, textureSettings);
 
 	}
 
 	void Renderer::begin(const RenderScene& sceneData) {
-		m_sceneData = sceneData;
+		if (m_instance) {
+			m_instance->m_sceneData = sceneData;
+		}
 	}
 	void Renderer::end() {
+		if (m_instance == nullptr) return;
 
 		//==================== DRAW SKYBOX ====================
 
-		Ref<Shader> shader = AssetManager::getShader(m_CubeMapShader);
+		Ref<Shader> shader = AssetManager::getShader(m_instance->m_SkyBoxShader);
 		shader->bind();
 
 		// Get the Camera View Matrix but without the Translation
-		mat4 ViewMinusTranslation = glm::mat4(glm::mat3(m_sceneData.view));
+		mat4 ViewMinusTranslation = glm::mat4(glm::mat3(m_instance->m_sceneData.view));
 
 		// Camera stuff
-		shader->SetMat4("u_Proj", m_sceneData.proj);
+		shader->SetMat4("u_Proj", m_instance->m_sceneData.proj);
 		shader->SetMat4("u_View", ViewMinusTranslation);
-		shader->SetCubeMap("u_skyBox", m_cubeMap->getID(0));
+		shader->SetCubeMap("u_skyBox", m_instance->m_skyBox->getID(0));
 
 		// Draw Skybox
 		glDepthMask(GL_FALSE);
 
-		m_cubeMapVAO.bind();
-		m_cubeMapVBO.bind();
-		m_cubeMapIBO.bind();
+		m_instance->m_skyBoxVAO.bind();
+		m_instance->m_skyBoxVBO.bind();
+		m_instance->m_skyBoxIBO.bind();
 		glDrawElements(GL_TRIANGLES, 36, GL_UNSIGNED_INT, (const void*)0);
-		m_cubeMapVAO.unbind();
+		m_instance->m_skyBoxVAO.unbind();
 
 		glDepthMask(GL_TRUE);
 
 		//==================== DRAW SCENE ====================
 
 		// Get Model shader and bind
-		shader = AssetManager::getShader(m_ModelShader);
+		shader = AssetManager::getShader(m_instance->m_ModelShader);
 		shader->bind();
 
 		// Camera stuff
-		shader->SetMat4("u_Proj", m_sceneData.proj);				// The Camera's Projection Matrix
-		shader->SetMat4("u_View", m_sceneData.view);				// The Camera's View Matrix
-		shader->SetVec3("u_ViewPos", m_sceneData.viewPos);			// The Camera's Position in world space
-		shader->SetCubeMap("u_skyBox", m_cubeMap->getID(0));		// The SkyBox for environment mapping
+		shader->SetMat4("u_Proj", m_instance->m_sceneData.proj);				// The Camera's Projection Matrix
+		shader->SetMat4("u_View", m_instance->m_sceneData.view);				// The Camera's View Matrix
+		shader->SetVec3("u_ViewPos", m_instance->m_sceneData.viewPos);			// The Camera's Position in world space
+		shader->SetCubeMap("u_skyBox", m_instance->m_skyBox->getID(0));			// The SkyBox for environment mapping
 
 		// Set the lights and stuff
-		shader->SetInt("u_LightCnt", static_cast<i32>(m_sceneData.lights.size()));
+		shader->SetInt("u_LightCnt", static_cast<i32>(m_instance->m_sceneData.lights.size()));
 
-		for (i32 i = 0; i < m_sceneData.lights.size(); i++) {
-
+		for (i32 i = 0; i < m_instance->m_sceneData.lights.size(); i++) {
 			str name = "u_Lights[" + std::to_string(i) + "]";
 
-			shader->SetVec4(name + ".lightVector", m_sceneData.lights[i].lightVector);
+			shader->SetVec4(name + ".lightVector", m_instance->m_sceneData.lights[i].lightVector);
 
-			shader->SetVec3(name + ".ambient", m_sceneData.lights[i].ambient);
-			shader->SetVec3(name + ".diffuse", m_sceneData.lights[i].diffuse);
-			shader->SetVec3(name + ".specular", m_sceneData.lights[i].specular);
+			shader->SetVec3(name + ".ambient", m_instance->m_sceneData.lights[i].ambient);
+			shader->SetVec3(name + ".diffuse", m_instance->m_sceneData.lights[i].diffuse);
+			shader->SetVec3(name + ".specular", m_instance->m_sceneData.lights[i].specular);
 
-			shader->SetFloat(name + ".constant", m_sceneData.lights[i].constant);
-			shader->SetFloat(name + ".linear", m_sceneData.lights[i].linear);
-			shader->SetFloat(name + ".quadratic", m_sceneData.lights[i].quadratic);
+			shader->SetFloat(name + ".constant", m_instance->m_sceneData.lights[i].constant);
+			shader->SetFloat(name + ".linear", m_instance->m_sceneData.lights[i].linear);
+			shader->SetFloat(name + ".quadratic", m_instance->m_sceneData.lights[i].quadratic);
 		}
 
 		// go through all the draw commands
-		for (auto& drawCmd : m_drawCommands) {
+		for (auto& drawCmd : m_instance->m_drawCommands) {
 			Ref<Model> model = AssetManager::getModel(drawCmd.handle);
 
 			for (auto& mesh : model->meshes) {
@@ -346,7 +331,7 @@ namespace MK {
 				// Set Material
 				shader->SetTexture("u_diffuse", AssetManager::getTexture(mesh.material.diffuse)->getID(), 0);
 				shader->SetTexture("u_specular", AssetManager::getTexture(mesh.material.specular)->getID(), 1);
-				shader->SetFloat("u_shininess", 32.0f);
+				shader->SetFloat("u_shininess", 32.0f);		// TODO: make this part of the material
 
 				// Draw Stuff
 				glDrawElements(GL_TRIANGLES, static_cast<u32>(mesh.indices.size()), GL_UNSIGNED_INT, (const void*)0);
@@ -357,16 +342,13 @@ namespace MK {
 		}
 
 		// Clear Command Vector
-		m_drawCommands.clear();
+		m_instance->m_drawCommands.clear();
 	}
 
 	void Renderer::submit(AssetHandle handle, const TransformComponent& transform) {
-
-		DrawCmd drawCmd = {};
-		drawCmd.handle = handle;
-		drawCmd.transform = transform;
-
-		m_drawCommands.emplace_back(handle, transform);
+		if (m_instance) {
+			m_instance->m_drawCommands.emplace_back(handle, transform);
+		}
 	}
 
 } // MK

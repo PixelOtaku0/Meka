@@ -13,7 +13,7 @@ int main() {
 	MK::Application::Init(spec);
 
 	// Load model
-	MK::AssetManager::loadModel("model0", { "assets/models/ball.glb" });
+	MK::AssetManager::loadModel("model0", { "assets/models/plane.glb" });
 
 	MK::Application::pushLayer(MakeRef<MK::Editor>());
 

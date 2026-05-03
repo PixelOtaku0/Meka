@@ -3,62 +3,44 @@
 
 namespace MK {
 
+
+	Editor::Editor() : m_sceneHierarcgyPanel(m_selectedEntity) {}
+
 	void Editor::OnAttach() {
-
-		m_model0 = AssetManager::getHandle("model0");
-
-		ShaderCreateConfig cfg = {};
-		cfg.vertSrc = R"(
-			#version 430 core
-
-			layout (location = 0) in vec3 aPos;
-			layout (location = 1) in vec3 aNorm;
-			layout (location = 2) in vec2 aUV;
-
-			uniform mat4 u_View;
-			uniform mat4 u_Proj;
-			uniform mat4 u_Model;
-
-			void main() {
-				gl_Position = u_Proj * u_View * u_Model * vec4(aPos, 1.0);
-			}
-		)";
-		cfg.fragSrc = R"(
-			#version 430 core
-
-			layout (location = 0) out vec4 fragCol;
-
-			void main() {
-				fragCol = vec4(0.7, 0.8, 0.6, 1.0);
-			}
-		)";
-
-		m_shader0 = AssetManager::makeShader("shader0", cfg);
 
 		// Create empty scene
 		m_scene = MakeRef<Scene>();
 
+		Entity e = m_scene->creatEntity();
+		e.AddComponent<TransformComponent>();
+		e.AddComponent<MeshComponent>(AssetManager::getHandle("model0"));
+
+		// set the context
+		m_sceneHierarcgyPanel.setContext(m_scene);
+
 		// Create Frame Buffer
 		FrameBufferCreateConfig frameBufferCreateConfig = {};
-		frameBufferCreateConfig.width = 640;
-		frameBufferCreateConfig.height = 360;
+		frameBufferCreateConfig.width = 1;
+		frameBufferCreateConfig.height = 1;
 		frameBufferCreateConfig.depthAttachment = TextureFormat::D24S8;
 		frameBufferCreateConfig.colorAttachments = { TextureFormat::RGBA };
 		m_viewportFrameBuffer.setData(frameBufferCreateConfig);
 
 		// Configure Editor Camera Controller
-		m_camController.init(1280, 720);
+		m_camController.init(1, 1);
 
 	}
 	void Editor::OnDetach() {
 
 	}
 	void Editor::OnEvent(Event& e) {
+
+		// Terminate application
 		EventDispatcher dispatcher(e);
 		dispatcher.dispatch<WindowCloseEvent>([](WindowCloseEvent& e) -> bool {
 			Application::Terminate();
 			return false;
-			});
+		});
 	}
 	void Editor::OnUpdate(f32 dt) {
 		ProfileScope();
@@ -66,33 +48,28 @@ namespace MK {
 		m_camController.update(m_scene, dt);
 
 		// Clear default frame buffer attachments.
-		glClearColor(0.1f, 0.1f, 0.1f, 1.0f);
-		glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+		glClearColor(0.0f, 0.0f, 0.0f, 1.0f);
+		glClear(GL_COLOR_BUFFER_BIT);
 
 		// Bind frame buffer.
 		m_viewportFrameBuffer.bind();
-		Window::setViewport(640, 360);
+		Window::setViewport(m_viewportSize.x, m_viewportSize.y);
 
-		// Clear frame buffer attachments.
-		glClearColor(0.1f, 0.2f, 0.2f, 1.0f);
+		// Clear viewport framebuffer.
+		glClearColor(0.0f, 0.0f, 0.0f, 1.0f);
 		glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 
 		// draw stuff
+		RenderScene env = {};
+		env.viewPos = m_camController.getPos();
+		env.view = m_camController.getView();
+		env.proj = m_camController.getProj();
 
-		Ref<Shader> shader = AssetManager::getShader(m_shader0);
-		shader->bind();
-		shader->SetMat4("u_View", m_camController.getView());
-		shader->SetMat4("u_Proj", m_camController.getProj());
-		shader->SetMat4("u_Model", mat4(1.0f));
-
-		Ref<Model> model = AssetManager::getModel(m_model0);
-		for (auto& mesh : model->meshes) {
-			mesh.vao.bind();
-			mesh.vbo.bind();
-			mesh.ibo.bind();
-			glDrawElements(GL_TRIANGLES, mesh.indices.size(), GL_UNSIGNED_INT, (void*)0);
-			mesh.vao.unbind();
+		Renderer::begin(env);
+		for (auto [id, transformComponent, meshComponent] : m_scene->get().view<TransformComponent, MeshComponent>().each()) {
+			Renderer::submit(meshComponent.handle, transformComponent);
 		}
+		Renderer::end();
 
 		// Unbind frame buffer.
 		m_viewportFrameBuffer.unbind();
@@ -128,16 +105,40 @@ namespace MK {
 				ImGui::DockSpace(dockspace_id, ImVec2(0.0f, 0.0f), ImGuiDockNodeFlags_None);
 			}
 
-			// Content goes here
-
 			// 1. Viewport
+			ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(0.0f, 0.0f));
 			if (ImGui::Begin("Viewport")) {
+
+				// if the view port window size is not the same as the framebuffer size, resize frame buffer.
+				ImVec2 viewportWindowSize = ImGui::GetContentRegionAvail();
+				if ((m_viewportSize.x != viewportWindowSize.x || m_viewportSize.y != viewportWindowSize.y) && viewportWindowSize.x > 0.0f && viewportWindowSize.y > 0.0f) {
+
+					m_viewportSize.x = viewportWindowSize.x;
+					m_viewportSize.y = viewportWindowSize.y;
+
+					m_viewportFrameBuffer.resize(m_viewportSize.x, m_viewportSize.y);
+					m_camController.updateAspect(m_scene, (f32)m_viewportSize.x / (f32)m_viewportSize.y);
+				}
+
+				// draw framebuuffer image onto the viewport.
 				ImGui::Image(
 					m_viewportFrameBuffer.getColorAttachmentID(0),
-					ImVec2(1280, 720),
+					ImVec2(m_viewportSize.x, m_viewportSize.y),
 					ImVec2(0, 1),
 					ImVec2(1, 0)
 				);
+			}
+			ImGui::PopStyleVar();
+			ImGui::End();
+
+			// 2. Other
+			ImGui::Begin("Properties"); ImGui::End();
+
+			m_sceneHierarcgyPanel.draw();
+
+			ImGui::Begin("AssetManager"); ImGui::End();
+			if (ImGui::Begin("Debug")) {
+
 			}
 			ImGui::End();
 

@@ -133,51 +133,59 @@ namespace MK {
 	}
 
 
-    i32 Shader::GetUniformLocation(const str& name) const {
-        return (i32)glGetUniformLocation(id, name.c_str());
+    i32 Shader::GetUniformLocation(str name) {
+        auto it = m_uniformLocationCache.find(name);
+
+        // if the uniform location is in the cache, return the cached location.
+        if (it != m_uniformLocationCache.end()) return it->second;
+
+        // if the uniform location isn't in the cache, get it from the shader.
+        i32 uniformLocation = glGetUniformLocation(id, name.c_str());
+        m_uniformLocationCache[name] = uniformLocation;
+        return uniformLocation;
     }
 
 
-    void Shader::SetTexture(const str& name, u32 texture_ID, u8 texture_unit) const {
+    void Shader::SetTexture(const str& name, u32 texture_ID, u8 texture_unit) {
         SetInt(name, texture_unit);
         glActiveTexture(GL_TEXTURE0 + texture_unit);
         glBindTexture(GL_TEXTURE_2D, texture_ID);
     };
-    void Shader::SetCubeMap(const str& name, u32 texture_ID) const {
+    void Shader::SetCubeMap(const str& name, u32 texture_ID) {
         glBindTexture(GL_TEXTURE_CUBE_MAP, texture_ID);
     }
-    void Shader::SetBool(const str& name, bool value) const {
-        glUniform1i(glGetUniformLocation(id, name.c_str()), (int)value);
+    void Shader::SetBool(const str& name, bool value) {
+        glUniform1i(GetUniformLocation(name), (i32)value);
     };
-    void Shader::SetInt(const str& name, i32 value) const {
-        glUniform1i(glGetUniformLocation(id, name.c_str()), value);
+    void Shader::SetInt(const str& name, i32 value) {
+        glUniform1i(GetUniformLocation(name), value);
     };
-    void Shader::SetInt(const str& name, u32 value) const {
-        glUniform1i(glGetUniformLocation(id, name.c_str()), value);
+    void Shader::SetInt(const str& name, u32 value) {
+        glUniform1i(GetUniformLocation(name), value);
     };
-    void Shader::SetFloat(const str& name, f32 value) const {
-        glUniform1f(glGetUniformLocation(id, name.c_str()), value);
+    void Shader::SetFloat(const str& name, f32 value) {
+        glUniform1f(GetUniformLocation(name), value);
     };
-    void Shader::SetVec2(const str& name, f32 x, f32 y) const {
-        glUniform2f(glGetUniformLocation(id, name.c_str()), x, y);
+    void Shader::SetVec2(const str& name, f32 x, f32 y) {
+        glUniform2f(GetUniformLocation(name), x, y);
     };
-    void Shader::SetVec2(const str& name, vec2 vector) const {
-        glUniform2f(glGetUniformLocation(id, name.c_str()), vector.x, vector.y);
+    void Shader::SetVec2(const str& name, vec2 vector) {
+        glUniform2f(GetUniformLocation(name), vector.x, vector.y);
     };
-    void Shader::SetVec3(const str& name, f32 x, f32 y, f32 z) const {
-        glUniform3f(glGetUniformLocation(id, name.c_str()), x, y, z);
+    void Shader::SetVec3(const str& name, f32 x, f32 y, f32 z) {
+        glUniform3f(GetUniformLocation(name), x, y, z);
     };
-    void Shader::SetVec3(const str& name, vec3 vector) const {
-        glUniform3f(glGetUniformLocation(id, name.c_str()), vector.x, vector.y, vector.z);
+    void Shader::SetVec3(const str& name, vec3 vector) {
+        glUniform3f(GetUniformLocation(name), vector.x, vector.y, vector.z);
     };
-    void Shader::SetVec4(const str& name, f32 x, f32 y, f32 z, f32 w) const {
-        glUniform4f(glGetUniformLocation(id, name.c_str()), x, y, z, w);
+    void Shader::SetVec4(const str& name, f32 x, f32 y, f32 z, f32 w) {
+        glUniform4f(GetUniformLocation(name), x, y, z, w);
     }
-    void Shader::SetVec4(const str& name, vec4 vector) const {
-        glUniform4f(glGetUniformLocation(id, name.c_str()), vector.x, vector.y, vector.z, vector.w);
+    void Shader::SetVec4(const str& name, vec4 vector) {
+        glUniform4f(GetUniformLocation(name), vector.x, vector.y, vector.z, vector.w);
     }
-    void Shader::SetMat4(const str& name, mat4 value) const {
-        glUniformMatrix4fv(glGetUniformLocation(id, name.c_str()), 1, GL_FALSE, glm::value_ptr(value));
+    void Shader::SetMat4(const str& name, mat4 value) {
+        glUniformMatrix4fv(GetUniformLocation(name), 1, GL_FALSE, glm::value_ptr(value));
     }
 
 } // MK

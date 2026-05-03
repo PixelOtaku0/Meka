@@ -8,7 +8,7 @@ namespace MK {
 	class EditorCamController {
 	public:
 
-		enum class CamMode {
+		enum class CamMode : u8 {
 			ORBIT,
 			PAN,
 			FLY
@@ -21,6 +21,8 @@ namespace MK {
 		TransformComponent* activeTransform = nullptr;		// The current active camera transform.
 
 		void update(Ref<Scene>, f32 dt);					// Update the camera controller.
+
+		void updateAspect(Ref<Scene>, f32 asp);				// update the aspect ratio for all cameras
 		
 		bool ShiftLock() const;
 
@@ -41,9 +43,15 @@ namespace MK {
 		void fly(f32 dt);
 
 	private:
-		CameraComponent m_camera;
-		TransformComponent m_transform;
 
+		bool m_ShiftLock = false;							// is mouse captured?
+		CamMode m_camMode = CamMode::FLY;					// determines how u change your vantage point. TODO: make functions to edit this.
+
+		f32 m_speed = 10.0f;								// TODO: rethink this entire thing.
+		f32 m_distance = 8.0f;								// the distance from the pivot.
+		vec3 m_pivotPos = { 0.0f, 0.0f, 0.0f };				// the pivot the camera orbits around in ORBIT mode.
+		vec3 m_pivotRot = { 0.0f, 0.0f, 0.0f };				// the direction from the pivot the camera is in ORBIT mode.
+		
 		vec3 m_forward = { 0.0f,  0.0f, -1.0f };			// The forward direction of the camera
 		vec3 m_right = { 1.0f,  0.0f,  0.0f };				// The right direction of the camera
 		vec3 m_up = { 0.0f,  1.0f,  0.0f };					// The up vector of the camera (just gonna be the world up vector, roll might not be implemented).
@@ -51,16 +59,8 @@ namespace MK {
 		mat4 m_proj = mat4(1.0f);							// projection matrix
 		mat4 m_view = mat4(1.0f);							// view matrix
 
-		bool m_ShiftLock = false;							// capture mouse
-
-		CamMode m_camMode = CamMode::ORBIT;					// determines how u change your vantage point.
-
-		vec3 m_pivotPos = { 0.0f, 0.0f, 0.0f };				// the pivot the camera orbits around in ORBIT mode.
-		vec3 m_pivotRot = { 0.0f, 0.0f, 0.0f };				// the direction from the pivot the camera is in ORBIT mode.
-		f32 m_distance = 8.0f;								// the distance from the pivot.
-
-		f32 m_Speed = 10.0f;								// TODO: rethink this entire thing.
-
+		CameraComponent m_camera;							// The editor camera
+		TransformComponent m_transform;						// The editor camera's transform
 	};
 
 } // MK

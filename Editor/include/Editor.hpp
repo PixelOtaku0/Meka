@@ -2,12 +2,13 @@
 
 #include <Meka/Meka.hpp>
 #include "EditorCamera.hpp"
+#include "SceneHierarchyPanel.hpp"
 
 namespace MK {
 
 	class Editor : public MK::Layer {
 	public:
-		Editor() = default;
+		Editor();
 
 		virtual void OnAttach() override;
 		virtual void OnDetach() override;
@@ -17,13 +18,13 @@ namespace MK {
 
 	private:
 		FrameBuffer m_viewportFrameBuffer;
-
-		AssetHandle m_model0 = {};
-		AssetHandle m_shader0 = {};
+		ivec2 m_viewportSize = { 1, 1 };
 
 		EditorCamController m_camController;
-
+		Entity m_selectedEntity = {};
 		Ref<Scene> m_scene = nullptr;
+
+		SceneHierarchyPanel m_sceneHierarcgyPanel;
 	};
 
 } // MK

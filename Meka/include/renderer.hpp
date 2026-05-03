@@ -35,25 +35,28 @@ namespace MK {
 	// A renderer for 3D models and meshes.
 	class Renderer {
 	public:
-		Renderer();
+		static void Init();
+		static void Shutdown();
 
-		void begin(const RenderScene& sceneData);									// begin render data collection for the frame.
-		void end();																	// end renderer data collection and draw.
-		void submit(AssetHandle handle, const TransformComponent& transform);		// submit a handle model for rendering.
+		static void begin(const RenderScene& sceneData);									// begin render data collection for the frame.
+		static void end();																	// end renderer data collection and draw.
+		static void submit(AssetHandle handle, const TransformComponent& transform);		// submit a handle model for rendering.
 
 	private:
-		AssetHandle m_ModelShader;													// A handle to the model shader.
-		AssetHandle m_CubeMapShader;
+		Renderer();
+		static Renderer* m_instance;
+
+		AssetHandle m_ModelShader;													// A handle to a generic model shader.
+		AssetHandle m_SkyBoxShader;													// A handle to the skybox shader.
 
 		RenderScene m_sceneData;													// Data required to render the scene.
 		std::vector<DrawCmd> m_drawCommands;										// Stores commands collected during a frame to draw models.
 
-		// CubeMap OpenGL Wrappers
-
-		Ref<CubeMap> m_cubeMap = nullptr;
-		VertexArray m_cubeMapVAO;
-		VertexBuffer m_cubeMapVBO;
-		IndexBuffer m_cubeMapIBO;
+		// Sky box stuff
+		Ref<CubeMap> m_skyBox = nullptr;
+		VertexArray m_skyBoxVAO;
+		VertexBuffer m_skyBoxVBO;
+		IndexBuffer m_skyBoxIBO;
 	};
 
 } // MK
