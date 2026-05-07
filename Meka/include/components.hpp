@@ -20,7 +20,7 @@ namespace MK {
 	};
 
 
-	// Used to give a name that is not necesserily universally unique.
+	// Used to give a name that is not necesserily universally unique. Added by default
 	struct TagComponent {
 		str tag = "Unnamed";
 

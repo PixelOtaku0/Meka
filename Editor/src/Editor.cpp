@@ -12,6 +12,7 @@ namespace MK {
 		m_scene = MakeRef<Scene>();
 
 		Entity e = m_scene->creatEntity();
+		e.GetComponent<TagComponent>().tag = "model0";
 		e.AddComponent<TransformComponent>();
 		e.AddComponent<MeshComponent>(AssetManager::getHandle("model0"));
 
@@ -78,6 +79,8 @@ namespace MK {
 	}
 	void Editor::OnUIRender() {
 		ProfileScope();
+
+		// ImGui::ShowDemoWindow();
 
 		const ImGuiViewport* viewport = ImGui::GetMainViewport();
 		ImGui::SetNextWindowPos(viewport->WorkPos);

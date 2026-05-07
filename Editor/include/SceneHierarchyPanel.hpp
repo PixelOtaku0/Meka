@@ -20,10 +20,13 @@ namespace MK {
 
 	private:
 		void drawNode(Entity e);
+		void drawAddComponentPopup();
 
 	private:
 		Entity& m_selectedEntity;
 		Ref<Scene> m_scene = nullptr;
+
+		std::queue<Entity> m_entityDeleteQueue;
 	};
 
 } // MK

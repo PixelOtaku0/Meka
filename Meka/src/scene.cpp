@@ -29,15 +29,19 @@ namespace MK {
 	void Scene::OnUpdate(f64 dt) {
 
 		// Update the scripts
-		for (auto [entity, script] : m_registry.view<ScriptComponent>().each()) {
+		for (auto [id, script] : m_registry.view<ScriptComponent>().each()) {
+
+			// if the script isn't bound to a script object, just ignore it.
 			if (!script.script) continue;
 
-			// If the entity is null, save entity handle then call 'OnCreate()'
+			// The script object needs a reference to entity to work.
+			// If the entity reference is null, save entity handle then call script's 'OnCreate()' method
 			if (!script.script->m_entity) {
-				script.script->m_entity = { entity, this };
+				script.script->m_entity = { id, this };
 				script.script->OnCreate();
 			}
 
+			// call script's 'OnUpdate()' method
 			script.script->OnUpdate(dt);
 		}
 
