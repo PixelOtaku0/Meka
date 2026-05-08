@@ -1,0 +1,247 @@
+#include <Editor.hpp>
+#include <PropertiesPanel.hpp>
+
+namespace MK {
+
+	PropertiesPanel::PropertiesPanel(EditorContext* context) : m_context(context) {}
+
+	void PropertiesPanel::draw() {
+		if (ImGui::Begin("Properties") && m_context->selectedEntity) {
+
+			// Tag Component
+			auto* tagComponent = m_context->selectedEntity.TryGetComponent<TagComponent>();
+			if (tagComponent) {
+
+				char buf[256];
+				memset(buf, 0, sizeof(buf));
+				strcpy_s(buf, sizeof(buf), tagComponent->tag.c_str());
+
+				if (ImGui::InputText("Tag", buf, sizeof(buf))) {
+					tagComponent->tag = str(buf);
+				}
+			}
+
+			// Transform Component
+			drawComponent<TransformComponent>("Transform", m_context->selectedEntity, [&](Entity& e, TransformComponent& c) -> void {
+
+                // Translation
+                drawDragFloat3("Position", c.position);
+
+                // Rotation
+                vec3 rotDegrees = vec3(glm::degrees(c.rotation.x), glm::degrees(c.rotation.y), glm::degrees(c.rotation.z));
+                drawDragFloat3("Rotation", rotDegrees);
+                c.rotation = vec3(glm::radians(rotDegrees.x), glm::radians(rotDegrees.y), glm::radians(rotDegrees.z));
+
+                // Scale
+                drawDragFloat3("Scale", c.scale, vec3(1.0f));
+			});
+
+
+            // Camera Component
+            drawComponent<CameraComponent>("Camera", m_context->selectedEntity, [&](Entity& e, CameraComponent& c) -> void {
+
+                // Toggle basic settings
+                drawCheckBox("IsMovable", c.is_movable);
+                drawCheckBox("IsRotatable", c.is_rotatable);
+                drawCheckBox("Primary", c.is_primary);
+
+                // Camera settings
+                drawDragFloat("Aspect", c.cam.asp, 1.0f);               //TODO: Add a toggle for the aspect ratio changing thingy.
+                drawDragFloat("FOV", c.cam.fov, 60.0f);
+                drawDragFloat("Near", c.cam.near_clip, 0.001f);
+                drawDragFloat("Far", c.cam.far_clip, 1000.0f);
+            });
+
+
+            // Light Component
+            drawComponent<LightComponent>("Light", m_context->selectedEntity, [&](Entity& e, LightComponent& c) -> void {
+
+                ImGui::ColorEdit3("Ambient", glm::value_ptr(c.ambient));
+                ImGui::ColorEdit3("Diffuse", glm::value_ptr(c.diffuse));
+                ImGui::ColorEdit3("Specular", glm::value_ptr(c.specular));
+
+                drawDragFloat("Quadratic", c.quadratic, 0.0f);
+                drawDragFloat("Linear", c.linear, 0.0f);
+                drawDragFloat("Constant", c.constant, 1.0f);
+            });
+
+
+            // Add Component
+            // open the 'add component' popup.
+            if (Input::IsKeyPressed(KEY_LEFT_CTRL) && Input::IsKeyJustPressed(KEY_A))
+                ImGui::OpenPopup("AddComponentMenu");
+
+            if (ImGui::BeginPopup("AddComponentMenu")) {
+                drawAddComponentPopup();
+                ImGui::EndPopup();
+            }
+		}
+		ImGui::End();
+	}
+
+
+    void PropertiesPanel::drawAddComponentPopup() {
+
+        // titlebar.
+        ImGui::Text("Pick a compoenent");
+        ImGui::Separator();
+
+        // list of components.
+        const char* components[] = { "Camera", "Light", "Model", "RigidBody", "Collider", "Script" };	// TODO: find a more centralized place for this.
+        bool selected = false;
+
+        // component list window.
+        if (ImGui::BeginChild("ComponentList", ImVec2(320, 240))) {
+
+            // iterate over all the presets and pick something
+            for (i32 i = 0; i < 6; i++) {
+                if (ImGui::Selectable(components[i], selected)) {
+                    std::cout << "selected the : '" << components[i] << "'\n";
+                    ImGui::CloseCurrentPopup();
+                }
+            }
+
+            ImGui::EndChild();
+        }
+    }
+
+
+    bool PropertiesPanel::drawCheckBox(str label, bool& value) {
+        bool result = false;
+
+        ImGuiIO& io = ImGui::GetIO();
+        ImGuiStyle& style = ImGui::GetStyle();
+
+        f32 lineHeight = io.Fonts->Fonts[0]->FontSize + style.FramePadding.y * 2.0f;
+        ImVec2 buttonSize = { lineHeight, lineHeight };
+
+        ImGui::PushID(label.c_str());
+
+        if (ImGui::BeginTable("CheckBoxTable", 2)) {
+
+            // Column 0: The Label
+            ImGui::TableNextColumn();
+            ImGui::AlignTextToFramePadding();
+            ImGui::TextUnformatted(label.c_str());
+
+            // Column 1: The XYZ controllers
+            ImGui::TableNextColumn();
+            if (ImGui::Checkbox("##CheckBox", &value)) result = true;
+
+            // End Table
+            ImGui::EndTable();
+        }
+
+        ImGui::PopID();
+
+        return result;
+    }
+
+	bool PropertiesPanel::drawDragFloat(str label, f32& value, f32 resetValue) {
+		bool result = false;
+
+		ImGuiIO& io = ImGui::GetIO();
+		ImGuiStyle& style = ImGui::GetStyle();
+
+		f32 lineHeight = io.Fonts->Fonts[0]->FontSize + style.FramePadding.y * 2.0f;
+		ImVec2 buttonSize = { lineHeight, lineHeight };
+
+		ImGui::PushID(label.c_str());
+
+		if (ImGui::BeginTable("FloatTable", 2)) {
+
+			// Column 0: The Label
+			ImGui::TableNextColumn();
+			ImGui::AlignTextToFramePadding();
+			ImGui::TextUnformatted(label.c_str());
+
+			// Column 1: The XYZ controllers
+			ImGui::TableNextColumn();
+
+			if (ImGui::Button("##Reset", buttonSize)) {
+				value = resetValue;
+			}
+			ImGui::SameLine(0.0f, 2.0f);
+			result = result |= ImGui::DragFloat("##X", &value, 0.1f, 0.0f, 0.0f, "%.3f");
+
+			// End Table
+			ImGui::EndTable();
+		}
+
+		ImGui::PopID();
+
+		return result;
+	}
+	bool PropertiesPanel::drawDragFloat3(str label, vec3& value, vec3 resetValue) {
+        bool result = false;
+
+        ImGuiIO& io = ImGui::GetIO();
+        ImGuiStyle& style = ImGui::GetStyle();
+
+        f32 lineHeight = io.Fonts->Fonts[0]->FontSize + style.FramePadding.y * 2.0f;
+        ImVec2 buttonSize = { lineHeight, lineHeight };
+
+        ImGui::PushID(label.c_str());
+
+        if (ImGui::BeginTable("Vec3Table", 2)) {
+
+            // Column 0: The Label
+            ImGui::TableNextColumn();
+            ImGui::AlignTextToFramePadding();
+            ImGui::TextUnformatted(label.c_str());
+
+            // Column 1: The XYZ controllers
+
+            //--- X ---
+            ImGui::TableNextColumn();
+            ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.886f, 0.357f, 0.357f, 1.0f));
+            ImGui::PushStyleColor(ImGuiCol_ButtonHovered, ImVec4(0.925f, 0.416f, 0.416f, 1.0f));
+            ImGui::PushStyleColor(ImGuiCol_ButtonActive, ImVec4(0.729f, 0.290f, 0.290f, 1.0f));
+            if (ImGui::Button("X", buttonSize)) {
+                value.x = resetValue.x;
+            }
+            ImGui::PopStyleColor(3);
+            ImGui::SameLine(0.0f, 2.0f);
+            result |= ImGui::DragFloat("##X", &value.x, 0.1f, 0.0f, 0.0f, "%.2f");
+
+            ImGui::TableNextRow();
+            ImGui::TableNextColumn();
+
+            //--- Y ---
+            ImGui::TableNextColumn();
+            ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.298f, 0.686f, 0.314f, 1.0f));
+            ImGui::PushStyleColor(ImGuiCol_ButtonHovered, ImVec4(0.373f, 0.784f, 0.380f, 1.0f));
+            ImGui::PushStyleColor(ImGuiCol_ButtonActive, ImVec4(0.247f, 0.557f, 0.259f, 1.0f));
+            if (ImGui::Button("Y", buttonSize)) {
+                value.y = resetValue.y;
+            }
+            ImGui::PopStyleColor(3);
+            ImGui::SameLine(0.0f, 2.0f);
+            result |= ImGui::DragFloat("##Y", &value.y, 0.1f, 0.0f, 0.0f, "%.2f");
+
+            ImGui::TableNextRow();
+            ImGui::TableNextColumn();
+
+            //--- Z ---
+            ImGui::TableNextColumn();
+            ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.302f, 0.651f, 0.722f, 1.0f));
+            ImGui::PushStyleColor(ImGuiCol_ButtonHovered, ImVec4(0.353f, 0.745f, 0.824f, 1.0f));
+            ImGui::PushStyleColor(ImGuiCol_ButtonActive, ImVec4(0.243f, 0.545f, 0.600f, 1.0f));
+            if (ImGui::Button("Z", buttonSize)) {
+                value.z = resetValue.z;
+            }
+            ImGui::PopStyleColor(3);
+            ImGui::SameLine(0.0f, 2.0f);
+            result |= ImGui::DragFloat("##Z", &value.z, 0.1f, 0.0f, 0.0f, "%.2f");
+
+            // End Table
+            ImGui::EndTable();
+        }
+
+        // The end
+        ImGui::PopID();
+
+        return result;
+	}
+
+} // MK

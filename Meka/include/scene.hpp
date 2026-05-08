@@ -43,7 +43,69 @@ namespace MK {
 	};
 
 
+	class Entity {
+		friend class Scene;
+	public:
+		Entity() = default;
+		Entity(entt::entity id, Scene* scn) : m_id(id), m_scene(scn) {}
 
+		template<typename T, typename ... Args>
+		T& AddComponent(Args&&... args) {
+			m_assert(!HasComponent<T>(), "Entity already has component!");
+			return m_scene->m_registry.emplace<T>(m_id, std::forward<Args>(args)...);
+		}
+
+		template<typename T, typename ... Args>
+		T& AddOrReplaceComponent(Args&&... args) {
+			return m_scene->m_registry.emplace_or_replace<T>(m_id, std::forward<Args>(args)...);
+		}
+
+		template<typename T>
+		T& GetComponent() {
+			m_assert(HasComponent<T>(), "Entity does not have component!");
+			return m_scene->m_registry.get<T>(m_id);
+		}
+
+		template<typename T>
+		const T& GetComponent() const {
+			m_assert(HasComponent<T>(), "Entity does not have component!");
+			return m_scene->m_registry.get<T>(m_id);
+		}
+
+		// Returns nullptr if the component doesn't exist. Super handy!
+		template<typename T>
+		T* TryGetComponent() {
+			return m_scene->m_registry.try_get<T>(m_id);
+		}
+
+		template<typename T>
+		void RemoveComponent() {
+			m_assert(HasComponent<T>(), "Entity does not have component to remove!");
+			m_scene->m_registry.remove<T>(m_id);
+		}
+
+		template<typename T>
+		bool HasComponent() const {
+			return m_scene && m_scene->m_registry.all_of<T>(m_id);
+		}
+
+		// Use explicit for the u32 to avoid accidental conversions
+		explicit operator uint32_t() const { return (uint32_t)m_id; }
+		operator entt::entity() const { return m_id; }
+		operator bool() const { return m_id != entt::null && m_scene != nullptr; }
+
+		bool operator==(const Entity& other) const {
+			return m_id == other.m_id && m_scene == other.m_scene;
+		}
+
+	private:
+		entt::entity m_id{ entt::null };
+		Scene* m_scene{ nullptr };
+	};
+
+
+
+	/*
 	// An object that can contain components and can be used in systems. It is really just an identifier into an ECS registry.
 	class Entity {
 	public:
@@ -82,7 +144,7 @@ namespace MK {
 		//====> Operator overloads
 
 		operator bool() const { return m_id != entt::null; }
-		operator u32() const { return (u32)m_id; }
+		explicit operator u32() const { return (u32)m_id; }
 		operator entt::entity() const { return m_id; }
 
 		inline bool operator==(const Entity& other) const {
@@ -97,5 +159,6 @@ namespace MK {
 		Scene* m_scene = nullptr;
 		friend class Scene;
 	};
+	*/
 
 } // MK

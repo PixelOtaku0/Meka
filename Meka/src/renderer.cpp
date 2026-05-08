@@ -111,10 +111,10 @@ namespace MK {
 				vec3 specular = texture(u_specular, UV).rgb;
 
 				// Ambient lighting
-				vec3 outColor = vec3(0.15) * diffuse;
+				vec3 outColor = vec3(0.1) * diffuse;
 
 				// Lighting from the environment (skyBox)			
-				outColor += computeEnvironmentLighting(normal, -viewDir);
+				// outColor += computeEnvironmentLighting(normal, -viewDir);
 
 				// Lighting from the lights
 				for (int i = 0; i < u_LightCnt; i++) {
@@ -145,7 +145,7 @@ namespace MK {
 				vec3 reflectDir = reflect(-lightDir, normal);
 				vec3 halfwayDir = normalize(lightDir + viewDir);
 
-				vec3 a = vec3(0.15) * diffuse * light.ambient;
+				vec3 a = vec3(0.10) * diffuse * light.ambient;
 				vec3 d = vec3(1.00) * diffuse * max(dot(normal, lightDir), 0.0) * light.diffuse;
 				vec3 s = vec3(1.00) * specular * pow(max(dot(normal, reflectDir), 0.0), u_shininess) * light.specular;
 
@@ -331,7 +331,7 @@ namespace MK {
 				// Set Material
 				shader->SetTexture("u_diffuse", AssetManager::getTexture(mesh.material.diffuse)->getID(), 0);
 				shader->SetTexture("u_specular", AssetManager::getTexture(mesh.material.specular)->getID(), 1);
-				shader->SetFloat("u_shininess", 32.0f);		// TODO: make this part of the material
+				shader->SetFloat("u_shininess", 64.0f);		// TODO: make this part of the material
 
 				// Draw Stuff
 				glDrawElements(GL_TRIANGLES, static_cast<u32>(mesh.indices.size()), GL_UNSIGNED_INT, (const void*)0);

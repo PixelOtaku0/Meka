@@ -4,10 +4,12 @@
 
 namespace MK {
 
+	struct EditorContext;
+
 	class SceneHierarchyPanel {
 	public:
 		SceneHierarchyPanel() = delete;
-		SceneHierarchyPanel(Entity& selectedEntity);
+		SceneHierarchyPanel(EditorContext* context);
 
 		~SceneHierarchyPanel() = default;
 		SceneHierarchyPanel(const SceneHierarchyPanel&) = delete;
@@ -15,17 +17,15 @@ namespace MK {
 		SceneHierarchyPanel(SceneHierarchyPanel&&) noexcept = delete;
 		SceneHierarchyPanel& operator=(SceneHierarchyPanel&&) noexcept = delete;
 
-		void setContext(Ref<Scene> scene);
 		void draw();
 
 	private:
 		void drawNode(Entity e);
-		void drawAddComponentPopup();
 
 	private:
-		Entity& m_selectedEntity;
-		Ref<Scene> m_scene = nullptr;
+		EditorContext* m_context;
 
+		// deleted entities queue.
 		std::queue<Entity> m_entityDeleteQueue;
 	};
 

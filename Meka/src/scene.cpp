@@ -3,12 +3,10 @@
 
 namespace MK {
 
-	Entity::Entity(entt::entity id, Scene* scn)
-		: m_id(id), m_scene(scn) {}
-
 	Entity Scene::creatEntity() {
 		Entity e = { m_registry.create(), this };
 		e.AddComponent<TagComponent>();
+		e.AddComponent<TransformComponent>();
 		return e;
 	}
 	void Scene::destroyEntity(Entity entity) {

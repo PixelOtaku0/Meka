@@ -1,34 +1,55 @@
-For some reason, this results in the deletion of all the entities in the heirarchy, any idea what might going wrong?:
+This is my abstraction layer over the EnTT entity thingy, please go through it and comment on any mistake I
+may have done, also just tell me where I could've done things better:
 
 ```
-void SceneHierarchyPanel::drawNode(Entity e) {
-	auto& tag = e.GetComponent<TagComponent>().tag;
+// An object that can contain components and can be used in systems. It is really just an identifier into an ECS registry.
+class Entity {
+public:
+	Entity() = default;
+	Entity(entt::entity id, Scene* scn);
 
-	ImGuiTreeNodeFlags treeNodeFlags = 0;
-	treeNodeFlags |= ImGuiTreeNodeFlags_OpenOnArrow;
-	treeNodeFlags |= ImGuiTreeNodeFlags_FramePadding;
-	treeNodeFlags |= ImGuiTreeNodeFlags_SpanAvailWidth;
-	treeNodeFlags |= ((m_selectedEntity == e) ? ImGuiTreeNodeFlags_Selected : 0);
-
-	bool IsDeleted = false;
-	bool expanded = ImGui::TreeNodeEx((void*)(u64)(u32)e, treeNodeFlags, "%s", tag.c_str());
-	if (ImGui::IsItemClicked()) m_selectedEntity = e;
-
-	// check for deletion. CTRL+X = immediate deletion, X = prompted deletion. TODO: implement the promptedt deletion.
-	if (Input::IsKeyPressed(KEY_LEFT_CTRL) && Input::IsKeyJustPressed(KEY_X))
-		IsDeleted = true;
-
-	// draw children if expanded
-	if (expanded) {
-		// the children thingy will go here, once I've implemented the 'TreeNode' component thingy.
-		ImGui::TreePop();
+    // Add a component of type 'T' to the current entity.
+	template<typename T, typename ... Args>
+	T& AddComponent(Args&&... args) {
+		m_assert(!HasComponent<T>(), "Can not add the component to the entity");
+		return m_scene->m_registry.emplace<T>(m_id, std::forward<Args>(args)...);
 	}
 
-	// handle entity deletion.
-	if (IsDeleted) {
-		if (m_selectedEntity == e) m_selectedEntity = {};		// Deselect the entity.
-		m_scene->destroyEntity(e);								// Delete from the 'Scene'.
+	// Get the component of type 'T' from the entity.
+	template<typename T>
+	T& GetComponent() {
+		m_assert(HasComponent<T>(), "Component does not exist");
+		return m_scene->m_registry.get<T>(m_id);
 	}
 
-}
+	// Remove a component of type 'T' from the component.
+	template<typename T>
+	void RemoveComponent() {
+		m_assert(HasComponent<T>(), "Cannot remove an entity that does not exist in the first place.");
+		m_scene->m_registry.remove<T>(m_id);
+	}
+
+	// Check if the entity has a component of type 'T'
+	template<typename T>
+	bool HasComponent() {
+		return m_scene->m_registry.all_of<T>(m_id);
+	}
+
+
+	operator bool() const { return m_id != entt::null; }
+	operator u32() const { return (u32)m_id; }
+	operator entt::entity() const { return m_id; }
+
+	inline bool operator==(const Entity& other) const {
+		return (m_id == other.m_id) && (m_scene == other.m_scene);
+	}
+	inline bool operator!=(const Entity& other) const {
+		return !((*this) == other);
+	}
+
+private:
+	entt::entity m_id = entt::null;
+	Scene* m_scene = nullptr;
+	friend class Scene;
+};
 ```

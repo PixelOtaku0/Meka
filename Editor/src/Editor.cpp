@@ -4,20 +4,21 @@
 namespace MK {
 
 
-	Editor::Editor() : m_sceneHierarcgyPanel(m_selectedEntity) {}
+	Editor::Editor() : m_sceneHierarcgyPanel(&m_context), m_propertiesPanel(&m_context) {}
 
 	void Editor::OnAttach() {
 
 		// Create empty scene
-		m_scene = MakeRef<Scene>();
+		m_context.scene = MakeRef<Scene>();
 
-		Entity e = m_scene->creatEntity();
-		e.GetComponent<TagComponent>().tag = "model0";
-		e.AddComponent<TransformComponent>();
-		e.AddComponent<MeshComponent>(AssetManager::getHandle("model0"));
+		Entity e0 = m_context.scene->creatEntity();
+		e0.GetComponent<TagComponent>().tag = "plane";
+		e0.AddComponent<MeshComponent>(AssetManager::getHandle("model0"));
 
-		// set the context
-		m_sceneHierarcgyPanel.setContext(m_scene);
+		Entity e1 = m_context.scene->creatEntity();
+		e1.GetComponent<TagComponent>().tag = "ball";
+		e1.AddComponent<MeshComponent>(AssetManager::getHandle("model1"));
+		e1.AddComponent<LightComponent>();
 
 		// Create Frame Buffer
 		FrameBufferCreateConfig frameBufferCreateConfig = {};
@@ -41,12 +42,12 @@ namespace MK {
 		dispatcher.dispatch<WindowCloseEvent>([](WindowCloseEvent& e) -> bool {
 			Application::Terminate();
 			return false;
-		});
+			});
 	}
 	void Editor::OnUpdate(f32 dt) {
 		ProfileScope();
 
-		m_camController.update(m_scene, dt);
+		m_camController.update(m_context.scene, dt);
 
 		// Clear default frame buffer attachments.
 		glClearColor(0.0f, 0.0f, 0.0f, 1.0f);
@@ -66,8 +67,18 @@ namespace MK {
 		env.view = m_camController.getView();
 		env.proj = m_camController.getProj();
 
+		for (auto [id, transformComponent, lightComponent] : m_context.scene->get().view<TransformComponent, LightComponent>().each()) {
+
+			// update light vector based on it's type (POINT or DIRECTIONAL).
+			lightComponent.lightVector = (lightComponent.lightVector.w < 0.1f) ?
+				vec4(glm::normalize(vec3(transformComponent.rotation.x, transformComponent.rotation.y, transformComponent.rotation.z)), 0.0f) :
+				vec4(vec3(transformComponent.position.x, transformComponent.position.y, transformComponent.position.z), 1.0f);
+
+			env.lights.push_back(lightComponent);
+		}
+
 		Renderer::begin(env);
-		for (auto [id, transformComponent, meshComponent] : m_scene->get().view<TransformComponent, MeshComponent>().each()) {
+		for (auto [id, transformComponent, meshComponent] : m_context.scene->get().view<TransformComponent, MeshComponent>().each()) {
 			Renderer::submit(meshComponent.handle, transformComponent);
 		}
 		Renderer::end();
@@ -120,7 +131,7 @@ namespace MK {
 					m_viewportSize.y = viewportWindowSize.y;
 
 					m_viewportFrameBuffer.resize(m_viewportSize.x, m_viewportSize.y);
-					m_camController.updateAspect(m_scene, (f32)m_viewportSize.x / (f32)m_viewportSize.y);
+					m_camController.updateAspect(m_context.scene, (f32)m_viewportSize.x / (f32)m_viewportSize.y);
 				}
 
 				// draw framebuuffer image onto the viewport.
@@ -135,9 +146,9 @@ namespace MK {
 			ImGui::End();
 
 			// 2. Other
-			ImGui::Begin("Properties"); ImGui::End();
-
 			m_sceneHierarcgyPanel.draw();
+			m_propertiesPanel.draw();
+
 
 			ImGui::Begin("AssetManager"); ImGui::End();
 			if (ImGui::Begin("Debug")) {

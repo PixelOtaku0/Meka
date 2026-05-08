@@ -3,8 +3,21 @@
 #include <Meka/Meka.hpp>
 #include "EditorCamera.hpp"
 #include "SceneHierarchyPanel.hpp"
+#include "PropertiesPanel.hpp"
 
 namespace MK {
+
+	enum class Panel : u8 {
+		SceneHeirarchy,
+		Properties,
+		Viewport,
+	};
+
+	struct EditorContext {
+		Panel focused = Panel::Viewport;
+		Entity selectedEntity = {};
+		Ref<Scene> scene = nullptr;
+	};
 
 	class Editor : public MK::Layer {
 	public:
@@ -21,10 +34,10 @@ namespace MK {
 		ivec2 m_viewportSize = { 1, 1 };
 
 		EditorCamController m_camController;
-		Entity m_selectedEntity = {};
-		Ref<Scene> m_scene = nullptr;
 
+		EditorContext m_context = {};
 		SceneHierarchyPanel m_sceneHierarcgyPanel;
+		PropertiesPanel m_propertiesPanel;
 	};
 
 } // MK
