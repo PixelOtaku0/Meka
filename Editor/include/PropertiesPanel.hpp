@@ -28,7 +28,8 @@ namespace MK {
 		void drawComponent(const char* name, Entity& e, std::function<void(Entity&, T&)> func = nullptr) {
 
 			ImGuiTreeNodeFlags treeNodeFlags = 0;
-			treeNodeFlags = ImGuiTreeNodeFlags_Framed;
+			treeNodeFlags |= ImGuiTreeNodeFlags_DefaultOpen;
+			treeNodeFlags |= ImGuiTreeNodeFlags_Framed;
 			treeNodeFlags |= ImGuiTreeNodeFlags_SpanAvailWidth;
 			treeNodeFlags |= ImGuiTreeNodeFlags_FramePadding;
 

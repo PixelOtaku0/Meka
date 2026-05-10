@@ -87,7 +87,6 @@ namespace MK {
         friend class EventDispatcher;
 
     public:
-
         Event() = default;
 
         template<typename T, typename... Args>

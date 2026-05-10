@@ -45,7 +45,7 @@ namespace MK {
 	private:
 
 		bool m_ShiftLock = false;							// is mouse captured?
-		CamMode m_camMode = CamMode::FLY;					// determines how u change your vantage point. TODO: make functions to edit this.
+		CamMode m_camMode = CamMode::ORBIT;					// determines how u change your vantage point. TODO: make functions to edit this.
 
 		f32 m_speed = 10.0f;								// TODO: rethink this entire thing.
 		f32 m_distance = 8.0f;								// the distance from the pivot.

@@ -4,6 +4,7 @@
 #include "EditorCamera.hpp"
 #include "SceneHierarchyPanel.hpp"
 #include "PropertiesPanel.hpp"
+#include "Viewport.hpp"
 
 namespace MK {
 
@@ -13,8 +14,37 @@ namespace MK {
 		Viewport,
 	};
 
+	enum Gizmo : u32 {
+		None = 0,
+
+		TranslateX = (1u << 0),
+		TranslateY = (1u << 1),
+		TranslateZ = (1u << 2),
+		Translate = TranslateX | TranslateY | TranslateZ,
+
+		RotateX = (1u << 3),
+		RotateY = (1u << 4),
+		RotateZ = (1u << 5),
+		RotateScreen = (1u << 6),
+		Rotate = RotateX | RotateY | RotateZ | RotateScreen,
+
+		ScaleX = (1u << 7),
+		ScaleY = (1u << 8),
+		ScaleZ = (1u << 9),
+		Scale = ScaleX | ScaleY | ScaleZ,
+
+		ScaleXU = (1u << 11),
+		ScaleYU = (1u << 12),
+		ScaleZU = (1u << 13),
+		ScaleU = ScaleXU | ScaleYU | ScaleZU,
+
+		BOUNDS = (1u << 10),
+		Universal = Translate | Rotate | ScaleU,
+	};
+
 	struct EditorContext {
 		Panel focused = Panel::Viewport;
+		Gizmo gizmoMode = Gizmo::None;
 		Entity selectedEntity = {};
 		Ref<Scene> scene = nullptr;
 	};
@@ -30,14 +60,13 @@ namespace MK {
 		virtual void OnUIRender() override;
 
 	private:
-		FrameBuffer m_viewportFrameBuffer;
-		ivec2 m_viewportSize = { 1, 1 };
-
 		EditorCamController m_camController;
 
 		EditorContext m_context = {};
+
 		SceneHierarchyPanel m_sceneHierarcgyPanel;
 		PropertiesPanel m_propertiesPanel;
+		Viewport m_viewport;
 	};
 
 } // MK

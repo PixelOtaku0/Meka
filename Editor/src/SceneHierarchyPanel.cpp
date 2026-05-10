@@ -9,6 +9,8 @@ namespace MK {
 	void SceneHierarchyPanel::draw() {
 		if (ImGui::Begin("SceneHeirachy")) {
 
+			if (ImGui::IsWindowHovered()) m_context->focused = Panel::SceneHeirarchy;
+
 			// add empty entity
 			if (ImGui::Button("+"))
 				m_context->scene->creatEntity();

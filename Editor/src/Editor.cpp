@@ -4,7 +4,7 @@
 namespace MK {
 
 
-	Editor::Editor() : m_sceneHierarcgyPanel(&m_context), m_propertiesPanel(&m_context) {}
+	Editor::Editor() : m_sceneHierarcgyPanel(&m_context), m_propertiesPanel(&m_context), m_viewport(&m_context) {}
 
 	void Editor::OnAttach() {
 
@@ -18,15 +18,6 @@ namespace MK {
 		Entity e1 = m_context.scene->creatEntity();
 		e1.GetComponent<TagComponent>().tag = "ball";
 		e1.AddComponent<MeshComponent>(AssetManager::getHandle("model1"));
-		e1.AddComponent<LightComponent>();
-
-		// Create Frame Buffer
-		FrameBufferCreateConfig frameBufferCreateConfig = {};
-		frameBufferCreateConfig.width = 1;
-		frameBufferCreateConfig.height = 1;
-		frameBufferCreateConfig.depthAttachment = TextureFormat::D24S8;
-		frameBufferCreateConfig.colorAttachments = { TextureFormat::RGBA };
-		m_viewportFrameBuffer.setData(frameBufferCreateConfig);
 
 		// Configure Editor Camera Controller
 		m_camController.init(1, 1);
@@ -36,13 +27,47 @@ namespace MK {
 
 	}
 	void Editor::OnEvent(Event& e) {
+		EventDispatcher dispatcher(e);
 
 		// Terminate application
-		EventDispatcher dispatcher(e);
-		dispatcher.dispatch<WindowCloseEvent>([](WindowCloseEvent& e) -> bool {
-			Application::Terminate();
-			return false;
-			});
+		dispatcher.dispatch<WindowCloseEvent>(
+			[](WindowCloseEvent& e) -> bool {
+				Application::Terminate();
+				return false;
+			}
+		);
+
+		// Handle shortcuts
+		dispatcher.dispatch<KeyPressedEvent>(
+			[&](KeyPressedEvent& e) -> bool {
+
+				// command keys.
+				bool ctrl = (Input::IsKeyPressed(KEY_LEFT_CTRL) || Input::IsKeyPressed(KEY_LEFT_CTRL));
+				bool shft = (Input::IsKeyPressed(KEY_LEFT_SHIFT) || Input::IsKeyPressed(KEY_LEFT_SHIFT));
+
+				// shortcuts
+				if (!e.repeat) {
+					switch (e.key) {
+					case KEY_R:
+						m_context.gizmoMode = (m_context.gizmoMode & Gizmo::Rotate) ? Gizmo::None : Gizmo::Rotate;
+						std::cout << "Toggle rotate: " << (u32)m_context.gizmoMode << std::endl;
+						break;
+					case KEY_G:
+						m_context.gizmoMode = (m_context.gizmoMode & Gizmo::Translate) ? Gizmo::None : Gizmo::Translate;
+						std::cout << "Toggle translate: " << (u32)m_context.gizmoMode << std::endl;
+						break;
+					case KEY_S:
+						m_context.gizmoMode = (m_context.gizmoMode & Gizmo::Scale) ? Gizmo::None : Gizmo::Scale;
+						std::cout << "Toggle scale: " << (u32)m_context.gizmoMode << std::endl;
+						break;
+					default:
+						break;
+					}
+				}
+
+				return false;
+			}
+		);
 	}
 	void Editor::OnUpdate(f32 dt) {
 		ProfileScope();
@@ -54,8 +79,9 @@ namespace MK {
 		glClear(GL_COLOR_BUFFER_BIT);
 
 		// Bind frame buffer.
-		m_viewportFrameBuffer.bind();
-		Window::setViewport(m_viewportSize.x, m_viewportSize.y);
+		m_viewport.bind();
+		ivec2 size = m_viewport.getSize();
+		Window::setViewport(size.x, size.y);
 
 		// Clear viewport framebuffer.
 		glClearColor(0.0f, 0.0f, 0.0f, 1.0f);
@@ -70,7 +96,7 @@ namespace MK {
 		for (auto [id, transformComponent, lightComponent] : m_context.scene->get().view<TransformComponent, LightComponent>().each()) {
 
 			// update light vector based on it's type (POINT or DIRECTIONAL).
-			lightComponent.lightVector = (lightComponent.lightVector.w < 0.1f) ?
+			lightComponent.lightVector = (lightComponent.lightVector.w == 0.0f) ?
 				vec4(glm::normalize(vec3(transformComponent.rotation.x, transformComponent.rotation.y, transformComponent.rotation.z)), 0.0f) :
 				vec4(vec3(transformComponent.position.x, transformComponent.position.y, transformComponent.position.z), 1.0f);
 
@@ -84,7 +110,7 @@ namespace MK {
 		Renderer::end();
 
 		// Unbind frame buffer.
-		m_viewportFrameBuffer.unbind();
+		m_viewport.unbind();
 		Window::resetViewport();
 
 	}
@@ -119,40 +145,30 @@ namespace MK {
 				ImGui::DockSpace(dockspace_id, ImVec2(0.0f, 0.0f), ImGuiDockNodeFlags_None);
 			}
 
-			// 1. Viewport
-			ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(0.0f, 0.0f));
-			if (ImGui::Begin("Viewport")) {
+			// Draw a menubar
+			if (ImGui::BeginMenuBar()) {
 
-				// if the view port window size is not the same as the framebuffer size, resize frame buffer.
-				ImVec2 viewportWindowSize = ImGui::GetContentRegionAvail();
-				if ((m_viewportSize.x != viewportWindowSize.x || m_viewportSize.y != viewportWindowSize.y) && viewportWindowSize.x > 0.0f && viewportWindowSize.y > 0.0f) {
-
-					m_viewportSize.x = viewportWindowSize.x;
-					m_viewportSize.y = viewportWindowSize.y;
-
-					m_viewportFrameBuffer.resize(m_viewportSize.x, m_viewportSize.y);
-					m_camController.updateAspect(m_context.scene, (f32)m_viewportSize.x / (f32)m_viewportSize.y);
+				// 'file' menu
+				if (ImGui::BeginMenu("file")) {
+					if (ImGui::MenuItem("new", "ctrl+n", false, true));
+					if (ImGui::MenuItem("open", "ctrl+o", false, true));
+					if (ImGui::MenuItem("save", "ctrl+s", false, true));
+					if (ImGui::MenuItem("save as", "ctrl+chift+s", false, true));
+					if (ImGui::MenuItem("close", "ctrl+q", false, true)) Application::Terminate();
+					ImGui::EndMenu();
 				}
-
-				// draw framebuuffer image onto the viewport.
-				ImGui::Image(
-					m_viewportFrameBuffer.getColorAttachmentID(0),
-					ImVec2(m_viewportSize.x, m_viewportSize.y),
-					ImVec2(0, 1),
-					ImVec2(1, 0)
-				);
+				ImGui::EndMenuBar();
 			}
-			ImGui::PopStyleVar();
-			ImGui::End();
 
-			// 2. Other
+			// Draw the panels
 			m_sceneHierarcgyPanel.draw();
 			m_propertiesPanel.draw();
-
+			m_viewport.draw(m_camController);
 
 			ImGui::Begin("AssetManager"); ImGui::End();
 			if (ImGui::Begin("Debug")) {
-
+				ImGui::Text("Current Hovered Window: %d", static_cast<i32>(m_context.focused));
+				ImGui::Text("Current Gizmo Mode: %d", static_cast<u32>(m_context.gizmoMode));
 			}
 			ImGui::End();
 

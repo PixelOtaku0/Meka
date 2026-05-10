@@ -7,6 +7,7 @@
 #include <imgui.h>
 #include <imgui_impl_glfw.h>
 #include <imgui_impl_opengl3.h>
+#include <ImGuizmo.h>
 
 namespace MK {
 
@@ -38,7 +39,6 @@ namespace MK {
 		// Setup Platform/Renderer backends
 		std::stringstream RendererBackendVersion;
 		RendererBackendVersion << "#version 430 core";
-
 		ImGui_ImplGlfw_InitForOpenGL(Window::GetNative(), true);
 		ImGui_ImplOpenGL3_Init(RendererBackendVersion.str().c_str());
 	}
@@ -71,6 +71,7 @@ namespace MK {
 		ImGui_ImplOpenGL3_NewFrame();
 		ImGui_ImplGlfw_NewFrame();
 		ImGui::NewFrame();
+		ImGuizmo::BeginFrame();
 	}
 	void ImGuiLayer::End() {
 

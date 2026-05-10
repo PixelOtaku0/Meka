@@ -39,6 +39,8 @@ namespace MK {
 		static AssetHandle loadModel(str id, const struct ModelLoadConfig& loadConfig);
 		static Ref<class Model> getModel(AssetHandle handle);
 
+		// Default
+
 	private:
 		AssetManager() = default;
 		static AssetManager* m_instance;

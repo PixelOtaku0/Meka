@@ -114,7 +114,7 @@ namespace MK {
 				vec3 outColor = vec3(0.1) * diffuse;
 
 				// Lighting from the environment (skyBox)			
-				// outColor += computeEnvironmentLighting(normal, -viewDir);
+				outColor += vec3(0.1) * computeEnvironmentLighting(normal, -viewDir);
 
 				// Lighting from the lights
 				for (int i = 0; i < u_LightCnt; i++) {
@@ -127,8 +127,8 @@ namespace MK {
 
 			vec3 computeLighting(Light light, vec3 normal, vec3 viewDir, vec3 diffuse, vec3 specular) {
 
-				vec3 lightDir = vec3(0.0f);
-				float attenuation = 1.0f;
+				vec3 lightDir = vec3(0.0);
+				float attenuation = 1.0;
 
 				if (light.lightVector.w == 0.0) {
 					lightDir = normalize(-light.lightVector.xyz);
