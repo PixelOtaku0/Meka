@@ -1,55 +1,68 @@
-This is my abstraction layer over the EnTT entity thingy, please go through it and comment on any mistake I
-may have done, also just tell me where I could've done things better:
+The problem definately isn't the order. I decided to try the following:
 
 ```
-// An object that can contain components and can be used in systems. It is really just an identifier into an ECS registry.
-class Entity {
-public:
-	Entity() = default;
-	Entity(entt::entity id, Scene* scn);
+// draw gizmos
+if (m_context->selectedEntity && m_context->gizmoMode != Gizmo::None) {
 
-    // Add a component of type 'T' to the current entity.
-	template<typename T, typename ... Args>
-	T& AddComponent(Args&&... args) {
-		m_assert(!HasComponent<T>(), "Can not add the component to the entity");
-		return m_scene->m_registry.emplace<T>(m_id, std::forward<Args>(args)...);
+	// ImGuizmo setup
+	ImGuizmo::SetOrthographic(false);
+	ImGuizmo::SetDrawlist();
+	ImGuizmo::SetRect(ImGui::GetWindowPos().x, ImGui::GetWindowPos().y, (float)ImGui::GetWindowWidth(), (float)ImGui::GetWindowHeight());
+
+	// Camera
+	mat4 camProj = camController.getProj();
+	mat4 camView = camController.getView();
+
+	// Entity
+	TransformComponent& T = m_context->selectedEntity.GetComponent<TransformComponent>();
+	vec3 rotDegrees = vec3(0.0f);
+
+	mat4 transform = {};
+	ImGuizmo::RecomposeMatrixFromComponents(
+		glm::value_ptr(T.position),
+		glm::value_ptr(rotDegrees),
+		glm::value_ptr(T.scale),
+		glm::value_ptr(transform)
+	);
+
+	// Snapping
+	bool snap_enabled = (Input::IsKeyPressed(KEY_LEFT_CTRL) || Input::IsKeyPressed(KEY_LEFT_CTRL));
+	f32 snap_val = (bool)((i8)m_context->gizmoMode & (i8)ImGuizmo::OPERATION::ROTATE) ? 45.0f : 0.5f;
+	f32 snap_vals[3] = { snap_val, snap_val, snap_val };
+
+	// Draw Gizmo
+	ImGuizmo::Manipulate(
+		glm::value_ptr(camView), glm::value_ptr(camProj),
+		(ImGuizmo::OPERATION)m_context->gizmoMode, ImGuizmo::WORLD,
+		glm::value_ptr(transform), nullptr,
+		(snap_enabled ? snap_vals : nullptr)
+	);
+
+	// Update the entitie's transform.
+	if (ImGuizmo::IsUsing()) {
+
+		// decopose the matrix into it's components
+		vec3 t, r, s;
+		ImGuizmo::DecomposeMatrixToComponents(
+			glm::value_ptr(transform),
+			glm::value_ptr(t),
+			glm::value_ptr(r),
+			glm::value_ptr(s)
+		);
+
+		// update translation and scale directly.
+		T.position = t;
+		T.scale = s;
+
+		// compute delta rotation and update rotation.
+		vec3 rotDegreesDelta = r - rotDegrees;
+		T.rotation += glm::radians(rotDegreesDelta);
 	}
-
-	// Get the component of type 'T' from the entity.
-	template<typename T>
-	T& GetComponent() {
-		m_assert(HasComponent<T>(), "Component does not exist");
-		return m_scene->m_registry.get<T>(m_id);
-	}
-
-	// Remove a component of type 'T' from the component.
-	template<typename T>
-	void RemoveComponent() {
-		m_assert(HasComponent<T>(), "Cannot remove an entity that does not exist in the first place.");
-		m_scene->m_registry.remove<T>(m_id);
-	}
-
-	// Check if the entity has a component of type 'T'
-	template<typename T>
-	bool HasComponent() {
-		return m_scene->m_registry.all_of<T>(m_id);
-	}
-
-
-	operator bool() const { return m_id != entt::null; }
-	operator u32() const { return (u32)m_id; }
-	operator entt::entity() const { return m_id; }
-
-	inline bool operator==(const Entity& other) const {
-		return (m_id == other.m_id) && (m_scene == other.m_scene);
-	}
-	inline bool operator!=(const Entity& other) const {
-		return !((*this) == other);
-	}
-
-private:
-	entt::entity m_id = entt::null;
-	Scene* m_scene = nullptr;
-	friend class Scene;
-};
+}
+else {
+	m_context->gizmoMode = Gizmo::None;
+}
 ```
+
+So this time, if I rotate about the Y axis for example, then I wanna rotate about the X axis, it'll actually rotate about an X axis that was rotated about the Y axis,
+not sure if that makes sense but I feel like we could go somewhere from here.

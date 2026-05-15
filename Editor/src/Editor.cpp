@@ -49,16 +49,13 @@ namespace MK {
 				if (!e.repeat) {
 					switch (e.key) {
 					case KEY_R:
-						m_context.gizmoMode = (m_context.gizmoMode & Gizmo::Rotate) ? Gizmo::None : Gizmo::Rotate;
-						std::cout << "Toggle rotate: " << (u32)m_context.gizmoMode << std::endl;
+						// m_context.gizmoMode = (m_context.gizmoMode & Gizmo::Rotate) ? Gizmo::None : Gizmo::Rotate;
 						break;
 					case KEY_G:
 						m_context.gizmoMode = (m_context.gizmoMode & Gizmo::Translate) ? Gizmo::None : Gizmo::Translate;
-						std::cout << "Toggle translate: " << (u32)m_context.gizmoMode << std::endl;
 						break;
 					case KEY_S:
 						m_context.gizmoMode = (m_context.gizmoMode & Gizmo::Scale) ? Gizmo::None : Gizmo::Scale;
-						std::cout << "Toggle scale: " << (u32)m_context.gizmoMode << std::endl;
 						break;
 					default:
 						break;

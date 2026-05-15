@@ -57,12 +57,12 @@ namespace MK {
 
 				// Entity
 				TransformComponent& T = m_context->selectedEntity.GetComponent<TransformComponent>();
-				T.rotation *= (180.0f / 3.1415926536f);	// Radians to Degrees
+				vec3 rotDegrees = glm::degrees(T.rotation);
 
 				mat4 transform = {};
 				ImGuizmo::RecomposeMatrixFromComponents(
 					glm::value_ptr(T.position),
-					glm::value_ptr(T.rotation),
+					glm::value_ptr(rotDegrees),
 					glm::value_ptr(T.scale),
 					glm::value_ptr(transform)
 				);
@@ -72,26 +72,35 @@ namespace MK {
 				f32 snap_val = (bool)((i8)m_context->gizmoMode & (i8)ImGuizmo::OPERATION::ROTATE) ? 45.0f : 0.5f;
 				f32 snap_vals[3] = { snap_val, snap_val, snap_val };
 
+				mat4 deltaMatrix = mat4(1.0f);
+
 				// Draw Gizmo
 				ImGuizmo::Manipulate(
 					glm::value_ptr(camView), glm::value_ptr(camProj),
-					(ImGuizmo::OPERATION)m_context->gizmoMode, ImGuizmo::LOCAL,
-					glm::value_ptr(transform), nullptr,
+					(ImGuizmo::OPERATION)m_context->gizmoMode, ImGuizmo::WORLD,
+					glm::value_ptr(transform), glm::value_ptr(deltaMatrix),
 					(snap_enabled ? snap_vals : nullptr)
 				);
 
 				// Update the entitie's transform.
 				if (ImGuizmo::IsUsing()) {
+
+					// decopose the matrix into it's components
+					vec3 t, r, s;
 					ImGuizmo::DecomposeMatrixToComponents(
 						glm::value_ptr(transform),
-						glm::value_ptr(T.position),
-						glm::value_ptr(T.rotation),
-						glm::value_ptr(T.scale)
+						glm::value_ptr(t),
+						glm::value_ptr(r),
+						glm::value_ptr(s)
 					);
 
-					T.rotation *= (180.0f / 3.1415926536f);	// Degrees to Radians
+					// update translation and scale directly.
+					T.position = t;
+					T.scale = s;
+
+					// compute delta rotation and update rotation.
+					T.rotation = glm::eulerAngles(glm::quat_cast(deltaMatrix) * glm::quat(T.rotation));
 				}
-				// if (ImGuizmo::IsUsing()) DecomposeMat4(transform.position, transform.rotation, transform.scale, transformMat4);
 			}
 			else {
 				m_context->gizmoMode = Gizmo::None;
