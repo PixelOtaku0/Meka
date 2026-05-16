@@ -49,7 +49,7 @@ namespace MK {
 				if (!e.repeat) {
 					switch (e.key) {
 					case KEY_R:
-						// m_context.gizmoMode = (m_context.gizmoMode & Gizmo::Rotate) ? Gizmo::None : Gizmo::Rotate;
+						m_context.gizmoMode = (m_context.gizmoMode & Gizmo::Rotate) ? Gizmo::None : Gizmo::Rotate;
 						break;
 					case KEY_G:
 						m_context.gizmoMode = (m_context.gizmoMode & Gizmo::Translate) ? Gizmo::None : Gizmo::Translate;

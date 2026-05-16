@@ -36,12 +36,13 @@ namespace MK {
 			layout (location = 0) in vec3 aPos;
 			layout (location = 1) in vec3 aNorm;
 			layout (location = 2) in vec2 aUV;
-			layout (location = 3) in float aBarycentric;
+			layout (location = 3) in vec2 aBary;
 
 			layout (location = 0) out vec3 FragPos;
 			layout (location = 1) out vec3 Norm;
 			layout (location = 2) out vec2 UV;
 			layout (location = 3) out vec3 BarycentricCoord;
+			layout (location = 4) out float Selected;
 
 			uniform mat4 u_View;
 			uniform mat4 u_Proj;
@@ -58,7 +59,8 @@ namespace MK {
 				FragPos = vec3(u_Model * vec4(aPos, 1.0));
 				Norm = mat3(transpose(inverse(u_Model))) * aNorm;
 				UV = aUV;
-				BarycentricCoord = BarycentricCoords[int(aBarycentric)];
+				BarycentricCoord = BarycentricCoords[int(aBary.x)];
+				Selected = float(int(aBary.y));
 			}
 		)";
 		shaderCreateConfig0.fragSrc = R"(
@@ -116,9 +118,7 @@ namespace MK {
 
 				vec3 diffuse = texture(u_diffuse, UV).rgb;
 				vec3 specular = texture(u_specular, UV).rgb;
-
-				// Ambient lighting
-				vec3 outColor = vec3(0.1) * diffuse;
+				vec3 outColor = vec3(0.0);
 
 				// Lighting from the environment (skyBox) with fresnel.
 				float fresnel = pow(1.0 - max(dot(viewDir, normal), 0.0), 5.0);
@@ -134,7 +134,7 @@ namespace MK {
 				vec3 d = fwidth(BarycentricCoord);
 				vec3 a3 = smoothstep(vec3(0.0), d * edgeWidth, BarycentricCoord);
 				float edgeFactor = min(min(a3.x, a3.y), a3.z);
-				vec3 edgeColor = vec3(0.8, 0.6, 0.3);
+				vec3 edgeColor = vec3(0.6, 0.7, 0.8);
 
 				// output
 				fragCol = vec4(mix(edgeColor, outColor, edgeFactor), 1.0);
@@ -161,11 +161,11 @@ namespace MK {
 				vec3 reflectDir = reflect(-lightDir, normal);
 				vec3 halfwayDir = normalize(lightDir + viewDir);
 
-				vec3 a = vec3(0.10) * diffuse * light.ambient;
-				vec3 d = vec3(1.00) * diffuse * max(dot(normal, lightDir), 0.0) * light.diffuse;
-				vec3 s = vec3(1.00) * specular * pow(max(dot(normal, halfwayDir), 0.0), u_shininess) * light.specular;
+				vec3 a = 0.1 * diffuse * light.ambient;
+				vec3 d = 1.0 * diffuse * max(dot(normal, lightDir), 0.0) * light.diffuse;
+				vec3 s = 1.0 * specular * pow(max(dot(normal, halfwayDir), 0.0), u_shininess) * light.specular;
 
-				return vec3(attenuation) * (a + d + s);
+				return (a + d + s) * attenuation;
 			}
 
 			vec3 computeEnvironmentLighting(vec3 normal, vec3 incident) {

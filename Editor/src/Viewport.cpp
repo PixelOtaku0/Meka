@@ -59,7 +59,7 @@ namespace MK {
 				TransformComponent& T = m_context->selectedEntity.GetComponent<TransformComponent>();
 				vec3 rotDegrees = glm::degrees(T.rotation);
 
-				mat4 transform = {};
+				mat4 transform = mat4(1.0f);
 				ImGuizmo::RecomposeMatrixFromComponents(
 					glm::value_ptr(T.position),
 					glm::value_ptr(rotDegrees),
@@ -85,8 +85,9 @@ namespace MK {
 				// Update the entitie's transform.
 				if (ImGuizmo::IsUsing()) {
 
-					// decopose the matrix into it's components
+					// Translation & scale can still come from decomposition
 					vec3 t, r, s;
+
 					ImGuizmo::DecomposeMatrixToComponents(
 						glm::value_ptr(transform),
 						glm::value_ptr(t),
@@ -94,12 +95,27 @@ namespace MK {
 						glm::value_ptr(s)
 					);
 
-					// update translation and scale directly.
 					T.position = t;
 					T.scale = s;
 
-					// compute delta rotation and update rotation.
-					T.rotation = glm::eulerAngles(glm::quat_cast(deltaMatrix) * glm::quat(T.rotation));
+					// Extract ONLY the rotational delta
+					mat3 deltaRotMat(deltaMatrix);
+
+					// Current rotation matrix
+					mat4 currentRot = glm::yawPitchRoll(
+						T.rotation.y,
+						T.rotation.x,
+						T.rotation.z
+					);
+
+					// Apply delta rotation
+					mat3 newRotMat = deltaRotMat * mat3(currentRot);
+
+					// Convert back to quaternion first
+					quat q = glm::quat_cast(newRotMat);
+
+					// THEN convert to Euler
+					T.rotation = glm::eulerAngles(q);
 				}
 			}
 			else {

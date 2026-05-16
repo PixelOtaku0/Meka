@@ -6,7 +6,7 @@
 namespace MK {
 
 	// Vertex3D
-	Vertex3D::Vertex3D(std::array<f32, 3> position, std::array<f32, 3> normal, std::array<f32, 2> uv, float barycentric) : position(position), normal(normal), uv(uv), barycentric(barycentric) {}
+	Vertex3D::Vertex3D(std::array<f32, 3> position, std::array<f32, 3> normal, std::array<f32, 2> uv, std::array<f32, 2> bary) : position(position), normal(normal), uv(uv), bary(bary) {}
 
 	// Mesh
 	void Mesh::del() {
@@ -25,7 +25,7 @@ namespace MK {
 			AttribType::FLOAT3,
 			AttribType::FLOAT3,
 			AttribType::FLOAT2,
-			AttribType::FLOAT1
+			AttribType::FLOAT2
 		});
 
 		// bind and setup index buffer.
@@ -109,7 +109,7 @@ namespace MK {
 				}
 
 				// Barycentric Index
-				vertex.barycentric = static_cast<f32>(j);
+				vertex.bary = { static_cast<f32>(j), 0.0f };
 
 				// Add vertex to mesh
 				mesh.vertices.push_back(vertex);
