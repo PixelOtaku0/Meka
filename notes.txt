@@ -1,68 +1,159 @@
-The problem definately isn't the order. I decided to try the following:
+I followed your instructions and ...stuff stopped rendering. Here's
+the entire load mesh function:
 
 ```
-// draw gizmos
-if (m_context->selectedEntity && m_context->gizmoMode != Gizmo::None) {
+void Model::processMesh(aiMesh* assimp_mesh, const aiScene* assimp_scene) {
 
-	// ImGuizmo setup
-	ImGuizmo::SetOrthographic(false);
-	ImGuizmo::SetDrawlist();
-	ImGuizmo::SetRect(ImGui::GetWindowPos().x, ImGui::GetWindowPos().y, (float)ImGui::GetWindowWidth(), (float)ImGui::GetWindowHeight());
+	Mesh mesh = {};
 
-	// Camera
-	mat4 camProj = camController.getProj();
-	mat4 camView = camController.getView();
+	// Process Geometry.
+	for (u64 i = 0; i < assimp_mesh->mNumFaces; i++) {
+		aiFace face = assimp_mesh->mFaces[i];
 
-	// Entity
-	TransformComponent& T = m_context->selectedEntity.GetComponent<TransformComponent>();
-	vec3 rotDegrees = vec3(0.0f);
+		for (u64 j = 0; j < face.mNumIndices; j++) {
+			u64 index = face.mIndices[j];
 
-	mat4 transform = {};
-	ImGuizmo::RecomposeMatrixFromComponents(
-		glm::value_ptr(T.position),
-		glm::value_ptr(rotDegrees),
-		glm::value_ptr(T.scale),
-		glm::value_ptr(transform)
-	);
+			// Create Vertex
+			Vertex3D vertex = {};
 
-	// Snapping
-	bool snap_enabled = (Input::IsKeyPressed(KEY_LEFT_CTRL) || Input::IsKeyPressed(KEY_LEFT_CTRL));
-	f32 snap_val = (bool)((i8)m_context->gizmoMode & (i8)ImGuizmo::OPERATION::ROTATE) ? 45.0f : 0.5f;
-	f32 snap_vals[3] = { snap_val, snap_val, snap_val };
+			// Position
+			vertex.position[0] = assimp_mesh->mVertices[index].x;
+			vertex.position[1] = assimp_mesh->mVertices[index].y;
+			vertex.position[2] = assimp_mesh->mVertices[index].z;
 
-	// Draw Gizmo
-	ImGuizmo::Manipulate(
-		glm::value_ptr(camView), glm::value_ptr(camProj),
-		(ImGuizmo::OPERATION)m_context->gizmoMode, ImGuizmo::WORLD,
-		glm::value_ptr(transform), nullptr,
-		(snap_enabled ? snap_vals : nullptr)
-	);
+			// Normal
+			vertex.normal[0] = assimp_mesh->mNormals[index].x;
+			vertex.normal[1] = assimp_mesh->mNormals[index].y;
+			vertex.normal[2] = assimp_mesh->mNormals[index].z;
 
-	// Update the entitie's transform.
-	if (ImGuizmo::IsUsing()) {
+			// UV
+			if (assimp_mesh->mTextureCoords[0]) {
+				vertex.uv[0] = assimp_mesh->mTextureCoords[0][index].x;
+				vertex.uv[1] = assimp_mesh->mTextureCoords[0][index].y;
+			}
 
-		// decopose the matrix into it's components
-		vec3 t, r, s;
-		ImGuizmo::DecomposeMatrixToComponents(
-			glm::value_ptr(transform),
-			glm::value_ptr(t),
-			glm::value_ptr(r),
-			glm::value_ptr(s)
-		);
+			// Barycentric Index
+			vertex.barycentric = static_cast<f32>(j);
 
-		// update translation and scale directly.
-		T.position = t;
-		T.scale = s;
-
-		// compute delta rotation and update rotation.
-		vec3 rotDegreesDelta = r - rotDegrees;
-		T.rotation += glm::radians(rotDegreesDelta);
+			// Add vertex to mesh
+			mesh.vertices.push_back(vertex);
+		}
 	}
-}
-else {
-	m_context->gizmoMode = Gizmo::None;
+
+	// Process Materials
+	if (assimp_mesh->mMaterialIndex >= 0) {
+		aiMaterial* assimp_material = assimp_scene->mMaterials[assimp_mesh->mMaterialIndex];
+
+		mesh.material.diffuse = loadMaterialTextures(assimp_material, aiTextureType_DIFFUSE, assimp_scene);
+		mesh.material.specular = loadMaterialTextures(assimp_material, aiTextureType_SPECULAR, assimp_scene);
+	};
+
+	// Setup mesh
+	mesh.setupMesh();
+	meshes.push_back(std::move(mesh));
 }
 ```
 
-So this time, if I rotate about the Y axis for example, then I wanna rotate about the X axis, it'll actually rotate about an X axis that was rotated about the Y axis,
-not sure if that makes sense but I feel like we could go somewhere from here.
+And here's the git diff:
+
+```
+@@ -1,13 +1,15 @@
+-
+ #include <assets.hpp>
+ #include <model.hpp>
+ #include <texture.hpp>
+ 
+ 
+ namespace MK {
+ 
++	// Vertex3D
++	Vertex3D::Vertex3D(std::array<f32, 3> position, std::array<f32, 3> normal, std::array<f32, 2> uv, float barycentric) : position(position), normal(normal), uv(uv), barycentric(barycentric) {}
++
+ 	// Mesh
+ 	void Mesh::del() {
+ 		std::cout << "\033[31mDeleting mesh!\033[0m\n";
+ 	}
+ 
+@@ -20,11 +22,12 @@ namespace MK {
+ 		vbo.bind();
+ 		vbo.setData(vertices.data(), vertices.size() * sizeof(Vertex3D));
+ 		vbo.setLayout({
+ 			AttribType::FLOAT3,
+ 			AttribType::FLOAT3,
+-			AttribType::FLOAT2
++			AttribType::FLOAT2,
++			AttribType::FLOAT1
+ 		});
+ 
+ 		// bind and setup index buffer.
+ 		ibo.bind();
+ 		ibo.setData(indices.data(), indices.size() * sizeof(u32));
+@@ -77,42 +80,43 @@ namespace MK {
+ 
+ 	void Model::processMesh(aiMesh* assimp_mesh, const aiScene* assimp_scene) {
+ 
+ 		Mesh mesh = {};
+ 
+-		// Process Vertex positions, Indices and TexCoords
+-		for (unsigned int i = 0; i < assimp_mesh->mNumVertices; i++) {
++		// Process Geometry.
++		for (u64 i = 0; i < assimp_mesh->mNumFaces; i++) {
++			aiFace face = assimp_mesh->mFaces[i];
+ 
+-			Vertex3D vertex = {};
++			for (u64 j = 0; j < face.mNumIndices; j++) {
++				u64 index = face.mIndices[j];
+ 
+-			// Get Vertex Position
+-			vertex.position[0] = assimp_mesh->mVertices[i].x;
+-			vertex.position[1] = assimp_mesh->mVertices[i].y;
+-			vertex.position[2] = assimp_mesh->mVertices[i].z;
++				// Create Vertex
++				Vertex3D vertex = {};
+ 
+-			// Get Normal
+-			vertex.normal[0] = assimp_mesh->mNormals[i].x;
+-			vertex.normal[1] = assimp_mesh->mNormals[i].y;
+-			vertex.normal[2] = assimp_mesh->mNormals[i].z;
++				// Position
++				vertex.position[0] = assimp_mesh->mVertices[index].x;
++				vertex.position[1] = assimp_mesh->mVertices[index].y;
++				vertex.position[2] = assimp_mesh->mVertices[index].z;
+ 
+-			// Get TexCoord
+-			if (assimp_mesh->mTextureCoords[0]) {
+-				vertex.uv[0] = assimp_mesh->mTextureCoords[0][i].x;
+-				vertex.uv[1] = assimp_mesh->mTextureCoords[0][i].y;
+-			}
++				// Normal
++				vertex.normal[0] = assimp_mesh->mNormals[index].x;
++				vertex.normal[1] = assimp_mesh->mNormals[index].y;
++				vertex.normal[2] = assimp_mesh->mNormals[index].z;
+ 
+-			// Add Vertex to VerticesArray
+-			mesh.vertices.push_back(vertex);
+-		};
++				// UV
++				if (assimp_mesh->mTextureCoords[0]) {
++					vertex.uv[0] = assimp_mesh->mTextureCoords[0][index].x;
++					vertex.uv[1] = assimp_mesh->mTextureCoords[0][index].y;
++				}
+ 
+-		// Process Indices
+-		for (unsigned int i = 0; i < assimp_mesh->mNumFaces; i++) {
+-			aiFace face = assimp_mesh->mFaces[i];
++				// Barycentric Index
++				vertex.barycentric = static_cast<f32>(j);
+ 
+-			// Every face is guaranteed to have 3 indicies because we triangulated the mesh while loading.
+-			for (unsigned int j = 0; j < face.mNumIndices; j++) mesh.indices.push_back(face.mIndices[j]);
+-		};
++				// Add vertex to mesh
++				mesh.vertices.push_back(vertex);
++			}
++		}
+ 
+ 		// Process Materials
+ 		if (assimp_mesh->mMaterialIndex >= 0) {
+ 			aiMaterial* assimp_material = assimp_scene->mMaterials[assimp_mesh->mMaterialIndex];
+```

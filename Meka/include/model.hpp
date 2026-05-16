@@ -15,9 +15,10 @@ namespace MK {
 		std::array<f32, 3> position = { 0.0f, 0.0f, 0.0f };
 		std::array<f32, 3> normal = { 0.0f, 0.0f, 0.0f };
 		std::array<f32, 2> uv = { 0.0f, 0.0f };
+		float barycentric = 0.0f;
 
 		Vertex3D() = default;
-		Vertex3D(std::array<f32, 3> position, std::array<f32, 3> normal, std::array<f32, 2> uv);
+		Vertex3D(std::array<f32, 3> position, std::array<f32, 3> normal, std::array<f32, 2> uv, float barycentric);
 	};
 	
 

@@ -5,9 +5,6 @@
 
 namespace MK {
 
-	// Vertex3D
-	Vertex3D::Vertex3D(std::array<f32, 3> position, std::array<f32, 3> normal, std::array<f32, 2> uv) : position(position), normal(normal), uv(uv) {}
-
 	// DrawCmd
 	DrawCmd::DrawCmd(AssetHandle handle, const TransformComponent& transform) : handle(handle), transform(transform) {}
 
@@ -39,20 +36,29 @@ namespace MK {
 			layout (location = 0) in vec3 aPos;
 			layout (location = 1) in vec3 aNorm;
 			layout (location = 2) in vec2 aUV;
+			layout (location = 3) in float aBarycentric;
 
 			layout (location = 0) out vec3 FragPos;
 			layout (location = 1) out vec3 Norm;
 			layout (location = 2) out vec2 UV;
+			layout (location = 3) out vec3 BarycentricCoord;
 
 			uniform mat4 u_View;
 			uniform mat4 u_Proj;
 			uniform mat4 u_Model;
+
+			vec3 BarycentricCoords[3] = vec3[](
+				vec3(1.0, 0.0, 0.0),
+				vec3(0.0, 1.0, 0.0),
+				vec3(0.0, 0.0, 1.0)
+			);
 
 			void main() {
 				gl_Position = u_Proj * u_View * u_Model * vec4(aPos, 1.0);
 				FragPos = vec3(u_Model * vec4(aPos, 1.0));
 				Norm = mat3(transpose(inverse(u_Model))) * aNorm;
 				UV = aUV;
+				BarycentricCoord = BarycentricCoords[int(aBarycentric)];
 			}
 		)";
 		shaderCreateConfig0.fragSrc = R"(
@@ -61,6 +67,7 @@ namespace MK {
 			layout (location = 0) in vec3 FragPos;
 			layout (location = 1) in vec3 Norm;
 			layout (location = 2) in vec2 UV;
+			layout (location = 3) in vec3 BarycentricCoord;
 
 			layout (location = 0) out vec4 fragCol;
 
@@ -113,15 +120,24 @@ namespace MK {
 				// Ambient lighting
 				vec3 outColor = vec3(0.1) * diffuse;
 
-				// Lighting from the environment (skyBox)			
-				outColor += vec3(0.1) * computeEnvironmentLighting(normal, -viewDir);
+				// Lighting from the environment (skyBox) with fresnel.
+				float fresnel = pow(1.0 - max(dot(viewDir, normal), 0.0), 5.0);
+				outColor += computeEnvironmentLighting(normal, -viewDir) * fresnel * 0.3;
 
 				// Lighting from the lights
 				for (int i = 0; i < u_LightCnt; i++) {
 					outColor += computeLighting(u_Lights[i], normal, viewDir, diffuse, specular);
 				}
 
-				fragCol = vec4(outColor, 1.0);
+				// outline
+				float edgeWidth = 1.0;
+				vec3 d = fwidth(BarycentricCoord);
+				vec3 a3 = smoothstep(vec3(0.0), d * edgeWidth, BarycentricCoord);
+				float edgeFactor = min(min(a3.x, a3.y), a3.z);
+				vec3 edgeColor = vec3(0.8, 0.6, 0.3);
+
+				// output
+				fragCol = vec4(mix(edgeColor, outColor, edgeFactor), 1.0);
 			}
 
 
@@ -147,13 +163,13 @@ namespace MK {
 
 				vec3 a = vec3(0.10) * diffuse * light.ambient;
 				vec3 d = vec3(1.00) * diffuse * max(dot(normal, lightDir), 0.0) * light.diffuse;
-				vec3 s = vec3(1.00) * specular * pow(max(dot(normal, reflectDir), 0.0), u_shininess) * light.specular;
+				vec3 s = vec3(1.00) * specular * pow(max(dot(normal, halfwayDir), 0.0), u_shininess) * light.specular;
 
 				return vec3(attenuation) * (a + d + s);
 			}
 
-			vec3 computeEnvironmentLighting(vec3 normal, vec3 indicence) {
-				return texture(u_skyBox, reflect(indicence, normal)).rgb;
+			vec3 computeEnvironmentLighting(vec3 normal, vec3 incident) {
+				return texture(u_skyBox, reflect(incident, normal)).rgb;
 			}
 		)";
 		m_ModelShader = AssetManager::makeShader("ModelShader", shaderCreateConfig0);
@@ -167,9 +183,6 @@ namespace MK {
 			#version 430 core
 
 			layout (location = 0) in vec3 aPos;
-			layout (location = 1) in vec3 aNorm;
-			layout (location = 2) in vec2 aUV;
-
 			layout (location = 0) out vec3 TexCoord;
 
 			uniform mat4 u_View;
@@ -199,23 +212,59 @@ namespace MK {
 
 
 		// Cube vertices
-		Vertex3D cubeVerts[] = {
-			Vertex3D({-0.5, -0.5, 0.5}, {-1, 0, 0}, {0.375, 0}), Vertex3D({-0.5, 0.5, 0.5}, {-1, 0, 0}, {0.625, 0}), Vertex3D({-0.5, 0.5, -0.5}, {-1, 0, 0}, {0.625, 0}), Vertex3D({-0.5, -0.5, -0.5}, {-1, 0, 0}, {0.375, 0}),
-			Vertex3D({-0.5, -0.5, -0.5}, {0, 0, -1}, {0.375, 0}), Vertex3D({-0.5, 0.5, -0.5}, {0, 0, -1}, {0.625, 0}), Vertex3D({0.5, 0.5, -0.5}, {0, 0, -1}, {0.625, 0}), Vertex3D({0.5, -0.5, -0.5}, {0, 0, -1}, {0.375, 0}),
-			Vertex3D({0.5, -0.5, -0.5}, {1, 0, 0}, {0.375, 0}), Vertex3D({0.5, 0.5, -0.5}, {1, 0, 0}, {0.625, 0}), Vertex3D({0.5, 0.5, 0.5}, {1, 0, 0}, {0.625, 0}), Vertex3D({0.5, -0.5, 0.5}, {1, 0, 0}, {0.375, 0}),
-			Vertex3D({0.5, -0.5, 0.5}, {0, 0, 1}, {0.375, 0}), Vertex3D({0.5, 0.5, 0.5}, {0, 0, 1}, {0.625, 0}), Vertex3D({-0.5, 0.5, 0.5}, {0, 0, 1}, {0.625, 0}), Vertex3D({-0.5, -0.5, 0.5}, {0, 0, 1}, {0.375, 0}),
-			Vertex3D({-0.5, -0.5, -0.5}, {0, -1, 0}, {0.125, -1}), Vertex3D({0.5, -0.5, -0.5}, {0, -1, 0}, {0.375, -1}), Vertex3D({0.5, -0.5, 0.5}, {0, -1, 0}, {0.375, -1}), Vertex3D({-0.5, -0.5, 0.5}, {0, -1, 0}, {0.125, -1}),
-			Vertex3D({0.5, 0.5, -0.5}, {0, 1, 0}, {0.625, 1}), Vertex3D({-0.5, 0.5, -0.5}, {0, 1, 0}, {0.875, 1}), Vertex3D({-0.5, 0.5, 0.5}, {0, 1, 0}, {0.875, 1}), Vertex3D({0.5, 0.5, 0.5}, {0, 1, 0}, {0.625, 1}),
+		f32 cubeVerts[] = {
+
+			-0.5, -0.5, 0.5,
+			-0.5, 0.5, 0.5,
+			-0.5, 0.5, -0.5,
+			-0.5, -0.5, -0.5,
+
+			-0.5, -0.5, -0.5,
+			-0.5, 0.5, -0.5,
+			0.5, 0.5, -0.5,
+			0.5, -0.5, -0.5,
+
+			0.5, -0.5, -0.5,
+			0.5, 0.5, -0.5,
+			0.5, 0.5, 0.5,
+			0.5, -0.5, 0.5,
+
+			0.5, -0.5, 0.5,
+			0.5, 0.5, 0.5,
+			-0.5, 0.5, 0.5,
+			-0.5, -0.5, 0.5,
+
+			-0.5, -0.5, -0.5,
+			0.5, -0.5, -0.5,
+			0.5, -0.5, 0.5,
+			-0.5, -0.5, 0.5,
+
+			0.5, 0.5, -0.5,
+			-0.5, 0.5, -0.5,
+			-0.5, 0.5, 0.5,
+			0.5, 0.5, 0.5,
 		};
 
 		// Cube indices
 		u32 cubeIndices[] = {
-			1, 0, 2, 2, 0, 3,
-			5, 4, 6, 6, 4, 7,
-			9, 8, 10, 10, 8, 11,
-			13, 12, 14, 14, 12, 15,
-			17, 16, 18, 18, 16, 19,
-			21, 20, 22, 22, 20, 23,
+
+			1, 0, 2,
+			2, 0, 3,
+
+			5, 4, 6,
+			6, 4, 7,
+
+			9, 8, 10,
+			10, 8, 11,
+
+			13, 12, 14,
+			14, 12, 15,
+
+			17, 16, 18,
+			18, 16, 19,
+
+			21, 20, 22,
+			22, 20, 23,
 		};
 
 
@@ -223,7 +272,7 @@ namespace MK {
 
 		m_skyBoxVBO.bind();
 		m_skyBoxVBO.setData(cubeVerts, sizeof(cubeVerts));
-		m_skyBoxVBO.setLayout({ AttribType::FLOAT3, AttribType::FLOAT3, AttribType::FLOAT2 });
+		m_skyBoxVBO.setLayout({ AttribType::FLOAT3 });
 
 		m_skyBoxIBO.bind();
 		m_skyBoxIBO.setData(cubeIndices, sizeof(cubeIndices));
@@ -317,12 +366,12 @@ namespace MK {
 			for (auto& mesh : model->meshes) {
 
 				// don't draw if there's not enough geometry to work with.
-				if (mesh.indices.size() < 3) continue;
+				if (mesh.vertices.size() < 3) continue;
 
 				// bind OpenGL wrappers
 				mesh.vao.bind();
 				mesh.vbo.bind();
-				mesh.ibo.bind();
+				// mesh.ibo.bind();
 
 				// Set Transform
 				mat4 u_Model = ComposeMat4(drawCmd.transform.position, drawCmd.transform.rotation, drawCmd.transform.scale);
@@ -334,7 +383,8 @@ namespace MK {
 				shader->SetFloat("u_shininess", 64.0f);		// TODO: make this part of the material
 
 				// Draw Stuff
-				glDrawElements(GL_TRIANGLES, static_cast<u32>(mesh.indices.size()), GL_UNSIGNED_INT, (const void*)0);
+				glDrawArrays(GL_TRIANGLES, 0, static_cast<u32>(mesh.vertices.size()));
+				// glDrawElements(GL_TRIANGLES, static_cast<u32>(mesh.indices.size()), GL_UNSIGNED_INT, (const void*)0);
 
 				// unbind OpenGL wrapers
 				mesh.vao.unbind();
