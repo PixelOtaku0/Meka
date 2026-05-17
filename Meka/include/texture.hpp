@@ -97,6 +97,7 @@ namespace MK {
 
 	// map texture format to internal
 	struct TextureOpts {
+		u8 size = 0;
 		GLenum internalFormat = 0;
 		GLenum generalFormat = 0;
 		GLenum dataType = 0;

@@ -61,48 +61,57 @@ namespace MK {
 		switch (engineFormat) {
 
 		case TextureFormat::R:
+			result.size = 1;
 			result.internalFormat = GL_R8;
 			result.generalFormat = GL_RED;
 			result.dataType = GL_UNSIGNED_BYTE;
 			break;
 		case TextureFormat::RG:
+			result.size = 2;
 			result.internalFormat = GL_RG8;
 			result.generalFormat = GL_RG;
 			result.dataType = GL_UNSIGNED_BYTE;
 			break;
 		case TextureFormat::RGB:
+			result.size = 3;
 			result.internalFormat = GL_RGB8;
 			result.generalFormat = GL_RGB;
 			result.dataType = GL_UNSIGNED_BYTE;
 			break;
 		case TextureFormat::RGBA:
+			result.size = 4;
 			result.internalFormat = GL_RGBA8;
 			result.generalFormat = GL_RGBA;
 			result.dataType = GL_UNSIGNED_BYTE;
 			break;
 
 		case TextureFormat::R32UI:
+			result.size = 4;
 			result.internalFormat = GL_R32UI;
 			result.generalFormat = GL_RED_INTEGER;
 			result.dataType = GL_UNSIGNED_INT;
 			break;
 		case TextureFormat::RGBA16F:
+			result.size = 8;
 			result.internalFormat = GL_RGBA16F;
 			result.generalFormat = GL_RGBA;
 			result.dataType = GL_HALF_FLOAT;
 			break;
 		case TextureFormat::RGBA32F:
+			result.size = 16;
 			result.internalFormat = GL_RGBA32F;
 			result.generalFormat = GL_RGBA;
 			result.dataType = GL_FLOAT;
 			break;
 
 		case TextureFormat::D32:
+			result.size = 4;
 			result.internalFormat = GL_DEPTH_COMPONENT32F;
 			result.generalFormat = GL_DEPTH_COMPONENT;
 			result.dataType = GL_FLOAT;
 			break;
 		case TextureFormat::D24S8:
+			result.size = 4;
 			result.internalFormat = GL_DEPTH24_STENCIL8;
 			result.generalFormat = GL_DEPTH_STENCIL;
 			result.dataType = GL_UNSIGNED_INT_24_8;

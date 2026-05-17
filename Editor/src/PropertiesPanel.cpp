@@ -32,9 +32,9 @@ namespace MK {
 					drawDragFloat3("Position", c.position);
 
 					// Rotation
-					vec3 rotDegrees = vec3(glm::degrees(c.rotation.x), glm::degrees(c.rotation.y), glm::degrees(c.rotation.z));
-					drawDragFloat3("Rotation", rotDegrees);
-					c.rotation = vec3(glm::radians(rotDegrees.x), glm::radians(rotDegrees.y), glm::radians(rotDegrees.z));
+					vec3 rotation = glm::degrees(glm::eulerAngles(c.orientation));
+					drawDragFloat3("Rotation", rotation);
+					c.orientation = quat(glm::radians(rotation));
 
 					// Scale
 					drawDragFloat3("Scale", c.scale, vec3(1.0f));

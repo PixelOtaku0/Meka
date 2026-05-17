@@ -17,9 +17,9 @@ namespace MK {
 		m_camera.is_rotatable = true;
 
 		// initialize the default camera transform
-		m_transform.position = { 0.0f, 0.0f, 0.0f };
-		m_transform.rotation = { 0.0f, -PI / 2, 0.0f };
-		m_transform.scale = { 1.0f, 1.0f, 1.0f };
+		m_transform.position = vec3(0.0f, 0.0f, 0.0f);
+		m_transform.orientation = quat(-glm::sqrt(2.0f) / 2.0f, 0.0f, glm::sqrt(2.0f) / 2.0f, 0.0f);	// makes it face the negative Z direction
+		m_transform.scale = vec3(1.0f, 1.0f, 1.0f);
 
 		// assign active camera and transform
 		activeCamera = &m_camera;
@@ -113,11 +113,8 @@ namespace MK {
 	}
 
 	void EditorCamController::updateDirVectors() {
-		m_forward = glm::normalize(vec3(
-			cos(activeTransform->rotation.x) * cos(activeTransform->rotation.y),
-			sin(activeTransform->rotation.x),
-			cos(activeTransform->rotation.x) * sin(activeTransform->rotation.y))
-		);
+		vec3 rotation = glm::eulerAngles(activeTransform->orientation);
+		m_forward = glm::normalize(vec3(cos(rotation.x) * cos(rotation.y), sin(rotation.x), cos(rotation.x) * sin(rotation.y)));
 		m_up = vec3(0.0f, 1.0f, 0.0f);
 		m_right = glm::normalize(glm::cross(m_forward, m_up));
 	}
@@ -172,9 +169,10 @@ namespace MK {
 
 		// update camera rotation
 		if (activeCamera->is_rotatable && m_ShiftLock) {
-			ivec2 mdelta = Input::GetMouseDelta();
-			activeTransform->rotation.x = std::clamp((f32)(activeTransform->rotation.x - mdelta.y * 0.01f), glm::radians(-89.0f), glm::radians(89.0f));
-			activeTransform->rotation.y += mdelta.x * 0.01f;
+			ivec2 mouseDelta = Input::GetMouseDelta();
+			glm::quat yaw = glm::quat(glm::angleAxis(-mouseDelta.x * 0.01f, vec3(0, 1, 0)));
+			glm::quat pitch = glm::quat(glm::angleAxis(-mouseDelta.y * 0.01f, vec3(1, 0, 0)));
+			activeTransform->orientation = glm::normalize(yaw * activeTransform->orientation * pitch);
 		}
 	}
 

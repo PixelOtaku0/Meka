@@ -32,11 +32,11 @@ namespace MK {
 	// This describes 'where' and object is in space, it's orientation as well as it's scale.
 	struct TransformComponent {
 		vec3 position = vec3(0.0f);
-		vec3 rotation = vec3(0.0f);
+		quat orientation = quat(1.0f, 0.0f, 0.0f, 0.0f);
 		vec3 scale = vec3(1.0f);
 
 		TransformComponent() = default;
-		TransformComponent(const vec3& pos, const vec3& rot, const vec3& scale);
+		TransformComponent(const vec3& pos, const quat& orientation, const vec3& scale);
 	};
 
 

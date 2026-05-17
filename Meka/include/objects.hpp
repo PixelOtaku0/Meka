@@ -113,6 +113,8 @@ namespace MK {
 		u32 getColorAttachmentID(u32 index = 0) const;
 		u32 getDepthAttachemntID() const;
 
+		std::vector<u8> readPixels(u32 x, u32 y, u32 w, u32 h, u32 index = 0);
+
 		u32 getWidth() const { return m_width; }
 		u32 getHeight() const { return m_height; }
 

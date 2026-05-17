@@ -12,7 +12,7 @@ int main() {
 
 	MK::Application::Init(spec);
 
-	// Load model
+	// Load models
 	MK::AssetManager::loadModel("model0", { "assets/models/plane.glb" });
 	MK::AssetManager::loadModel("model1", { "assets/models/ball.glb" });
 

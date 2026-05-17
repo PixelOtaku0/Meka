@@ -8,8 +8,8 @@ namespace MK {
 	TagComponent::TagComponent(const str& tag)
 		: tag(tag) {}
 
-	TransformComponent::TransformComponent(const vec3& pos, const vec3& rot, const vec3& scale)
-		: position(pos), rotation(rot), scale(scale) {}
+	TransformComponent::TransformComponent(const vec3& pos, const quat& orientation, const vec3& scale)
+		: position(pos), orientation(orientation), scale(scale) {}
 
 	MeshComponent::MeshComponent(const AssetHandle& handle)
 		: handle(handle) {}

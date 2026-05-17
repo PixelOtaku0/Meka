@@ -53,13 +53,17 @@ namespace MK {
 		// Update the rigid bodies
 		for (auto [entity, rigidBody, transform] : m_registry.view<RigidBodyComponent, TransformComponent>().each()) {
 
-			// Get the Transform matrix.
-			mat4 Transform = mat4(1.0f);
-			rigidBody.body->getTransform().getOpenGLMatrix(glm::value_ptr(Transform));
+			// get the transformations.
+			rp3d::Transform BodyTransform = rigidBody.body->getTransform();
+			rp3d::Vector3 BodyPosition = BodyTransform.getPosition();
+			rp3d::Quaternion BodyOrientation = BodyTransform.getOrientation();
 
-			// Decompose Transform matrix.
-			DecomposeMat4(transform.position, transform.rotation, transform.scale, Transform);
+			// update the TransformComponent.
+			transform.position = vec3(BodyPosition.x, BodyPosition.y, BodyPosition.z);
+			transform.orientation = quat(BodyOrientation.w, BodyOrientation.x, BodyOrientation.y, BodyOrientation.z);
+
 		}
+
 	}
 
 } // Mk

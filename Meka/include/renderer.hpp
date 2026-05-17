@@ -11,11 +11,12 @@ namespace MK {
 
 	// A structure representing a command to draw a single mesh.
 	struct DrawCmd {
+		u32 id = 0;
 		AssetHandle handle = {};													// The asset handle of the model.
 		TransformComponent transform = {};											// The object's transform.
 
 		DrawCmd() = default;
-		DrawCmd(AssetHandle handle, const TransformComponent& transform);
+		DrawCmd(u32 id, AssetHandle handle, const TransformComponent& transform);
 	};
 
 	// data about the environment as well as the camera needed to render the scene.
@@ -40,7 +41,7 @@ namespace MK {
 
 		static void begin(const RenderScene& sceneData);									// begin render data collection for the frame.
 		static void end();																	// end renderer data collection and draw.
-		static void submit(AssetHandle handle, const TransformComponent& transform);		// submit a handle model for rendering.
+		static void submit(u32 id, AssetHandle handle, const TransformComponent& transform);		// submit a handle model for rendering.
 
 	private:
 		Renderer();

@@ -12,7 +12,7 @@ namespace MK {
 		frameBufferCreateConfig.width = 1;
 		frameBufferCreateConfig.height = 1;
 		frameBufferCreateConfig.depthAttachment = TextureFormat::D24S8;
-		frameBufferCreateConfig.colorAttachments = { TextureFormat::RGBA };
+		frameBufferCreateConfig.colorAttachments = { TextureFormat::RGBA, TextureFormat::R32UI };		// Color, EntityID
 
 		m_frameBuffer.setData(frameBufferCreateConfig);
 	}
@@ -43,6 +43,22 @@ namespace MK {
 				ImVec2(1, 0)
 			);
 
+			ivec2 mpos = Input::GetMousePos();
+			ImVec2 min = ImGui::GetItemRectMin();
+			ImVec2 max = ImGui::GetItemRectMax();
+
+			if (m_context->focused == Panel::Viewport && Input::IsMousePressed(MOUSE_BUTTON_LEFT)) {
+
+				u32 fb_x = static_cast<u32>((mpos.x - min.x));
+				u32 fb_y = static_cast<u32>((max.y - min.y) - (mpos.y - min.y) - 1);
+
+				// read 1 pixel from the entity ID buffer.
+				std::vector<u8> data = m_frameBuffer.readPixels(fb_x, fb_y, 1, 1, 0);
+				u32 id = *(u32*)data.data();
+
+				std::cout << "id: " << id << std::endl;
+			}
+
 			// draw gizmos
 			if (m_context->selectedEntity && m_context->gizmoMode != Gizmo::None) {
 
@@ -57,15 +73,9 @@ namespace MK {
 
 				// Entity
 				TransformComponent& T = m_context->selectedEntity.GetComponent<TransformComponent>();
-				vec3 rotDegrees = glm::degrees(T.rotation);
 
-				mat4 transform = mat4(1.0f);
-				ImGuizmo::RecomposeMatrixFromComponents(
-					glm::value_ptr(T.position),
-					glm::value_ptr(rotDegrees),
-					glm::value_ptr(T.scale),
-					glm::value_ptr(transform)
-				);
+				// transform.
+				mat4 transform = glm::translate(mat4(1.0f), T.position) * glm::toMat4(T.orientation) * glm::scale(mat4(1.0f), T.scale);
 
 				// Snapping
 				bool snap_enabled = (Input::IsKeyPressed(KEY_LEFT_CTRL) || Input::IsKeyPressed(KEY_LEFT_CTRL));
@@ -77,7 +87,7 @@ namespace MK {
 				// Draw Gizmo
 				ImGuizmo::Manipulate(
 					glm::value_ptr(camView), glm::value_ptr(camProj),
-					(ImGuizmo::OPERATION)m_context->gizmoMode, ImGuizmo::WORLD,
+					(ImGuizmo::OPERATION)m_context->gizmoMode, ImGuizmo::LOCAL,
 					glm::value_ptr(transform), glm::value_ptr(deltaMatrix),
 					(snap_enabled ? snap_vals : nullptr)
 				);
@@ -85,37 +95,23 @@ namespace MK {
 				// Update the entitie's transform.
 				if (ImGuizmo::IsUsing()) {
 
-					// Translation & scale can still come from decomposition
-					vec3 t, r, s;
+					// literally held together by prayers for a better future.
+					vec3 skew;
+					vec4 perspective;
+					quat orientation;
 
-					ImGuizmo::DecomposeMatrixToComponents(
-						glm::value_ptr(transform),
-						glm::value_ptr(t),
-						glm::value_ptr(r),
-						glm::value_ptr(s)
+					glm::decompose(
+						transform,
+						T.scale,
+						orientation,
+						T.position,
+						skew,
+						perspective
 					);
 
-					T.position = t;
-					T.scale = s;
-
-					// Extract ONLY the rotational delta
-					mat3 deltaRotMat(deltaMatrix);
-
-					// Current rotation matrix
-					mat4 currentRot = glm::yawPitchRoll(
-						T.rotation.y,
-						T.rotation.x,
-						T.rotation.z
-					);
-
-					// Apply delta rotation
-					mat3 newRotMat = deltaRotMat * mat3(currentRot);
-
-					// Convert back to quaternion first
-					quat q = glm::quat_cast(newRotMat);
-
-					// THEN convert to Euler
-					T.rotation = glm::eulerAngles(q);
+					mat3 deltaRotMatrix(deltaMatrix);
+					quat deltaRotQuat(deltaRotMatrix);
+					T.orientation = glm::normalize(deltaRotQuat * T.orientation);
 				}
 			}
 			else {

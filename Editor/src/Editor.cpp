@@ -93,16 +93,20 @@ namespace MK {
 		for (auto [id, transformComponent, lightComponent] : m_context.scene->get().view<TransformComponent, LightComponent>().each()) {
 
 			// update light vector based on it's type (POINT or DIRECTIONAL).
-			lightComponent.lightVector = (lightComponent.lightVector.w == 0.0f) ?
-				vec4(glm::normalize(vec3(transformComponent.rotation.x, transformComponent.rotation.y, transformComponent.rotation.z)), 0.0f) :
-				vec4(vec3(transformComponent.position.x, transformComponent.position.y, transformComponent.position.z), 1.0f);
+			if (lightComponent.lightVector.w == 0.0f) {
+				vec3 rotation = glm::normalize(glm::eulerAngles(transformComponent.orientation));
+				lightComponent.lightVector = vec4(rotation.x, rotation.y, rotation.z, 0.0f);
+			}
+			else {
+				lightComponent.lightVector = vec4(vec3(transformComponent.position.x, transformComponent.position.y, transformComponent.position.z), 1.0f);
+			}
 
 			env.lights.push_back(lightComponent);
 		}
 
 		Renderer::begin(env);
 		for (auto [id, transformComponent, meshComponent] : m_context.scene->get().view<TransformComponent, MeshComponent>().each()) {
-			Renderer::submit(meshComponent.handle, transformComponent);
+			Renderer::submit(static_cast<u32>(id), meshComponent.handle, transformComponent);
 		}
 		Renderer::end();
 

@@ -1,6 +1,7 @@
 #pragma once
 
 #include <Meka/Meka.hpp>
+#include <tiny-gizmo.hpp>
 
 namespace MK {
 

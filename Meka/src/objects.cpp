@@ -1,6 +1,7 @@
 #include <glad/glad.h>
 #include <objects.hpp>
 #include <window.hpp>
+#include <texture.hpp>
 
 namespace MK {
 
@@ -277,7 +278,7 @@ namespace MK {
 		// Delete Depth Attachment (could be a render buffer or a depth texture) if it exists
 		if (m_depthAttachment != 0 && m_createConfig.depthAttachment != TextureFormat::NONE) {
 
-			// figure out type, then delete
+			// delete based on the type.
 			if (m_createConfig.depthAttachment == TextureFormat::D32 || m_createConfig.depthAttachment == TextureFormat::D24S8) {
 				glDeleteRenderbuffers(1, &m_depthAttachment);
 			}
@@ -418,6 +419,7 @@ namespace MK {
 				break;
 
 			default:
+				errMsg += "Could not decern error type!";
 				break;
 			}
 			m_assert(0, errMsg);
@@ -436,6 +438,24 @@ namespace MK {
 		if (m_id == 0) return 0;
 		m_assert((m_createConfig.depthAttachment != TextureFormat::NONE), "Frame Buffer has no depth attachment");
 		return m_depthAttachment;
+	}
+
+	std::vector<u8> FrameBuffer::readPixels(u32 x, u32 y, u32 w, u32 h, u32 index) {
+		if (m_id == 0) return {};
+		m_assert((0 <= index && index <= m_createConfig.colorAttachments.size()), "'index' is out of bounds. the Frame Buffer has " + std::to_string(m_createConfig.colorAttachments.size()) + " color attachements");
+
+		// select read buffer.
+		glReadBuffer(GL_COLOR_ATTACHMENT0 + index);
+
+		TextureOpts opts = MapIntenal(m_createConfig.colorAttachments[index]);
+		std::vector<u8> data(opts.size * w * h, 0);
+
+		glReadPixels(x, y, w, h, GL_FLOAT, GL_UNSIGNED_BYTE, data.data());
+
+		// reset read buffer.
+		glReadBuffer(GL_NONE);
+
+		return data;
 	}
 
 } // MK

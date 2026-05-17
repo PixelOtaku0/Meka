@@ -6,7 +6,7 @@
 namespace MK {
 
 	// DrawCmd
-	DrawCmd::DrawCmd(AssetHandle handle, const TransformComponent& transform) : handle(handle), transform(transform) {}
+	DrawCmd::DrawCmd(u32 id, AssetHandle handle, const TransformComponent& transform) : id(id), handle(handle), transform(transform) {}
 
 	// Renderer
 
@@ -72,6 +72,7 @@ namespace MK {
 			layout (location = 3) in vec3 BarycentricCoord;
 
 			layout (location = 0) out vec4 fragCol;
+			layout (location = 1) out uint entityID;
 
 			// Camera position in world space
 			uniform vec3 u_ViewPos;
@@ -95,7 +96,6 @@ namespace MK {
 				float linear;
 				float quadratic;
 			};
-
 			
 			#define MAX_LIGHT_CNT 16
 			uniform int u_LightCnt;
@@ -104,6 +104,9 @@ namespace MK {
 
 			// The skybox, used for environment mapping
 			uniform samplerCube u_skyBox;
+
+			// entity stuff
+			uniform uint u_entityID;
 
 
 			// compute light contribution of a single light.		
@@ -137,7 +140,8 @@ namespace MK {
 				vec3 edgeColor = vec3(0.6, 0.7, 0.8);
 
 				// output
-				fragCol = vec4(mix(edgeColor, outColor, edgeFactor), 1.0);
+				fragCol = vec4(outColor, 1.0);
+				entityID = u_entityID;
 			}
 
 
@@ -371,16 +375,18 @@ namespace MK {
 				// bind OpenGL wrappers
 				mesh.vao.bind();
 				mesh.vbo.bind();
-				// mesh.ibo.bind();
+
+				shader->SetInt("u_entityID", 3000);
+
 
 				// Set Transform
-				mat4 u_Model = ComposeMat4(drawCmd.transform.position, drawCmd.transform.rotation, drawCmd.transform.scale);
+				mat4 u_Model = ComposeMat4(drawCmd.transform.position, glm::eulerAngles(drawCmd.transform.orientation), drawCmd.transform.scale);
 				shader->SetMat4("u_Model", u_Model);
 
 				// Set Material
 				shader->SetTexture("u_diffuse", AssetManager::getTexture(mesh.material.diffuse)->getID(), 0);
 				shader->SetTexture("u_specular", AssetManager::getTexture(mesh.material.specular)->getID(), 1);
-				shader->SetFloat("u_shininess", 64.0f);		// TODO: make this part of the material
+				shader->SetFloat("u_shininess", 16.0f);		// TODO: make this part of the material
 
 				// Draw Stuff
 				glDrawArrays(GL_TRIANGLES, 0, static_cast<u32>(mesh.vertices.size()));
@@ -395,9 +401,9 @@ namespace MK {
 		m_instance->m_drawCommands.clear();
 	}
 
-	void Renderer::submit(AssetHandle handle, const TransformComponent& transform) {
+	void Renderer::submit(u32 id, AssetHandle handle, const TransformComponent& transform) {
 		if (m_instance) {
-			m_instance->m_drawCommands.emplace_back(handle, transform);
+			m_instance->m_drawCommands.emplace_back(id, handle, transform);
 		}
 	}
 
