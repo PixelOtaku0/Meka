@@ -49,6 +49,7 @@ namespace MK {
 
 		AssetHandle m_ModelShader;													// A handle to a generic model shader.
 		AssetHandle m_SkyBoxShader;													// A handle to the skybox shader.
+		AssetHandle m_SkyboxTexture;
 
 		RenderScene m_sceneData;													// Data required to render the scene.
 		std::vector<DrawCmd> m_drawCommands;										// Stores commands collected during a frame to draw models.

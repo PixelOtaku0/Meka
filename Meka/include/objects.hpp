@@ -115,8 +115,8 @@ namespace MK {
 
 		std::vector<u8> readPixels(u32 x, u32 y, u32 w, u32 h, u32 index = 0);
 
-		u32 getWidth() const { return m_width; }
-		u32 getHeight() const { return m_height; }
+		u32 getWidth() const;
+		u32 getHeight() const;
 
 	private:
 		void deleteAttachments();
@@ -125,8 +125,6 @@ namespace MK {
 
 		// FBO specific info
 		u32 m_id = 0;
-		u32 m_width = 0;
-		u32 m_height = 0;
 
 		// Config
 		FrameBufferCreateConfig m_createConfig = {};

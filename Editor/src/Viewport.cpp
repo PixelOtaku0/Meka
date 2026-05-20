@@ -21,42 +21,44 @@ namespace MK {
 
 		ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(0.0f, 0.0f));
 		if (ImGui::Begin("Viewport")) {
+			ImVec2 tabBarOffset = ImGui::GetCursorPos();
 
 			if (ImGui::IsWindowHovered()) m_context->focused = Panel::Viewport;
 
 			// if the view port window size is not the same as the framebuffer size, resize frame buffer.
-			ImVec2 windowSize = ImGui::GetContentRegionAvail();
-			if ((m_size.x != windowSize.x || m_size.y != windowSize.y) && windowSize.x > 0.0f && windowSize.y > 0.0f) {
-
-				m_size.x = windowSize.x;
-				m_size.y = windowSize.y;
-
-				m_frameBuffer.resize(m_size.x, m_size.y);
-				camController.updateAspect(m_context->scene, (f32)m_size.x / (f32)m_size.y);
+			auto windowSize = ImGui::GetContentRegionAvail();
+			auto viewportSize = getSize();
+			if ((viewportSize.x != windowSize.x || viewportSize.y != windowSize.y) && windowSize.x > 0.0f && windowSize.y > 0.0f) {
+				m_frameBuffer.resize(windowSize.x, windowSize.y);
+				camController.updateAspect(m_context->scene, (f32)windowSize.x / (f32)windowSize.y);
 			}
 
 			// draw framebuuffer image onto the viewport.
 			ImGui::Image(
 				m_frameBuffer.getColorAttachmentID(0),
-				ImVec2(m_size.x, m_size.y),
+				ImVec2(windowSize.x, windowSize.y),
 				ImVec2(0, 1),
 				ImVec2(1, 0)
 			);
 
-			ivec2 mpos = Input::GetMousePos();
-			ImVec2 min = ImGui::GetItemRectMin();
-			ImVec2 max = ImGui::GetItemRectMax();
+			auto mp = ImGui::GetMousePos();
+			auto ws = ImGui::GetWindowSize();
+			auto mb = ImGui::GetWindowPos();
+
+			m_minBound = { mb.x + tabBarOffset.x, mb.y + tabBarOffset.y };
+			m_maxBound = { mb.x + ws.x, mb.y + ws.y };
 
 			if (m_context->focused == Panel::Viewport && Input::IsMousePressed(MOUSE_BUTTON_LEFT)) {
+				i32 readX = mp.x - m_minBound.x;
+				i32 readY = m_maxBound.y - mp.y;
 
-				u32 fb_x = static_cast<u32>((mpos.x - min.x));
-				u32 fb_y = static_cast<u32>((max.y - min.y) - (mpos.y - min.y) - 1);
+				u32 pixelVal;
+				m_frameBuffer.bind();
+				glReadBuffer(GL_COLOR_ATTACHMENT1);
+				glReadPixels(readX, readY, 1, 1, GL_RED_INTEGER, GL_INT, &pixelVal);
+				m_frameBuffer.unbind();
 
-				// read 1 pixel from the entity ID buffer.
-				std::vector<u8> data = m_frameBuffer.readPixels(fb_x, fb_y, 1, 1, 0);
-				u32 id = *(u32*)data.data();
-
-				std::cout << "id: " << id << std::endl;
+				printf("pos [%d, %d], value: %u\n", readX, readY, pixelVal);
 			}
 
 			// draw gizmos
@@ -87,7 +89,7 @@ namespace MK {
 				// Draw Gizmo
 				ImGuizmo::Manipulate(
 					glm::value_ptr(camView), glm::value_ptr(camProj),
-					(ImGuizmo::OPERATION)m_context->gizmoMode, ImGuizmo::LOCAL,
+					(ImGuizmo::OPERATION)m_context->gizmoMode, ImGuizmo::WORLD,
 					glm::value_ptr(transform), glm::value_ptr(deltaMatrix),
 					(snap_enabled ? snap_vals : nullptr)
 				);
@@ -95,7 +97,7 @@ namespace MK {
 				// Update the entitie's transform.
 				if (ImGuizmo::IsUsing()) {
 
-					// literally held together by prayers for a better future.
+					// literally held together by prayers ...it still doesn't really work tho
 					vec3 skew;
 					vec4 perspective;
 					quat orientation;
@@ -130,7 +132,13 @@ namespace MK {
 	}
 
 	ivec2 Viewport::getSize() {
-		return m_size;
+		return m_maxBound - m_minBound;
+	}
+	ivec2 Viewport::getMinBound() {
+		return m_minBound;
+	}
+	ivec2 Viewport::getMaxBound() {
+		return m_maxBound;
 	}
 
 } // MK

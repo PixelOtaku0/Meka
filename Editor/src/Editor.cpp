@@ -170,6 +170,19 @@ namespace MK {
 			if (ImGui::Begin("Debug")) {
 				ImGui::Text("Current Hovered Window: %d", static_cast<i32>(m_context.focused));
 				ImGui::Text("Current Gizmo Mode: %d", static_cast<u32>(m_context.gizmoMode));
+
+				ivec2 size = m_viewport.getSize();
+				ImGui::Text("Viewport Size: [%u, %u]", size.x, size.y);
+
+				ivec2 min = m_viewport.m_minBound;
+				ImGui::Text("MinBound: [%u, %u]", min.x, min.y);
+
+				ivec2 max = m_viewport.m_maxBound;
+				ImGui::Text("MaxBound: [%u, %u]", max.x, max.y);
+
+				ivec2 mpos = Input::GetMousePos();
+				ImGui::Text("MousePos: [%u, %u]", mpos.x, mpos.y);
+
 			}
 			ImGui::End();
 

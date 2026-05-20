@@ -72,7 +72,7 @@ namespace MK {
 			layout (location = 3) in vec3 BarycentricCoord;
 
 			layout (location = 0) out vec4 fragCol;
-			layout (location = 1) out uint entityID;
+			layout (location = 1) out uint fragCol2;
 
 			// Camera position in world space
 			uniform vec3 u_ViewPos;
@@ -141,7 +141,7 @@ namespace MK {
 
 				// output
 				fragCol = vec4(outColor, 1.0);
-				entityID = u_entityID;
+				fragCol2 = u_entityID;
 			}
 
 
@@ -187,13 +187,13 @@ namespace MK {
 			#version 430 core
 
 			layout (location = 0) in vec3 aPos;
-			layout (location = 0) out vec3 TexCoord;
+			layout (location = 0) out vec3 Dir;
 
 			uniform mat4 u_View;
 			uniform mat4 u_Proj;
 
 			void main() {
-				TexCoord = aPos;
+				Dir = aPos;
 				vec4 TransformedPosition = u_Proj * u_View * vec4(aPos, 1.0);
 				gl_Position = TransformedPosition.xyww;
 			}
@@ -202,13 +202,31 @@ namespace MK {
 		shaderCreateConfig1.fragSrc = R"(
 			#version 430 core
 		
-			layout (location = 0) in vec3 TexCoord;
+			layout (location = 0) in vec3 Dir;
 			layout (location = 0) out vec4 fragCol;
 
 			uniform samplerCube u_skyBox;
+			uniform sampler2D u_SkyboxTexture;
+
+			vec2 encode(vec3 n) {
+				n.xy /= (abs(n.x) + abs(n.y) + abs(n.z));
+				if (n.z < 0.0) {
+					vec2 old_n = n.xy;
+					n.xy = (1.0 - abs(old_n.yx)) * vec2(old_n.x >= 0.0 ? 1.0 : -1.0, old_n.y >= 0.0 ? 1.0 : -1.0);
+				}
+				return n.xy;
+			}
+
+			vec3 decode(vec2 uv) {
+				vec3 n = vec3(uv.x, uv.y, 1.0 - abs(uv.x) - abs(uv.y));
+				float t = max(-n.z, 0.0);
+				n.x += n.x >= 0.0 ? -t : t;
+				n.y += n.y >= 0.0 ? -t : t;
+				return normalize(n);
+			}
 
 			void main() {
-				fragCol = texture(u_skyBox, TexCoord);
+				fragCol = texture(u_SkyboxTexture, encode(Dir));
 			}
 		)";
 		m_SkyBoxShader = AssetManager::makeShader("SkyBoxShader", shaderCreateConfig1);
@@ -284,9 +302,9 @@ namespace MK {
 		m_skyBoxVAO.bind();
 
 
-		TextureSettings textureSettings = {};
-		textureSettings.MIN_FILTER = TextureMinFilter::LINEAR;
-		textureSettings.MAG_FILTER = TextureMagFilter::LINEAR;
+		TextureSettings textureSettings0 = {};
+		textureSettings0.MIN_FILTER = TextureMinFilter::LINEAR;
+		textureSettings0.MAG_FILTER = TextureMagFilter::LINEAR;
 
 		CubeMapLoadConfig cubeMapLoadConfig0 = {};
 		cubeMapLoadConfig0.Width = 64;
@@ -298,8 +316,17 @@ namespace MK {
 			"assets/images/skyBox1/04.jpg", "assets/images/skyBox1/05.jpg"
 		};
 
-		m_skyBox = CubeMap::Load(cubeMapLoadConfig0, textureSettings);
+		m_skyBox = CubeMap::Load(cubeMapLoadConfig0, textureSettings0);
 
+		TextureSettings textureSettings1 = {};
+		textureSettings1.MIN_FILTER = TextureMinFilter::NEAREST;
+		textureSettings1.MAG_FILTER = TextureMagFilter::NEAREST;
+
+		TextureLoadConfig textureLoadConfig1 = {};
+		textureLoadConfig1.imagePath = "assets/images/skybox1.png";
+		textureLoadConfig1.type = TextureLoadType::DISK;
+
+		m_SkyboxTexture = AssetManager::loadTexture("SkyboxTexture", textureLoadConfig1, textureSettings1);
 	}
 
 	void Renderer::begin(const RenderScene& sceneData) {
@@ -313,6 +340,8 @@ namespace MK {
 		//==================== DRAW SKYBOX ====================
 
 		Ref<Shader> shader = AssetManager::getShader(m_instance->m_SkyBoxShader);
+		Ref<Texture> SkyboxTexture = AssetManager::getTexture(m_instance->m_SkyboxTexture);
+
 		shader->bind();
 
 		// Get the Camera View Matrix but without the Translation
@@ -322,6 +351,7 @@ namespace MK {
 		shader->SetMat4("u_Proj", m_instance->m_sceneData.proj);
 		shader->SetMat4("u_View", ViewMinusTranslation);
 		shader->SetCubeMap("u_skyBox", m_instance->m_skyBox->getID(0));
+		shader->SetTexture("u_SkyboxTexture", SkyboxTexture->getID(), 0);
 
 		// Draw Skybox
 		glDepthMask(GL_FALSE);
@@ -376,8 +406,7 @@ namespace MK {
 				mesh.vao.bind();
 				mesh.vbo.bind();
 
-				shader->SetInt("u_entityID", 3000);
-
+				shader->SetInt("u_entityID", INT32_MAX + drawCmd.id);
 
 				// Set Transform
 				mat4 u_Model = ComposeMat4(drawCmd.transform.position, glm::eulerAngles(drawCmd.transform.orientation), drawCmd.transform.scale);

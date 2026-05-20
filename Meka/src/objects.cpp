@@ -458,4 +458,11 @@ namespace MK {
 		return data;
 	}
 
+	u32 FrameBuffer::getWidth() const {
+		return m_createConfig.width;
+	}
+	u32 FrameBuffer::getHeight() const {
+		return m_createConfig.height;
+	}
+
 } // MK

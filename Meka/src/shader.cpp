@@ -161,7 +161,7 @@ namespace MK {
         glUniform1i(GetUniformLocation(name), value);
     };
     void Shader::SetInt(const str& name, u32 value) {
-        glUniform1i(GetUniformLocation(name), value);
+        glUniform1ui(GetUniformLocation(name), value);
     };
     void Shader::SetFloat(const str& name, f32 value) {
         glUniform1f(GetUniformLocation(name), value);
