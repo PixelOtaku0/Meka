@@ -43,6 +43,8 @@ namespace MK {
 		static void end();																	// end renderer data collection and draw.
 		static void submit(u32 id, AssetHandle handle, const TransformComponent& transform);		// submit a handle model for rendering.
 
+		static void clear();
+
 	private:
 		Renderer();
 		static Renderer* m_instance;

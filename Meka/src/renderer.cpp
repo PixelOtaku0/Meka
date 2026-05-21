@@ -72,7 +72,7 @@ namespace MK {
 			layout (location = 3) in vec3 BarycentricCoord;
 
 			layout (location = 0) out vec4 fragCol;
-			layout (location = 1) out uint fragCol2;
+			layout (location = 1) out uint entityId;
 
 			// Camera position in world space
 			uniform vec3 u_ViewPos;
@@ -141,7 +141,7 @@ namespace MK {
 
 				// output
 				fragCol = vec4(outColor, 1.0);
-				fragCol2 = 50;
+				entityId = u_entityID;
 			}
 
 
@@ -435,6 +435,10 @@ namespace MK {
 		if (m_instance) {
 			m_instance->m_drawCommands.emplace_back(id, handle, transform);
 		}
+	}
+
+	void Renderer::clear() {
+
 	}
 
 } // MK

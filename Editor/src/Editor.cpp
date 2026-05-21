@@ -23,12 +23,25 @@ namespace MK {
 		e2.GetComponent<TagComponent>().tag = "light";
 
 		auto& tc = e2.GetComponent<TransformComponent>();
+		tc.position = { 0.0f, 10.0f, 0.0f };
 		tc.orientation = quat(1.0f, 0.0f, 0.0f, 0.0f);
 
-		auto &lc = e2.AddComponent<LightComponent>();
+		auto& lc = e2.AddComponent<LightComponent>();
 		lc.ambient = vec4(1.0f, 1.0f, 1.0f, 1.0f);
 		lc.diffuse = vec4(1.0f, 1.0f, 1.0f, 1.0f);
 		lc.specular = vec4(1.0f, 1.0f, 1.0f, 1.0f);
+
+
+
+
+		Entity e3 = m_context.scene->creatEntity();
+		e3.GetComponent<TagComponent>().tag = "ball";
+		e3.AddComponent<MeshComponent>(AssetManager::getHandle("model1"));
+
+
+		Entity e4 = m_context.scene->creatEntity();
+		e4.GetComponent<TagComponent>().tag = "ball";
+		e4.AddComponent<MeshComponent>(AssetManager::getHandle("model1"));
 
 		// Configure Editor Camera Controller
 		m_camController.init(1, 1);
@@ -94,6 +107,8 @@ namespace MK {
 		// Clear viewport framebuffer.
 		glClearColor(0.0f, 0.0f, 0.0f, 1.0f);
 		glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+		GLuint v = UINT32_MAX;
+		glClearTexImage(m_viewport.getFrameBuffer().getColorAttachmentID(1), 0, GL_RED_INTEGER, GL_UNSIGNED_INT, &v);
 
 		// draw stuff
 		RenderScene env = {};
@@ -107,7 +122,6 @@ namespace MK {
 			lightComponent.lightVector = (lightComponent.lightVector.w == 0.0f) ?
 				vec4(vec3(0.0f, 1.0f, 0.0f) * transformComponent.orientation, 0.0f) :
 				vec4(transformComponent.position, 1.0f);
-
 			env.lights.push_back(lightComponent);
 		}
 

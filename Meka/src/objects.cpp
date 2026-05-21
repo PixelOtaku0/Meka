@@ -298,7 +298,6 @@ namespace MK {
 	void FrameBuffer::bind() const {
 		if (m_id == 0) return;
 		glBindFramebuffer(GL_FRAMEBUFFER, m_id);
-
 	}
 	void FrameBuffer::unbind() const {
 		if (m_id == 0) return;

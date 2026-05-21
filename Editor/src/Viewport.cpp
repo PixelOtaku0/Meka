@@ -45,10 +45,12 @@ namespace MK {
 			auto ws = ImGui::GetWindowSize();
 			auto mb = ImGui::GetWindowPos();
 
+			// set the viewport bounds.
 			m_minBound = { mb.x + tabBarOffset.x, mb.y + tabBarOffset.y };
 			m_maxBound = { mb.x + ws.x, mb.y + ws.y };
 
-			if (m_context->focused == Panel::Viewport && Input::IsMousePressed(MOUSE_BUTTON_LEFT)) {
+			// mouse select entity.
+			if (m_context->focused == Panel::Viewport && Input::IsMouseJustPressed(MOUSE_BUTTON_LEFT)) {
 				i32 readX = mp.x - m_minBound.x;
 				i32 readY = m_maxBound.y - mp.y;
 
@@ -58,7 +60,8 @@ namespace MK {
 				glReadPixels(readX, readY, 1, 1, GL_RED_INTEGER, GL_INT, &pixelVal);
 				m_frameBuffer.unbind();
 
-				printf("pos [%d, %d], value: %u\n", readX, readY, pixelVal);
+				// if the value is valid, select the entity with that ID.
+				if (pixelVal != UINT32_MAX) m_context->selectedEntity = Entity((entt::entity)pixelVal, m_context->scene.get());
 			}
 
 			// draw gizmos
