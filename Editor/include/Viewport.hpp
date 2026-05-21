@@ -25,12 +25,10 @@ namespace MK {
 		ivec2 getSize();
 		ivec2 getMinBound();
 		ivec2 getMaxBound();
-		
 
 	private:
 		ivec2 m_minBound = { 0, 0 };
 		ivec2 m_maxBound = { 0, 0 };
-
 		FrameBuffer m_frameBuffer = {};
 		EditorContext* m_context = nullptr;
 	};

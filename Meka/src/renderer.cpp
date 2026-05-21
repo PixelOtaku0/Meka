@@ -141,7 +141,7 @@ namespace MK {
 
 				// output
 				fragCol = vec4(outColor, 1.0);
-				fragCol2 = u_entityID;
+				fragCol2 = 50;
 			}
 
 
@@ -163,11 +163,11 @@ namespace MK {
 				}
 
 				vec3 reflectDir = reflect(-lightDir, normal);
-				vec3 halfwayDir = normalize(lightDir + viewDir);
+				// vec3 halfwayDir = normalize(lightDir + viewDir);
 
 				vec3 a = 0.1 * diffuse * light.ambient;
 				vec3 d = 1.0 * diffuse * max(dot(normal, lightDir), 0.0) * light.diffuse;
-				vec3 s = 1.0 * specular * pow(max(dot(normal, halfwayDir), 0.0), u_shininess) * light.specular;
+				vec3 s = 1.0 * specular * pow(max(dot(viewDir, reflectDir), 0.0), u_shininess) * light.specular;
 
 				return (a + d + s) * attenuation;
 			}
@@ -226,7 +226,7 @@ namespace MK {
 			}
 
 			void main() {
-				fragCol = texture(u_SkyboxTexture, encode(Dir));
+				fragCol = texture(u_skyBox, Dir);
 			}
 		)";
 		m_SkyBoxShader = AssetManager::makeShader("SkyBoxShader", shaderCreateConfig1);
@@ -406,13 +406,14 @@ namespace MK {
 				mesh.vao.bind();
 				mesh.vbo.bind();
 
-				shader->SetInt("u_entityID", INT32_MAX + drawCmd.id);
+				// Set the Entity ID.
+				shader->SetInt("u_entityID", drawCmd.id);
 
-				// Set Transform
+				// Set Transform.
 				mat4 u_Model = ComposeMat4(drawCmd.transform.position, glm::eulerAngles(drawCmd.transform.orientation), drawCmd.transform.scale);
 				shader->SetMat4("u_Model", u_Model);
 
-				// Set Material
+				// Set Material TODO: Make a material Asset class thingy.
 				shader->SetTexture("u_diffuse", AssetManager::getTexture(mesh.material.diffuse)->getID(), 0);
 				shader->SetTexture("u_specular", AssetManager::getTexture(mesh.material.specular)->getID(), 1);
 				shader->SetFloat("u_shininess", 16.0f);		// TODO: make this part of the material

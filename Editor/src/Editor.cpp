@@ -19,6 +19,17 @@ namespace MK {
 		e1.GetComponent<TagComponent>().tag = "ball";
 		e1.AddComponent<MeshComponent>(AssetManager::getHandle("model1"));
 
+		Entity e2 = m_context.scene->creatEntity();
+		e2.GetComponent<TagComponent>().tag = "light";
+
+		auto& tc = e2.GetComponent<TransformComponent>();
+		tc.orientation = quat(1.0f, 0.0f, 0.0f, 0.0f);
+
+		auto &lc = e2.AddComponent<LightComponent>();
+		lc.ambient = vec4(1.0f, 1.0f, 1.0f, 1.0f);
+		lc.diffuse = vec4(1.0f, 1.0f, 1.0f, 1.0f);
+		lc.specular = vec4(1.0f, 1.0f, 1.0f, 1.0f);
+
 		// Configure Editor Camera Controller
 		m_camController.init(1, 1);
 
@@ -93,13 +104,9 @@ namespace MK {
 		for (auto [id, transformComponent, lightComponent] : m_context.scene->get().view<TransformComponent, LightComponent>().each()) {
 
 			// update light vector based on it's type (POINT or DIRECTIONAL).
-			if (lightComponent.lightVector.w == 0.0f) {
-				vec3 rotation = glm::normalize(glm::eulerAngles(transformComponent.orientation));
-				lightComponent.lightVector = vec4(rotation.x, rotation.y, rotation.z, 0.0f);
-			}
-			else {
-				lightComponent.lightVector = vec4(vec3(transformComponent.position.x, transformComponent.position.y, transformComponent.position.z), 1.0f);
-			}
+			lightComponent.lightVector = (lightComponent.lightVector.w == 0.0f) ?
+				vec4(vec3(0.0f, 1.0f, 0.0f) * transformComponent.orientation, 0.0f) :
+				vec4(transformComponent.position, 1.0f);
 
 			env.lights.push_back(lightComponent);
 		}
@@ -174,14 +181,14 @@ namespace MK {
 				ivec2 size = m_viewport.getSize();
 				ImGui::Text("Viewport Size: [%u, %u]", size.x, size.y);
 
-				ivec2 min = m_viewport.m_minBound;
+				ivec2 min = m_viewport.getMinBound();
 				ImGui::Text("MinBound: [%u, %u]", min.x, min.y);
 
-				ivec2 max = m_viewport.m_maxBound;
+				ivec2 max = m_viewport.getMaxBound();
 				ImGui::Text("MaxBound: [%u, %u]", max.x, max.y);
 
-				ivec2 mpos = Input::GetMousePos();
-				ImGui::Text("MousePos: [%u, %u]", mpos.x, mpos.y);
+				vec2 mpos = Input::GetMousePos();
+				ImGui::Text("MousePos: [%f, %f]", mpos.x, mpos.y);
 
 			}
 			ImGui::End();
