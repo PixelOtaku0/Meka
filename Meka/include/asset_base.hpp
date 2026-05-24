@@ -35,6 +35,9 @@ namespace MK {
 			SHADER,
 			FONT,
 			MODEL,
+
+			MATERIAL,
+
 		} type;
 
 		// The asset's path. Uses a default empty string for procedurally generated assets.

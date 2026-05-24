@@ -12,7 +12,7 @@ namespace MK {
 		frameBufferCreateConfig.width = 1;
 		frameBufferCreateConfig.height = 1;
 		frameBufferCreateConfig.depthAttachment = TextureFormat::D24S8;
-		frameBufferCreateConfig.colorAttachments = { TextureFormat::RGBA, TextureFormat::R32UI };		// Color, EntityID
+		frameBufferCreateConfig.colorAttachments = { TextureFormat::RGBA, TextureFormat::R32UI };		// [Color], [EntityID]
 
 		m_frameBuffer.setData(frameBufferCreateConfig);
 	}
@@ -23,6 +23,7 @@ namespace MK {
 		if (ImGui::Begin("Viewport")) {
 			ImVec2 tabBarOffset = ImGui::GetCursorPos();
 
+			// update state.
 			if (ImGui::IsWindowHovered()) m_context->focused = Panel::Viewport;
 
 			// if the view port window size is not the same as the framebuffer size, resize frame buffer.
@@ -41,28 +42,13 @@ namespace MK {
 				ImVec2(1, 0)
 			);
 
-			auto mp = ImGui::GetMousePos();
-			auto ws = ImGui::GetWindowSize();
-			auto mb = ImGui::GetWindowPos();
+			auto mp = ImGui::GetMousePos();		// imgui mouse position, relative to the monitor's topleft
+			auto ws = ImGui::GetWindowSize();	// imgui window (viewport) size
+			auto mb = ImGui::GetWindowPos();	// imgui window position, relative to the monitor's topleft
 
 			// set the viewport bounds.
 			m_minBound = { mb.x + tabBarOffset.x, mb.y + tabBarOffset.y };
 			m_maxBound = { mb.x + ws.x, mb.y + ws.y };
-
-			// mouse select entity.
-			if (m_context->focused == Panel::Viewport && Input::IsMouseJustPressed(MOUSE_BUTTON_LEFT)) {
-				i32 readX = mp.x - m_minBound.x;
-				i32 readY = m_maxBound.y - mp.y;
-
-				u32 pixelVal;
-				m_frameBuffer.bind();
-				glReadBuffer(GL_COLOR_ATTACHMENT1);
-				glReadPixels(readX, readY, 1, 1, GL_RED_INTEGER, GL_INT, &pixelVal);
-				m_frameBuffer.unbind();
-
-				// if the value is valid, select the entity with that ID.
-				if (pixelVal != UINT32_MAX) m_context->selectedEntity = Entity((entt::entity)pixelVal, m_context->scene.get());
-			}
 
 			// draw gizmos
 			if (m_context->selectedEntity && m_context->gizmoMode != Gizmo::None) {
@@ -72,21 +58,21 @@ namespace MK {
 				ImGuizmo::SetDrawlist();
 				ImGuizmo::SetRect(ImGui::GetWindowPos().x, ImGui::GetWindowPos().y, (float)ImGui::GetWindowWidth(), (float)ImGui::GetWindowHeight());
 
-				// Camera
+				// camera matrices
 				mat4 camProj = camController.getProj();
 				mat4 camView = camController.getView();
 
-				// Entity
+				// transform component
 				TransformComponent& T = m_context->selectedEntity.GetComponent<TransformComponent>();
 
-				// transform.
+				// transform matrix
 				mat4 transform = glm::translate(mat4(1.0f), T.position) * glm::toMat4(T.orientation) * glm::scale(mat4(1.0f), T.scale);
 
 				// Snapping
-				bool snap_enabled = (Input::IsKeyPressed(KEY_LEFT_CTRL) || Input::IsKeyPressed(KEY_LEFT_CTRL));
-				f32 snap_val = (bool)((i8)m_context->gizmoMode & (i8)ImGuizmo::OPERATION::ROTATE) ? 45.0f : 0.5f;
+				f32 snap_val = (bool)(m_context->gizmoMode & (i8)ImGuizmo::OPERATION::ROTATE) ? 45.0f : 0.5f;
 				f32 snap_vals[3] = { snap_val, snap_val, snap_val };
 
+				// delta transform matrix.
 				mat4 deltaMatrix = mat4(1.0f);
 
 				// Draw Gizmo
@@ -94,13 +80,13 @@ namespace MK {
 					glm::value_ptr(camView), glm::value_ptr(camProj),
 					(ImGuizmo::OPERATION)m_context->gizmoMode, ImGuizmo::WORLD,
 					glm::value_ptr(transform), glm::value_ptr(deltaMatrix),
-					(snap_enabled ? snap_vals : nullptr)
+					(m_context->ctrl ? snap_vals : nullptr)
 				);
 
 				// Update the entitie's transform.
-				if (ImGuizmo::IsUsing()) {
+				m_context->usingGizmo = ImGuizmo::IsUsing();
+				if (m_context->usingGizmo) {
 
-					// literally held together by prayers ...it still doesn't really work tho
 					vec3 skew;
 					vec4 perspective;
 					quat orientation;
@@ -122,6 +108,24 @@ namespace MK {
 			else {
 				m_context->gizmoMode = Gizmo::None;
 			}
+
+			// mouse select entity.
+			if (m_context->focused == Panel::Viewport && Input::IsMouseJustPressed(MOUSE_BUTTON_LEFT) && !m_context->usingGizmo) {
+
+				// compute the read location in the buffer.
+				i32 readX = std::clamp(static_cast<i32>(mp.x - m_minBound.x), 0, viewportSize.x - 1);
+				i32 readY = std::clamp(static_cast<i32>(m_maxBound.y - mp.y), 0, viewportSize.y - 1);
+
+				// read pixel from entity ID buffer.
+				u32 pixelVal;
+				m_frameBuffer.bind();
+				glReadBuffer(GL_COLOR_ATTACHMENT1);
+				glReadPixels(readX, readY, 1, 1, GL_RED_INTEGER, GL_INT, &pixelVal);
+				m_frameBuffer.unbind();
+
+				// select entity if the 'pixelVal' is a valid entity ID, deselect otherwise.
+				m_context->selectedEntity = (pixelVal == UINT32_MAX) ? Entity() : Entity((entt::entity)pixelVal, m_context->scene.get());
+			}
 		}
 		ImGui::PopStyleVar();
 		ImGui::End();
@@ -142,6 +146,10 @@ namespace MK {
 	}
 	ivec2 Viewport::getMaxBound() {
 		return m_maxBound;
+	}
+
+	FrameBuffer& Viewport::getFrameBuffer() {
+		return m_frameBuffer;
 	}
 
 } // MK

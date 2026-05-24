@@ -66,21 +66,32 @@ namespace MK {
 			[&](KeyPressedEvent& e) -> bool {
 
 				// command keys.
-				bool ctrl = (Input::IsKeyPressed(KEY_LEFT_CTRL) || Input::IsKeyPressed(KEY_LEFT_CTRL));
-				bool shft = (Input::IsKeyPressed(KEY_LEFT_SHIFT) || Input::IsKeyPressed(KEY_LEFT_SHIFT));
+				m_context.ctrl = (Input::IsKeyPressed(KEY_LEFT_CTRL) || Input::IsKeyPressed(KEY_LEFT_CTRL));
+				m_context.shft = (Input::IsKeyPressed(KEY_LEFT_SHIFT) || Input::IsKeyPressed(KEY_LEFT_SHIFT));
 
 				// shortcuts
 				if (!e.repeat) {
 					switch (e.key) {
 					case KEY_R:
-						m_context.gizmoMode = (m_context.gizmoMode & Gizmo::Rotate) ? Gizmo::None : Gizmo::Rotate;
+						if (m_context.focused == Panel::Viewport)
+							m_context.gizmoMode = (m_context.gizmoMode & Gizmo::Rotate) ? Gizmo::None : Gizmo::Rotate;
 						break;
 					case KEY_G:
-						m_context.gizmoMode = (m_context.gizmoMode & Gizmo::Translate) ? Gizmo::None : Gizmo::Translate;
+						if (m_context.focused == Panel::Viewport)
+							m_context.gizmoMode = (m_context.gizmoMode & Gizmo::Translate) ? Gizmo::None : Gizmo::Translate;
 						break;
 					case KEY_S:
-						m_context.gizmoMode = (m_context.gizmoMode & Gizmo::Scale) ? Gizmo::None : Gizmo::Scale;
+						if (m_context.focused == Panel::Viewport)
+							m_context.gizmoMode = (m_context.gizmoMode & Gizmo::Scale) ? Gizmo::None : Gizmo::Scale;
 						break;
+
+					case KEY_F:
+						if (m_camController.getCamMode() == EditorCamController::CamMode::ORBIT) {
+							if (m_context.selectedEntity) m_camController.setPivot(m_context.selectedEntity.GetComponent<TransformComponent>().position);
+							else m_camController.setPivot({0.0f, 0.0f, 0.0f});
+						}
+						break;
+
 					default:
 						break;
 					}

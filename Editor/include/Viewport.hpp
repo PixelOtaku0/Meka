@@ -26,7 +26,7 @@ namespace MK {
 		ivec2 getMinBound();
 		ivec2 getMaxBound();
 
-		FrameBuffer& getFrameBuffer() { return m_frameBuffer; }
+		FrameBuffer& getFrameBuffer();
 
 	private:
 		ivec2 m_minBound = { 0, 0 };

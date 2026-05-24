@@ -27,8 +27,6 @@ namespace MK {
 	}
 
 	void EditorCamController::update(Ref<Scene> scene, f32 dt) {
-		ProfileScope();
-
 		//===== Get Active Camera and Transform =====
 
 		// check for an active camera in the scene
@@ -52,23 +50,25 @@ namespace MK {
 			activeTransform = &m_transform;
 		}
 
-
 		//===== Update current camera data =====
 
 		// update direction vectors
 		updateDirVectors();
 
-		// toggle shift lock
-		if (Input::IsKeyJustPressed(KEY_LEFT_SHIFT) || Input::IsKeyJustPressed(KEY_RIGHT_SHIFT)) {
-			m_ShiftLock = !m_ShiftLock;
-			Input::SetMouseMode((m_ShiftLock) ? MouseMode::CAPTURED : MouseMode::NORMAL);
-		}
-
 		// update vantage point
-		switch (m_camMode) {
-		case CamMode::ORBIT: orbit(dt); break;
-		case CamMode::PAN: pan(dt); break;
-		case CamMode::FLY: fly(dt); break;
+		if (m_camMode == CamMode::FLY) {
+
+			// toggle shift lock
+			if (Input::IsKeyJustPressed(KEY_LEFT_SHIFT) || Input::IsKeyJustPressed(KEY_RIGHT_SHIFT)) m_ShiftLock = !m_ShiftLock;
+			Input::SetMouseMode(m_ShiftLock ? MouseMode::CAPTURED : MouseMode::NORMAL);
+			fly(dt);
+		}
+		else {
+
+			// if 'shft' orbit
+			m_ShiftLock = Input::IsKeyPressed(KEY_LEFT_SHIFT) || Input::IsKeyPressed(KEY_RIGHT_SHIFT);
+			Input::SetMouseMode(m_ShiftLock ? MouseMode::CAPTURED : MouseMode::NORMAL);
+			orbit(dt);
 		}
 
 		// update the view and projection matrices
@@ -112,6 +112,17 @@ namespace MK {
 		return m_view;
 	}
 
+	EditorCamController::CamMode EditorCamController::getCamMode() {
+		return m_camMode;
+	}
+	void EditorCamController::setCamMode(CamMode mode) {
+		m_camMode = mode;
+	}
+
+	void EditorCamController::setPivot(vec3 pos) {
+		m_pivotPos = pos;
+	}
+
 	void EditorCamController::updateDirVectors() {
 		vec3 rotation = glm::eulerAngles(activeTransform->orientation);
 		m_forward = glm::normalize(vec3(cos(rotation.x) * cos(rotation.y), sin(rotation.x), cos(rotation.x) * sin(rotation.y)));
@@ -137,7 +148,7 @@ namespace MK {
 		m_up = glm::normalize(glm::cross(m_right, m_forward));
 
 		// zoom (distance to pivot)
-		if (activeCamera->is_movable) {
+		if (activeCamera->is_movable && m_ShiftLock) {
 			m_distance = std::max(m_distance - Input::GetMouseScroll().y * glm::sqrt(m_distance), 1.0f);
 		}
 
@@ -146,7 +157,7 @@ namespace MK {
 	}
 	void EditorCamController::pan(f32 dt) {
 
-		if (activeCamera->is_movable || m_ShiftLock) {
+		if (activeCamera->is_movable) {
 			ivec2 mdelta = Input::GetMouseDelta();
 			float panSpeed = 0.005f * m_distance;
 
@@ -158,7 +169,7 @@ namespace MK {
 	void EditorCamController::fly(f32 dt) {
 
 		// update camera position
-		if (activeCamera->is_movable) {
+		if (activeCamera->is_movable && m_ShiftLock) {
 			if (Input::IsKeyPressed(KEY_W)) activeTransform->position += m_speed * m_forward * dt;
 			if (Input::IsKeyPressed(KEY_S)) activeTransform->position -= m_speed * m_forward * dt;
 			if (Input::IsKeyPressed(KEY_D)) activeTransform->position += m_speed * m_right * dt;

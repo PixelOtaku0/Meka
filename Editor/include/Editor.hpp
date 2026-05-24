@@ -43,6 +43,11 @@ namespace MK {
 	};
 
 	struct EditorContext {
+		
+		bool ctrl = false;
+		bool shft = false;
+		bool usingGizmo = false;
+
 		Panel focused = Panel::Viewport;
 		Gizmo gizmoMode = Gizmo::None;
 		Entity selectedEntity = {};
@@ -60,9 +65,8 @@ namespace MK {
 		virtual void OnUIRender() override;
 
 	private:
-		EditorCamController m_camController;
-
 		EditorContext m_context = {};
+		EditorCamController m_camController;
 
 		SceneHierarchyPanel m_sceneHierarcgyPanel;
 		PropertiesPanel m_propertiesPanel;

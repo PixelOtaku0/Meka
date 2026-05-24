@@ -35,6 +35,11 @@ namespace MK {
 		mat4 getProj() const;
 		mat4 getView() const;
 
+		CamMode getCamMode();
+		void setCamMode(CamMode mode);
+
+		void setPivot(vec3 pos);
+
 	private:
 		void updateDirVectors();
 

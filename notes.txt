@@ -1,1 +1,66 @@
-remember, I was still working on mouse picking
+Hi, I need some help.So I added gizmos to my editor some time ago. Since I'm using ImGui for the UI, ImGuizmo
+was the obvious choice for a gizmo library. I was able to get it working sorta, the translations and scaling
+thingies work but the rotations are really funky. I've been trying for over a week now, I even stopped using
+Euler and moved to Quaternions strictly in the engine and guess what ... it still doesn't work :(
+
+here's my code for the gizmo bits:
+
+```
+if (m_context->selectedEntity && m_context->gizmoMode != Gizmo::None) {
+
+	// ImGuizmo setup
+	ImGuizmo::SetOrthographic(false);
+	ImGuizmo::SetDrawlist();
+	ImGuizmo::SetRect(ImGui::GetWindowPos().x, ImGui::GetWindowPos().y, (float)ImGui::GetWindowWidth(), (float)ImGui::GetWindowHeight());
+
+	// camera matrices
+	mat4 camProj = camController.getProj();
+	mat4 camView = camController.getView();
+
+	// transform component
+	TransformComponent& T = m_context->selectedEntity.GetComponent<TransformComponent>();
+
+	// transform matrix
+	mat4 transform = glm::translate(mat4(1.0f), T.position) * glm::toMat4(T.orientation) * glm::scale(mat4(1.0f), T.scale);
+
+	// Snapping
+	f32 snap_val = (bool)(m_context->gizmoMode & (i8)ImGuizmo::OPERATION::ROTATE) ? 45.0f : 0.5f;
+	f32 snap_vals[3] = { snap_val, snap_val, snap_val };
+
+	// delta transform matrix.
+	mat4 deltaMatrix = mat4(1.0f);
+
+	// Draw Gizmo
+	ImGuizmo::Manipulate(
+		glm::value_ptr(camView), glm::value_ptr(camProj),
+		(ImGuizmo::OPERATION)m_context->gizmoMode, ImGuizmo::WORLD,
+		glm::value_ptr(transform), glm::value_ptr(deltaMatrix),
+		(m_context->ctrl ? snap_vals : nullptr)
+	);
+
+	// Update the entity transform.
+	m_context->usingGizmo = ImGuizmo::IsUsing();
+	if (m_context->usingGizmo) {
+
+		vec3 skew;
+		vec4 perspective;
+		quat orientation;
+
+		glm::decompose(
+			transform,
+			T.scale,
+			orientation,
+			T.position,
+			skew,
+			perspective
+		);
+
+		mat3 deltaRotMatrix(deltaMatrix);
+		quat deltaRotQuat(deltaRotMatrix);
+		T.orientation = glm::normalize(deltaRotQuat * T.orientation);
+	}
+}
+else {
+	m_context->gizmoMode = Gizmo::None;
+}
+```
