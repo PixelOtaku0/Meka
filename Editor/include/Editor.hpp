@@ -44,6 +44,7 @@ namespace MK {
 
 	struct EditorContext {
 		
+		bool alt = false;
 		bool ctrl = false;
 		bool shft = false;
 		bool usingGizmo = false;

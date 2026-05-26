@@ -6,7 +6,7 @@
 namespace MK {
 
 	// DrawCmd
-	DrawCmd::DrawCmd(u32 id, AssetHandle handle, const TransformComponent& transform) : id(id), handle(handle), transform(transform) {}
+	DrawCmd::DrawCmd(u32 id, AssetHandle handle, const TransformComponent& transform, bool selected) : id(id), selected(selected), handle(handle), transform(transform) {}
 
 	// Renderer
 
@@ -107,6 +107,7 @@ namespace MK {
 
 			// entity stuff
 			uniform uint u_entityID;
+			uniform bool u_selected;
 
 
 			// compute light contribution of a single light.		
@@ -133,14 +134,14 @@ namespace MK {
 				}
 
 				// outline
-				float edgeWidth = 1.0;
+				float edgeWidth = 1.5 * int(u_selected);
 				vec3 d = fwidth(BarycentricCoord);
 				vec3 a3 = smoothstep(vec3(0.0), d * edgeWidth, BarycentricCoord);
 				float edgeFactor = min(min(a3.x, a3.y), a3.z);
-				vec3 edgeColor = vec3(0.6, 0.7, 0.8);
+				vec3 edgeColor = vec3(0.0, 1.0, 1.0);
 
 				// output
-				fragCol = vec4(outColor, 1.0);
+				fragCol = vec4(mix(edgeColor, outColor, edgeFactor), 1.0);
 				entityId = u_entityID;
 			}
 
@@ -311,9 +312,9 @@ namespace MK {
 		cubeMapLoadConfig0.Height = 64;
 		cubeMapLoadConfig0.Channels = TextureFormat::RGBA;
 		cubeMapLoadConfig0.imagePaths = {
-			"assets/images/skyBox1/00.jpg", "assets/images/skyBox1/01.jpg",
-			"assets/images/skyBox1/02.jpg", "assets/images/skyBox1/03.jpg",
-			"assets/images/skyBox1/04.jpg", "assets/images/skyBox1/05.jpg"
+			"assets/images/skyBox0/00.png", "assets/images/skyBox0/01.png",
+			"assets/images/skyBox0/02.png", "assets/images/skyBox0/03.png",
+			"assets/images/skyBox0/04.png", "assets/images/skyBox0/05.png"
 		};
 
 		m_skyBox = CubeMap::Load(cubeMapLoadConfig0, textureSettings0);
@@ -408,9 +409,10 @@ namespace MK {
 
 				// Set the Entity ID.
 				shader->SetInt("u_entityID", drawCmd.id);
+				shader->SetBool("u_selected", drawCmd.selected);
 
 				// Set Transform.
-				mat4 u_Model = ComposeMat4(drawCmd.transform.position, glm::eulerAngles(drawCmd.transform.orientation), drawCmd.transform.scale);
+				mat4 u_Model = glm::translate(mat4(1.0f), drawCmd.transform.position) * glm::toMat4(drawCmd.transform.orientation) * glm::scale(mat4(1.0f), drawCmd.transform.scale);
 				shader->SetMat4("u_Model", u_Model);
 
 				// Set Material TODO: Make a material Asset class thingy.
@@ -431,9 +433,9 @@ namespace MK {
 		m_instance->m_drawCommands.clear();
 	}
 
-	void Renderer::submit(u32 id, AssetHandle handle, const TransformComponent& transform) {
+	void Renderer::submit(u32 id, AssetHandle handle, const TransformComponent& transform, bool selected) {
 		if (m_instance) {
-			m_instance->m_drawCommands.emplace_back(id, handle, transform);
+			m_instance->m_drawCommands.emplace_back(id, handle, transform, selected);
 		}
 	}
 

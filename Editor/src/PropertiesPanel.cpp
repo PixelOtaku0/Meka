@@ -32,13 +32,11 @@ namespace MK {
 					drawDragFloat3("Position", c.position);
 
 					// Rotation
-					vec3 rotation = glm::degrees(glm::eulerAngles(c.orientation));
-					drawDragFloat3("Rotation", rotation);
-					c.orientation = quat(glm::radians(rotation));
+					if (drawDragFloat3("Rotation", c.eulerCache)) c.orientation = glm::normalize(quat(glm::radians(c.eulerCache)));
 
 					// Scale
 					drawDragFloat3("Scale", c.scale, vec3(1.0f));
-					});
+				});
 
 
 				// Camera Component

@@ -56,7 +56,7 @@ namespace MK {
 				// ImGuizmo setup
 				ImGuizmo::SetOrthographic(false);
 				ImGuizmo::SetDrawlist();
-				ImGuizmo::SetRect(ImGui::GetWindowPos().x, ImGui::GetWindowPos().y, (float)ImGui::GetWindowWidth(), (float)ImGui::GetWindowHeight());
+				ImGuizmo::SetRect((f32)m_minBound.x, (f32)m_minBound.y, (f32)(m_maxBound.x - m_minBound.x), (f32)(m_maxBound.y - m_minBound.y));
 
 				// camera matrices
 				mat4 camProj = camController.getProj();
@@ -72,14 +72,11 @@ namespace MK {
 				f32 snap_val = (bool)(m_context->gizmoMode & (i8)ImGuizmo::OPERATION::ROTATE) ? 45.0f : 0.5f;
 				f32 snap_vals[3] = { snap_val, snap_val, snap_val };
 
-				// delta transform matrix.
-				mat4 deltaMatrix = mat4(1.0f);
-
 				// Draw Gizmo
 				ImGuizmo::Manipulate(
 					glm::value_ptr(camView), glm::value_ptr(camProj),
 					(ImGuizmo::OPERATION)m_context->gizmoMode, ImGuizmo::WORLD,
-					glm::value_ptr(transform), glm::value_ptr(deltaMatrix),
+					glm::value_ptr(transform), nullptr,
 					(m_context->ctrl ? snap_vals : nullptr)
 				);
 
@@ -89,20 +86,20 @@ namespace MK {
 
 					vec3 skew;
 					vec4 perspective;
-					quat orientation;
 
+					// decompose tranform matrix.
 					glm::decompose(
 						transform,
 						T.scale,
-						orientation,
+						T.orientation,
 						T.position,
 						skew,
 						perspective
 					);
 
-					mat3 deltaRotMatrix(deltaMatrix);
-					quat deltaRotQuat(deltaRotMatrix);
-					T.orientation = glm::normalize(deltaRotQuat * T.orientation);
+					// normalize orientation and update euler cache.
+					T.orientation = glm::normalize(T.orientation);
+					T.eulerCache = glm::degrees(glm::eulerAngles(T.orientation));
 				}
 			}
 			else {

@@ -35,6 +35,9 @@ namespace MK {
 		quat orientation = quat(1.0f, 0.0f, 0.0f, 0.0f);
 		vec3 scale = vec3(1.0f);
 
+		// euler angle cache (for editor UI). DO NOT UPDATE MANUALLY.
+		vec3 eulerCache = vec3(0.0f, 0.0f, 0.0f);
+
 		TransformComponent() = default;
 		TransformComponent(const vec3& pos, const quat& orientation, const vec3& scale);
 	};

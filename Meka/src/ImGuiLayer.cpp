@@ -13,13 +13,6 @@ namespace MK {
 
 	ImGuiLayer::ImGuiLayer() {
 
-	}
-	ImGuiLayer::~ImGuiLayer() {
-
-	}
-
-	void ImGuiLayer::OnAttach() {
-
 		// Setup Dear ImGui context
 		IMGUI_CHECKVERSION();
 		ImGui::CreateContext();
@@ -41,6 +34,14 @@ namespace MK {
 		RendererBackendVersion << "#version 430 core";
 		ImGui_ImplGlfw_InitForOpenGL(Window::GetNative(), true);
 		ImGui_ImplOpenGL3_Init(RendererBackendVersion.str().c_str());
+
+	}
+	ImGuiLayer::~ImGuiLayer() {
+
+	}
+
+	void ImGuiLayer::OnAttach() {
+
 	}
 	void ImGuiLayer::OnDetach() {
 
