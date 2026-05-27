@@ -74,10 +74,12 @@ namespace MK {
 
 				// Draw Gizmo
 				ImGuizmo::Manipulate(
-					glm::value_ptr(camView), glm::value_ptr(camProj),
-					(ImGuizmo::OPERATION)m_context->gizmoMode, ImGuizmo::WORLD,
+					glm::value_ptr(camView),
+					glm::value_ptr(camProj),
+					(ImGuizmo::OPERATION)m_context->gizmoMode,
+					m_context->gizmoIsLocal ? ImGuizmo::LOCAL : ImGuizmo::WORLD,
 					glm::value_ptr(transform), nullptr,
-					(m_context->ctrl ? snap_vals : nullptr)
+					m_context->ctrl ? snap_vals : nullptr
 				);
 
 				// Update the entitie's transform.

@@ -47,7 +47,9 @@ namespace MK {
 		bool alt = false;
 		bool ctrl = false;
 		bool shft = false;
+
 		bool usingGizmo = false;
+		bool gizmoIsLocal = false;
 
 		Panel focused = Panel::Viewport;
 		Gizmo gizmoMode = Gizmo::None;

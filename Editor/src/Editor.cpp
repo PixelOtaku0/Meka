@@ -141,8 +141,7 @@ namespace MK {
 		e2.GetComponent<TagComponent>().tag = "light";
 
 		auto& tc = e2.GetComponent<TransformComponent>();
-		tc.position = { 0.0f, 10.0f, 0.0f };
-		tc.orientation = quat(1.0f, 0.0f, 0.0f, 0.0f);
+		tc.orientation = quat(glm::radians(vec3(45.0f, 0.0f, 135.0f)));
 
 		auto& lc = e2.AddComponent<LightComponent>();
 		lc.ambient = vec4(1.0f, 1.0f, 1.0f, 1.0f);
@@ -191,15 +190,42 @@ namespace MK {
 					switch (e.key) {
 					case KEY_R:
 						if (m_context.focused == Panel::Viewport)
-							m_context.gizmoMode = (m_context.gizmoMode & Gizmo::Rotate) ? Gizmo::None : Gizmo::Rotate;
+							if ((m_context.gizmoMode & Gizmo::Rotate) == 0) {
+								m_context.gizmoMode = Gizmo::Rotate;
+								m_context.gizmoIsLocal = false;
+							}
+							else if (!m_context.gizmoIsLocal) {
+								m_context.gizmoIsLocal = true;
+							}
+							else {
+								m_context.gizmoMode = Gizmo::None;
+							}
 						break;
 					case KEY_G:
 						if (m_context.focused == Panel::Viewport)
-							m_context.gizmoMode = (m_context.gizmoMode & Gizmo::Translate) ? Gizmo::None : Gizmo::Translate;
+							if ((m_context.gizmoMode & Gizmo::Translate) == 0) {
+								m_context.gizmoMode = Gizmo::Translate;
+								m_context.gizmoIsLocal = false;
+							}
+							else if (!m_context.gizmoIsLocal) {
+								m_context.gizmoIsLocal = true;
+							}
+							else {
+								m_context.gizmoMode = Gizmo::None;
+							}
 						break;
 					case KEY_S:
 						if (m_context.focused == Panel::Viewport)
-							m_context.gizmoMode = (m_context.gizmoMode & Gizmo::Scale) ? Gizmo::None : Gizmo::Scale;
+							if ((m_context.gizmoMode & Gizmo::Scale) == 0) {
+								m_context.gizmoMode = Gizmo::Scale;
+								m_context.gizmoIsLocal = false;
+							}
+							else if (!m_context.gizmoIsLocal) {
+								m_context.gizmoIsLocal = true;
+							}
+							else {
+								m_context.gizmoMode = Gizmo::None;
+							}
 						break;
 
 					case KEY_F:
@@ -299,11 +325,11 @@ namespace MK {
 
 				// 'file' menu
 				if (ImGui::BeginMenu("file")) {
-					if (ImGui::MenuItem("new", "ctrl+n", false, true));
-					if (ImGui::MenuItem("open", "ctrl+o", false, true));
-					if (ImGui::MenuItem("save", "ctrl+s", false, true));
-					if (ImGui::MenuItem("save as", "ctrl+chift+s", false, true));
-					if (ImGui::MenuItem("close", "ctrl+q", false, true)) Application::Terminate();
+					if (ImGui::MenuItem("new", "ctrl+n"));
+					if (ImGui::MenuItem("open", "ctrl+o"));
+					if (ImGui::MenuItem("save", "ctrl+s"));
+					if (ImGui::MenuItem("save as", "ctrl+chift+s"));
+					if (ImGui::MenuItem("close", "ctrl+q")) Application::Terminate();
 					ImGui::EndMenu();
 				}
 				ImGui::EndMenuBar();
