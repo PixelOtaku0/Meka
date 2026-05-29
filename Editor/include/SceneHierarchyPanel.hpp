@@ -1,21 +1,13 @@
 #pragma once
 
 #include <Meka/Meka.hpp>
+#include "EditorPanel.hpp"
 
 namespace MK {
 
-	struct EditorContext;
-
-	class SceneHierarchyPanel {
+	class SceneHierarchyPanel : public EditorPanel {
 	public:
-		SceneHierarchyPanel() = delete;
 		SceneHierarchyPanel(EditorContext* context);
-
-		~SceneHierarchyPanel() = default;
-		SceneHierarchyPanel(const SceneHierarchyPanel&) = delete;
-		SceneHierarchyPanel& operator=(const SceneHierarchyPanel&) = delete;
-		SceneHierarchyPanel(SceneHierarchyPanel&&) noexcept = delete;
-		SceneHierarchyPanel& operator=(SceneHierarchyPanel&&) noexcept = delete;
 
 		void draw();
 
@@ -23,10 +15,7 @@ namespace MK {
 		void drawNode(Entity e);
 
 	private:
-		EditorContext* m_context;
-
-		// deleted entities queue.
-		std::queue<Entity> m_entityDeleteQueue;
+		std::queue<Entity> m_entityDeleteQueue;		// deleted entities queue.
 	};
 
 } // MK

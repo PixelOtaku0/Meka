@@ -4,7 +4,7 @@
 
 namespace MK {
 
-	SceneHierarchyPanel::SceneHierarchyPanel(EditorContext* context) : m_context(context) {}
+	SceneHierarchyPanel::SceneHierarchyPanel(EditorContext* context) : EditorPanel(context) {}
 
 	void SceneHierarchyPanel::draw() {
 		if (ImGui::Begin("SceneHeirachy")) {

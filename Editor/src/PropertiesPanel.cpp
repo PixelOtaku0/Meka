@@ -3,7 +3,7 @@
 
 namespace MK {
 
-	PropertiesPanel::PropertiesPanel(EditorContext* context) : m_context(context) {}
+	PropertiesPanel::PropertiesPanel(EditorContext* context) : EditorPanel(context) {}
 
 	void PropertiesPanel::draw() {
 		if (ImGui::Begin("Properties")) {
@@ -28,13 +28,8 @@ namespace MK {
 				// Transform Component
 				drawComponent<TransformComponent>("Transform", m_context->selectedEntity, [&](Entity& e, TransformComponent& c) -> void {
 
-					// Translation
 					drawDragFloat3("Position", c.position);
-
-					// Rotation
 					if (drawDragFloat3("Rotation", c.eulerCache)) c.orientation = glm::normalize(quat(glm::radians(c.eulerCache)));
-
-					// Scale
 					drawDragFloat3("Scale", c.scale, vec3(1.0f));
 				});
 
@@ -65,12 +60,8 @@ namespace MK {
 					if (ImGui::BeginCombo("Type", lightTypes[selectedLightType])) {
 						for (u64 i = 0; i < 2; i++) {
 							const bool isSelected = (i == selectedLightType);
-
-							// modify the light vector if a selectable is selected.
-							if (ImGui::Selectable(lightTypes[i], isSelected)) c.lightVector.w = static_cast<f64>(i);
-
-							// emphasize the selected item
-							if (isSelected) ImGui::SetItemDefaultFocus();
+							if (ImGui::Selectable(lightTypes[i], isSelected)) c.lightVector.w = static_cast<f64>(i);	// modify the light vector if a selectable is selected.
+							if (isSelected) ImGui::SetItemDefaultFocus();												// emphasize the selected item
 						}
 						ImGui::EndCombo();
 					}
@@ -89,11 +80,10 @@ namespace MK {
 				});
 
 				drawComponent<MeshComponent>("Mesh", m_context->selectedEntity, [&](Entity& e, MeshComponent& c) -> void {
-					c.handle;
+
 				});
 
 				// Add Component
-				// open the 'add component' popup.
 				if (m_context->focused == Panel::Properties && Input::IsKeyPressed(KEY_LEFT_CTRL) && Input::IsKeyJustPressed(KEY_A))
 					ImGui::OpenPopup("AddComponentMenu");
 

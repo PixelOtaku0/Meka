@@ -17,6 +17,7 @@ target_include_directories(Meka PUBLIC
     "${CMAKE_CURRENT_SOURCE_DIR}/extern/freetype2/include/"
     "${CMAKE_CURRENT_SOURCE_DIR}/extern/ReactPhysics3D/include/"
     "${CMAKE_CURRENT_SOURCE_DIR}/extern/assimp/include/"
+    "${CMAKE_CURRENT_SOURCE_DIR}/extern/fontAwesome/"
 )
 
 #=============== External libraries ================
@@ -37,7 +38,7 @@ add_library(ImGui STATIC)
 file(GLOB ImGuiSrc CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/extern/ImGui/src/*.cpp")
 target_sources(ImGui PRIVATE "${ImGuiSrc}")
 target_include_directories(ImGui PUBLIC
-    "${CMAKE_CURRENT_SOURCE_DIR}/extern/ImGui/include"
+    "${CMAKE_CURRENT_SOURCE_DIR}/extern/ImGui/include/"
     "${CMAKE_CURRENT_SOURCE_DIR}/extern/glfw/include/"
 )
 

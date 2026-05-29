@@ -1,14 +1,26 @@
 #include <Editor.hpp>
 #include <imgui.h>
 #include <ImGuizmo.h>
+#include <IconsFontAwesome7.h>
 
 namespace MK {
 
 	void SetupImGuiStyle() {
 
-		// ImGuiIO& io = ImGui::GetIO(); (void)io;
-		// ImFont* font = io.Fonts->AddFontFromFileTTF("assets/fonts/GoogleSansCode-Regular.ttf", 16.0f);
-		// IM_ASSERT(font != nullptr);
+		ImGuiIO& io = ImGui::GetIO(); (void)io;
+		f32 baseFontSize = 18.0f;
+		f32 iconFontSize = baseFontSize * 2.0f / 3.0f;
+
+		ImFont* font = io.Fonts->AddFontFromFileTTF("assets/fonts/GoogleSansCode-Regular.ttf", baseFontSize);
+		IM_ASSERT(font != nullptr);
+
+		static const ImWchar icons_ranges[] = { ICON_MIN_FA, ICON_MAX_16_FA, 0 };
+		ImFontConfig icons_config;
+		icons_config.MergeMode = true;
+		icons_config.PixelSnapH = true;
+		icons_config.GlyphMinAdvanceX = iconFontSize;
+		io.Fonts->AddFontFromFileTTF(FONT_ICON_FILE_NAME_FAR, iconFontSize, &icons_config, icons_ranges);
+
 
 		// Enemymouse style by enemymouse from ImThemes
 		ImGuiStyle& style = ImGui::GetStyle();
@@ -119,7 +131,8 @@ namespace MK {
 		gizmo_style.Colors[ImGuizmo::COLOR::TEXT] = ImVec4(0.9019608f, 0.8862745f, 0.8745098f, 1.0f);
 	}
 
-	Editor::Editor() : m_sceneHierarcgyPanel(&m_context), m_propertiesPanel(&m_context), m_viewport(&m_context) {}
+	Editor::Editor()
+		: m_sceneHierarcgyPanel(&m_context), m_propertiesPanel(&m_context), m_viewport(&m_context), m_contentBrowserPanel(&m_context) {}
 
 	void Editor::OnAttach() {
 
@@ -228,10 +241,29 @@ namespace MK {
 							}
 						break;
 
+					case KEY_X:
+						if (m_context.focused == Panel::Viewport)
+							if (m_context.gizmoMode & Gizmo::Rotate) m_context.gizmoMode = (Gizmo)(((m_context.gizmoMode & Gizmo::Rotate) == Gizmo::Rotate) ? Gizmo::RotateX : Gizmo::Rotate);
+							else if (m_context.gizmoMode & Gizmo::Translate) m_context.gizmoMode = (Gizmo)(((m_context.gizmoMode & Gizmo::Translate) == Gizmo::Translate) ? Gizmo::TranslateX : Gizmo::Translate);
+							else if (m_context.gizmoMode & Gizmo::Scale) m_context.gizmoMode = (Gizmo)(((m_context.gizmoMode & Gizmo::Scale) == Gizmo::Scale) ? Gizmo::ScaleX : Gizmo::Scale);
+						break;
+					case KEY_Y:
+						if (m_context.focused == Panel::Viewport)
+							if (m_context.gizmoMode & Gizmo::Rotate) m_context.gizmoMode = (Gizmo)(((m_context.gizmoMode & Gizmo::Rotate) == Gizmo::Rotate) ? Gizmo::RotateZ : Gizmo::Rotate);
+							else if (m_context.gizmoMode & Gizmo::Translate) m_context.gizmoMode = (Gizmo)(((m_context.gizmoMode & Gizmo::Translate) == Gizmo::Translate) ? Gizmo::TranslateY : Gizmo::Translate);
+							else if (m_context.gizmoMode & Gizmo::Scale) m_context.gizmoMode = (Gizmo)(((m_context.gizmoMode & Gizmo::Scale) == Gizmo::Scale) ? Gizmo::ScaleZ : Gizmo::Scale);
+						break;
+					case KEY_Z:
+						if (m_context.focused == Panel::Viewport)
+							if (m_context.gizmoMode & Gizmo::Rotate) m_context.gizmoMode = (Gizmo)(((m_context.gizmoMode & Gizmo::Rotate) == Gizmo::Rotate) ? Gizmo::RotateZ : Gizmo::Rotate);
+							else if (m_context.gizmoMode & Gizmo::Translate) m_context.gizmoMode = (Gizmo)(((m_context.gizmoMode & Gizmo::Translate) == Gizmo::Translate) ? Gizmo::TranslateZ : Gizmo::Translate);
+							else if (m_context.gizmoMode & Gizmo::Scale) m_context.gizmoMode = (Gizmo)(((m_context.gizmoMode & Gizmo::Scale) == Gizmo::Scale) ? Gizmo::ScaleZ : Gizmo::Scale);
+						break;
+
 					case KEY_F:
 						if (m_camController.getCamMode() == EditorCamController::CamMode::ORBIT) {
 							if (m_context.selectedEntity) m_camController.setPivot(m_context.selectedEntity.GetComponent<TransformComponent>().position);
-							else m_camController.setPivot({0.0f, 0.0f, 0.0f});
+							else m_camController.setPivot({ 0.0f, 0.0f, 0.0f });
 						}
 						break;
 
@@ -339,8 +371,8 @@ namespace MK {
 			m_sceneHierarcgyPanel.draw();
 			m_propertiesPanel.draw();
 			m_viewport.draw(m_camController);
+			m_contentBrowserPanel.draw();
 
-			ImGui::Begin("AssetManager"); ImGui::End();
 			if (ImGui::Begin("Debug")) {
 				ImGui::Text("Current Hovered Window: %d", static_cast<i32>(m_context.focused));
 				ImGui::Text("Current Gizmo Mode: %d", static_cast<u32>(m_context.gizmoMode));
@@ -352,7 +384,7 @@ namespace MK {
 				ImGui::Text("MinBound: [%u, %u]", min.x, min.y);
 
 				ivec2 max = m_viewport.getMaxBound();
-				ImGui::Text("MaxBound: [%u, %u]", max.x, max.y);
+				ImGui::Text("%s MaxBound: [%u, %u]", ICON_FA_CIRCLE_USER, max.x, max.y);
 
 				vec2 mpos = Input::GetMousePos();
 				ImGui::Text("MousePos: [%f, %f]", mpos.x, mpos.y);

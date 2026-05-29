@@ -5,6 +5,7 @@
 #include "SceneHierarchyPanel.hpp"
 #include "PropertiesPanel.hpp"
 #include "Viewport.hpp"
+#include "ContentBrowserPanel.hpp"
 
 namespace MK {
 
@@ -12,6 +13,7 @@ namespace MK {
 		SceneHeirarchy,
 		Properties,
 		Viewport,
+		ContentBrowser,
 	};
 
 	enum Gizmo : u32 {
@@ -38,7 +40,7 @@ namespace MK {
 		ScaleZU = (1u << 13),
 		ScaleU = ScaleXU | ScaleYU | ScaleZU,
 
-		BOUNDS = (1u << 10),
+		Bounds = (1u << 10),
 		Universal = Translate | Rotate | ScaleU,
 	};
 
@@ -52,7 +54,7 @@ namespace MK {
 		bool gizmoIsLocal = false;
 
 		Panel focused = Panel::Viewport;
-		Gizmo gizmoMode = Gizmo::None;
+		Gizmo gizmoMode = Gizmo::None;			// TODO: Split this into a "Tool + Constraint" system.
 		Entity selectedEntity = {};
 		Ref<Scene> scene = nullptr;
 	};
@@ -71,9 +73,11 @@ namespace MK {
 		EditorContext m_context = {};
 		EditorCamController m_camController;
 
+		// Panels
 		SceneHierarchyPanel m_sceneHierarcgyPanel;
 		PropertiesPanel m_propertiesPanel;
 		Viewport m_viewport;
+		ContentBrowserPanel m_contentBrowserPanel;
 	};
 
 } // MK

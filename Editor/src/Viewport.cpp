@@ -5,7 +5,7 @@
 
 namespace MK {
 
-	Viewport::Viewport(EditorContext* context) : m_context(context) {
+	Viewport::Viewport(EditorContext* context) : EditorPanel(context) {
 
 		// setup framebuffer
 		FrameBufferCreateConfig frameBufferCreateConfig = {};

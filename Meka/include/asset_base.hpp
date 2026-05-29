@@ -31,11 +31,11 @@ namespace MK {
 		} createType;
 
 		enum class AssetType : u8 {
+			NONE,
 			TEXTURE,
 			SHADER,
 			FONT,
 			MODEL,
-
 			MATERIAL,
 
 		} type;

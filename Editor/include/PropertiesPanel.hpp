@@ -1,24 +1,15 @@
 #pragma once
 
 #include <Meka/Meka.hpp>
+#include "EditorPanel.hpp"
 #include <imgui.h>
 
 namespace MK {
 
-	struct EditorContext;
-
-	class PropertiesPanel {
+	class PropertiesPanel : public EditorPanel {
 	public:
-		PropertiesPanel() = delete;
 		PropertiesPanel(EditorContext* context);
-
-		~PropertiesPanel() = default;
-		PropertiesPanel(const PropertiesPanel&) = delete;
-		PropertiesPanel& operator=(const PropertiesPanel&) = delete;
-		PropertiesPanel(PropertiesPanel&&) noexcept = delete;
-		PropertiesPanel& operator=(PropertiesPanel&&) noexcept = delete;
-
-		void draw();
+		virtual void draw() override;
 
 	private:
 
@@ -49,8 +40,6 @@ namespace MK {
 		bool drawDragFloat(str label, f32& value, f32 resetValue = 0.0f);
 		bool drawDragFloat3(str label, vec3& value, vec3 resetValue = vec3(0.0f, 0.0f, 0.0f));
 
-	private:
-		EditorContext* m_context;
 	};
 
 } // MK
