@@ -44,10 +44,16 @@ namespace MK {
 		static Ref<class Material> getMaterial(AssetHandle handle);
 
 		// Default
+		static AssetHandle getDefaultTexture();
+		static AssetHandle getDefaultMaterial();
 
 	private:
 		AssetManager() = default;
 		static AssetManager* m_instance;
+
+		// default asset handles
+		AssetHandle m_defaultTexture;
+		AssetHandle m_defaultMaterial;
 
 		// a map of asset handle to asset metadata + asset.
 		std::unordered_map<AssetHandle, AssetView, AssetHandleHash> assetViews;

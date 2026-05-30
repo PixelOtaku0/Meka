@@ -29,12 +29,17 @@ namespace MK {
 			createConfig.Channels = TextureFormat::RGBA;
 
 			std::vector<u8> pixelData = { 0xff, 0xff, 0xff, 0xff };
-			AssetHandle white = makeTexture("white", createConfig, settings);
-			AssetManager::getTexture(white)->SetPixelData(pixelData);
+			m_instance->m_defaultTexture = makeTexture("white", createConfig, settings);
+			getTexture(m_instance->m_defaultTexture)->SetPixelData(pixelData);
 
 
 			//==================== DEFAULT MATERIAL ====================
 			MaterialCreateConfig materialCreateConfig = {};
+			materialCreateConfig.diffuse = getDefaultTexture();
+			materialCreateConfig.specular = getDefaultTexture();
+			m_instance->m_defaultMaterial = makeMaterial("material0", materialCreateConfig);
+
+			getMaterial(m_instance->m_defaultMaterial);
 		}
 	}
 	void AssetManager::Shutdown() {
@@ -369,6 +374,20 @@ namespace MK {
 			return std::dynamic_pointer_cast<Material>(it->second.asset);
 		}
 		return nullptr;
+	}
+
+
+	AssetHandle AssetManager::getDefaultTexture() {
+		if (m_instance != nullptr) {
+			return m_instance->m_defaultTexture;
+		}
+		return {};
+	}
+	AssetHandle AssetManager::getDefaultMaterial() {
+		if (m_instance != nullptr) {
+			return m_instance->m_defaultMaterial;
+		}
+		return {};
 	}
 
 } // MK

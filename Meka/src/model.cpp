@@ -120,8 +120,10 @@ namespace MK {
 		if (assimp_mesh->mMaterialIndex >= 0) {
 			aiMaterial* assimp_material = assimp_scene->mMaterials[assimp_mesh->mMaterialIndex];
 
-			mesh.material.diffuse = loadMaterialTextures(assimp_material, aiTextureType_DIFFUSE, assimp_scene);
-			mesh.material.specular = loadMaterialTextures(assimp_material, aiTextureType_SPECULAR, assimp_scene);
+			// TODO: figure out when materials should be created
+			mesh.material = AssetManager::getDefaultMaterial();
+			loadMaterialTextures(assimp_material, aiTextureType_DIFFUSE, assimp_scene);
+			loadMaterialTextures(assimp_material, aiTextureType_SPECULAR, assimp_scene);
 		};
 
 		// Setup mesh
@@ -129,10 +131,9 @@ namespace MK {
 		meshes.push_back(std::move(mesh));
 	}
 	AssetHandle Model::loadMaterialTextures(aiMaterial* assimp_material, aiTextureType type, const aiScene* assimp_scene) {
-		// I'm only gonna be working with a single diffuse, specular, etc. texture per material.
 
 		// Just return the default white texture handle if there is no material texture of this type.
-		if (assimp_material->GetTextureCount(type) < 1) return AssetManager::getHandle("white");
+		if (assimp_material->GetTextureCount(type) < 1) return AssetManager::getDefaultTexture();
 
 		// Get the first material texture of this type.
 		AssetHandle MaterialTexture = {};

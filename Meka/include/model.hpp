@@ -3,12 +3,21 @@
 #include "config.hpp"
 #include "objects.hpp"
 #include "asset_base.hpp"
+#include "material.hpp"
 
 #include <assimp/Importer.hpp>
 #include <assimp/scene.h>
 #include <assimp/postprocess.h>
 
 namespace MK {
+
+	// Contains the data related to a scene from a model file (glTF, glB, fbx, etc.)
+	class Model;
+
+	// Info needed to load a Model from disk.
+	struct ModelLoadConfig {
+		str modelPath = "";
+	};
 
 	// A point in space with an X, Y, and Z coordinate plus some extra information.
 	struct Vertex3D {
@@ -20,26 +29,6 @@ namespace MK {
 		Vertex3D() = default;
 		Vertex3D(std::array<f32, 3> position, std::array<f32, 3> normal, std::array<f32, 2> uv, std::array<f32, 2> barycentric);
 	};
-	
-
-	// Contains the data related to a scene from a model file (glTF, glB, fbx, etc.)
-	class Model;
-
-	// Info needed to load a Model from disk.
-	struct ModelLoadConfig {
-		str modelPath = "";
-	};
-
-
-
-	// Material
-	struct Material {
-		vec3 ambient = vec3(1.0f);
-		AssetHandle diffuse = {};
-		AssetHandle specular = {};
-		float shininess = 32.0f;
-	};
-
 
 	// Contains all the information needed to draw a mesh, this includes the vertices, indicies, textures, etc.
 	class Mesh {
@@ -55,7 +44,7 @@ namespace MK {
 		void del();	// delete mesh data.
 
 		// The material of the mesh.
-		Material material = {};
+		AssetHandle material = {};
 
 	private:
 		void setupMesh();
@@ -81,12 +70,12 @@ namespace MK {
 		// load scene data from a model file (glTF, glB, FBX, obj, etc.) from disk.
 		static Ref<Model> Load(const ModelLoadConfig& loadConfig);
 
-	// private:
+	private:
 		void processNode(aiNode* assimp_node, const aiScene* assimp_scene);													// Process a node from the scene heirachy
 		void processMesh(aiMesh* assimp_mesh, const aiScene* assimp_scene);													// Process a mesh
 		AssetHandle loadMaterialTextures(aiMaterial* assimp_material, aiTextureType type, const aiScene* assimp_scene);		// Load textures.
 		
-	// private:
+	private:
 		std::vector<Mesh> meshes;
 		str directory = "";
 	};

@@ -133,10 +133,12 @@ namespace MK {
 	};
 
 
+	// TODO: totally get rid of this.
+
+
 	enum CubeMapTexture {
 
 	};
-
 
 
 	class CubeMap : public Asset {

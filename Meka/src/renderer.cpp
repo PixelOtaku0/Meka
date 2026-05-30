@@ -416,9 +416,10 @@ namespace MK {
 				shader->SetMat4("u_Model", u_Model);
 
 				// Set Material TODO: Make a material Asset class thingy.
-				shader->SetTexture("u_diffuse", AssetManager::getTexture(mesh.material.diffuse)->getID(), 0);
-				shader->SetTexture("u_specular", AssetManager::getTexture(mesh.material.specular)->getID(), 1);
-				shader->SetFloat("u_shininess", 16.0f);		// TODO: make this part of the material
+				Ref<Material> material = AssetManager::getMaterial(mesh.material);
+				shader->SetTexture("u_diffuse", AssetManager::getTexture(material->getDiffuse())->getID(), 0);
+				shader->SetTexture("u_specular", AssetManager::getTexture(material->getSpecular())->getID(), 1);
+				shader->SetFloat("u_shininess", material->getShininess());
 
 				// Draw Stuff
 				glDrawArrays(GL_TRIANGLES, 0, static_cast<u32>(mesh.vertices.size()));
