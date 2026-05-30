@@ -7,6 +7,7 @@ namespace MK {
 
 	void SetupImGuiStyle() {
 
+		// Font Stuff
 		ImGuiIO& io = ImGui::GetIO(); (void)io;
 		f32 baseFontSize = 18.0f;
 		f32 iconFontSize = baseFontSize * 2.0f / 3.0f;
@@ -19,10 +20,9 @@ namespace MK {
 		icons_config.MergeMode = true;
 		icons_config.PixelSnapH = true;
 		icons_config.GlyphMinAdvanceX = iconFontSize;
-		io.Fonts->AddFontFromFileTTF(FONT_ICON_FILE_NAME_FAS, iconFontSize, &icons_config, icons_ranges);
+		io.Fonts->AddFontFromFileTTF("assets/fonts/fa-solid-900.ttf", iconFontSize, &icons_config, icons_ranges);
 
-
-		// Enemymouse style by enemymouse from ImThemes
+		// Theme Stuff - Enemymouse style by enemymouse from ImThemes
 		ImGuiStyle& style = ImGui::GetStyle();
 
 		style.Alpha = 1.0f;
@@ -110,7 +110,7 @@ namespace MK {
 		style.Colors[ImGuiCol_NavWindowingDimBg] = ImVec4(0.8f, 0.8f, 0.8f, 0.2f);
 		style.Colors[ImGuiCol_ModalWindowDimBg] = ImVec4(0.039215688f, 0.09803922f, 0.08627451f, 0.51f);
 
-		// Set Gizmo style
+		// Gizmo Stuff
 		ImGuizmo::Style& gizmo_style = ImGuizmo::GetStyle();
 
 		gizmo_style.TranslationLineThickness = 4.5f;

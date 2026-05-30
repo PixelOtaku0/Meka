@@ -133,17 +133,9 @@ namespace MK {
 
 
 	// FileSystem
-	std::filesystem::path Application::getRootDir() {
-		if (m_instance) {
-			return m_instance->m_root;
-		}
-		return {};
-	}
-	std::filesystem::path Application::getCWD() {
-		if (m_instance) {
-			return m_instance->m_cwd;
-		}
-		return {};
+	path Application::getProjectPath() {
+		if (m_instance == nullptr) return "";
+		return m_instance->m_projectPath;
 	}
 
 

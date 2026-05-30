@@ -95,6 +95,10 @@ namespace MK {
 						
 						if (ImGui::TreeNodeEx((void*)(intptr_t)i, treeNodeFlags, "%s", name.c_str())) {
 
+							if (ImGui::ImageButton(name.c_str(), AssetManager::getTexture(AssetManager::getDefaultTexture())->getID(), ImVec2(46, 48))) {
+								std::cout << "clicked!!!\n";
+							}
+
 							f32& shininess = material->getShininess();
 							drawDragFloat("Shininess", shininess, 1.0f);
 

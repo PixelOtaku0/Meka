@@ -16,6 +16,7 @@ namespace MK {
 	class AssetManager {
 	public:
 		static void Init();
+		static void Scan(path projectPath);
 		static void Shutdown();
 
 		// get asset handle using the debug id

@@ -16,7 +16,7 @@ namespace MK {
 		i32 Width = 1280;
 		i32 Height = 720;
 		const char* Title = "No Name";
-		std::filesystem::path RootDir = {};
+		path ProjectPath = "assets";	// TODO: make a proper project system.
 	};
 
 
@@ -34,8 +34,7 @@ namespace MK {
 		static void pushOverlay(Ref<Layer> layer);										// Add an overlay to the top of the layerStack.
 		static void popOverlay(Ref<Layer> layer);										// Pop an overlay from the top of the layerStack.
 
-		static std::filesystem::path getRootDir();										// get the directory that the application will use for relative paths.
-		static std::filesystem::path getCWD();											// get the current working directory, or the directory the application was excecuted from.
+		static path getProjectPath();
 
 	private:
 		void OnEvent(Event& e);
@@ -43,9 +42,7 @@ namespace MK {
 	private:
 		Application() = default;
 		static Application* m_instance;
-
-		std::filesystem::path m_root = {};												// The root directory.
-		std::filesystem::path m_cwd = {};												// The application excecution path.
+		std::filesystem::path m_projectPath = {};										// The root directory.
 
 	private:
 		bool m_running = false;

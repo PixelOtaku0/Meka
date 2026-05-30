@@ -1,4 +1,4 @@
 TODO:
+    - finish up content browser metadata stuff.
     - rasterize .svgs from fontawesome, apply customizations, then create a texture atlas for the thumbnails.
-    - finish up the assets in the asset manager.
     - do drag-drop stuff
