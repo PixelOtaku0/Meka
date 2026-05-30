@@ -9,7 +9,7 @@ namespace MK {
 		AssetHandle diffuse;
 		AssetHandle specular;
 		AssetHandle shader;
-		u32 shininess = 0.0f;
+		f32 shininess = 1.0f;
 	};
 
 	// describes how a model should be renderer.
@@ -21,13 +21,13 @@ namespace MK {
 		AssetHandle& getDiffuse();
 		AssetHandle& getSpecular();
 		AssetHandle& getShader();
-		u32& getShininess();
+		f32& getShininess();
 
 	private:
 		AssetHandle diffuse;
 		AssetHandle specular;
 		AssetHandle shader;
-		u32 shininess = 0.0f;
+		f32 shininess = 0.0f;
 	};
 
 } // MK

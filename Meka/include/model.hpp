@@ -70,13 +70,15 @@ namespace MK {
 		// load scene data from a model file (glTF, glB, FBX, obj, etc.) from disk.
 		static Ref<Model> Load(const ModelLoadConfig& loadConfig);
 
+		std::unordered_map<str, Mesh>& getMeshes() { return meshes; }
+
 	private:
 		void processNode(aiNode* assimp_node, const aiScene* assimp_scene);													// Process a node from the scene heirachy
 		void processMesh(aiMesh* assimp_mesh, const aiScene* assimp_scene);													// Process a mesh
 		AssetHandle loadMaterialTextures(aiMaterial* assimp_material, aiTextureType type, const aiScene* assimp_scene);		// Load textures.
 		
 	private:
-		std::vector<Mesh> meshes;
+		std::unordered_map<str, Mesh> meshes;
 		str directory = "";
 	};
 

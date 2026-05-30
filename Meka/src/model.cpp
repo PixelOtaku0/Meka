@@ -41,7 +41,7 @@ namespace MK {
 	// Model
 	Model::~Model() {
 		std::cout << "\033[1;31mDestroying model!\033[0m\n";
-		for (auto& mesh : meshes) mesh.del();
+		for (auto& [name, mesh] : meshes) mesh.del();
 	}
 
 	Ref<Model> Model::Load(const ModelLoadConfig& loadConfig) {
@@ -128,7 +128,7 @@ namespace MK {
 
 		// Setup mesh
 		mesh.setupMesh();
-		meshes.push_back(std::move(mesh));
+		meshes[assimp_mesh->mName.C_Str()] = std::move(mesh);
 	}
 	AssetHandle Model::loadMaterialTextures(aiMaterial* assimp_material, aiTextureType type, const aiScene* assimp_scene) {
 

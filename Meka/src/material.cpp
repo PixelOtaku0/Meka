@@ -21,7 +21,7 @@ namespace MK {
 	AssetHandle& Material::getShader() {
 		return shader;
 	}
-	u32& Material::getShininess() {
+	f32& Material::getShininess() {
 		return shininess;
 	}
 

@@ -20,7 +20,6 @@ namespace MK {
 
 			ImGuiTreeNodeFlags treeNodeFlags = 0;
 			treeNodeFlags |= ImGuiTreeNodeFlags_DefaultOpen;
-			treeNodeFlags |= ImGuiTreeNodeFlags_Framed;
 			treeNodeFlags |= ImGuiTreeNodeFlags_SpanAvailWidth;
 			treeNodeFlags |= ImGuiTreeNodeFlags_FramePadding;
 

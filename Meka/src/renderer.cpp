@@ -398,7 +398,7 @@ namespace MK {
 		for (auto& drawCmd : m_instance->m_drawCommands) {
 			Ref<Model> model = AssetManager::getModel(drawCmd.handle);
 
-			for (auto& mesh : model->meshes) {
+			for (auto& [name, mesh] : model->meshes) {
 
 				// don't draw if there's not enough geometry to work with.
 				if (mesh.vertices.size() < 3) continue;
@@ -415,7 +415,7 @@ namespace MK {
 				mat4 u_Model = glm::translate(mat4(1.0f), drawCmd.transform.position) * glm::toMat4(drawCmd.transform.orientation) * glm::scale(mat4(1.0f), drawCmd.transform.scale);
 				shader->SetMat4("u_Model", u_Model);
 
-				// Set Material TODO: Make a material Asset class thingy.
+				// TODO: sort objects based on the material and the shader later to avoid constant state changes.
 				Ref<Material> material = AssetManager::getMaterial(mesh.material);
 				shader->SetTexture("u_diffuse", AssetManager::getTexture(material->getDiffuse())->getID(), 0);
 				shader->SetTexture("u_specular", AssetManager::getTexture(material->getSpecular())->getID(), 1);

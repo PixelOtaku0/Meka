@@ -81,6 +81,27 @@ namespace MK {
 
 				drawComponent<MeshComponent>("Mesh", m_context->selectedEntity, [&](Entity& e, MeshComponent& c) -> void {
 
+					ImGui::Text("Meshes");
+
+					i32 i = 0;
+					Ref<Model> model = AssetManager::getModel(c.handle);
+					for (auto& [name, mesh] : model->getMeshes()) {
+
+						Ref<Material> material = AssetManager::getMaterial(mesh.material);
+
+						ImGuiTreeNodeFlags treeNodeFlags = 0;
+						treeNodeFlags |= ImGuiTreeNodeFlags_SpanAvailWidth;
+						treeNodeFlags |= ImGuiTreeNodeFlags_FramePadding;
+						
+						if (ImGui::TreeNodeEx((void*)(intptr_t)i, treeNodeFlags, "%s", name.c_str())) {
+
+							f32& shininess = material->getShininess();
+							drawDragFloat("Shininess", shininess, 1.0f);
+
+							ImGui::TreePop();
+						}
+					}
+
 				});
 
 				// Add Component
