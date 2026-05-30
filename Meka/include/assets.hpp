@@ -20,28 +20,28 @@ namespace MK {
 		static void Shutdown();
 
 		// get asset handle using the debug id
-		static AssetHandle getHandle(str id);
+		static AssetHandle getHandle(path path);
 
 		// Textures
-		static AssetHandle loadTexture(str id, const struct TextureLoadConfig& loadConfig, const struct TextureSettings& settings);
-		static AssetHandle makeTexture(str id, const struct TextureCreateConfig& createConfig, const struct TextureSettings& settings);
+		static AssetHandle loadTexture(path path, const struct TextureLoadConfig& loadConfig, const struct TextureSettings& settings);
+		static AssetHandle makeTexture(path path, const struct TextureCreateConfig& createConfig, const struct TextureSettings& settings);
 		static Ref<class Texture> getTexture(AssetHandle handle);
 
 		// Shaders
-		static AssetHandle loadShader(str id, const struct ShaderLoadConfig& loadConfig);
-		static AssetHandle makeShader(str id, const struct ShaderCreateConfig& createConfig);
+		static AssetHandle loadShader(path path, const struct ShaderLoadConfig& loadConfig);
+		static AssetHandle makeShader(path path, const struct ShaderCreateConfig& createConfig);
 		static Ref<class Shader> getShader(AssetHandle handle);
 
 		// Font
-		static AssetHandle loadFont(str id, const struct FontLoadConfig& loadConfig);
+		static AssetHandle loadFont(path path, const struct FontLoadConfig& loadConfig);
 		static Ref<class Font> getFont(AssetHandle handle);
 
 		// Model
-		static AssetHandle loadModel(str id, const struct ModelLoadConfig& loadConfig);
+		static AssetHandle loadModel(path path, const struct ModelLoadConfig& loadConfig);
 		static Ref<class Model> getModel(AssetHandle handle);
 
 		// Material
-		static AssetHandle makeMaterial(str id, const struct MaterialCreateConfig& createConfig);
+		static AssetHandle makeMaterial(path path, const struct MaterialCreateConfig& createConfig);
 		static Ref<class Material> getMaterial(AssetHandle handle);
 
 		// Default
@@ -56,16 +56,16 @@ namespace MK {
 		static AssetManager* m_instance;
 
 		// current available id
-		u64 nextId = 1;
+		u64 nextProjectId = 1;
+		u64 nextProceduralId = UINT32_MAX;
 
 		// default asset handles
 		AssetHandle m_defaultTexture;
 		AssetHandle m_defaultMaterial;
 
 		// asset data
-		std::unordered_map<str, AssetHandle> m_assetHandles;
-		std::unordered_map<AssetHandle, Ref<Asset>, AssetHandleHash> m_assets;
-		std::unordered_map<AssetHandle, AssetMetadata, AssetHandleHash> m_assetMetadata;
+		std::unordered_map<path, AssetHandle> m_assetHandles;
+		std::unordered_map<AssetHandle, AssetView, AssetHandleHash> m_assetViews;
 	};
 
 } // MK

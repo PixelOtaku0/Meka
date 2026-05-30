@@ -19,8 +19,6 @@ namespace MK {
 
 			// create default assets.
 
-			/*
-
 			//==================== DEFAULT TEXTURE ====================
 			TextureSettings  settings = {};
 			settings.MAG_FILTER = TextureMagFilter::NEAREST;
@@ -32,7 +30,7 @@ namespace MK {
 			createConfig.Channels = TextureFormat::RGBA;
 
 			std::vector<u8> pixelData = { 0xff, 0xff, 0xff, 0xff };
-			m_instance->m_defaultTexture = makeTexture("white", createConfig, settings);
+			m_instance->m_defaultTexture = makeTexture("Engine/Texture0", createConfig, settings);
 			getTexture(m_instance->m_defaultTexture)->SetPixelData(pixelData);
 
 
@@ -40,11 +38,9 @@ namespace MK {
 			MaterialCreateConfig materialCreateConfig = {};
 			materialCreateConfig.diffuse = getDefaultTexture();
 			materialCreateConfig.specular = getDefaultTexture();
-			m_instance->m_defaultMaterial = makeMaterial("material0", materialCreateConfig);
+			m_instance->m_defaultMaterial = makeMaterial("Engine/Material0", materialCreateConfig);
 
 			getMaterial(m_instance->m_defaultMaterial);
-
-			*/
 		}
 	}
 	void AssetManager::Scan(path projectPath) {
@@ -123,10 +119,10 @@ namespace MK {
 			if (metadata["type"]) type = (AssetMetadata::AssetType)metadata["type"].as<u64>();
 
 			// create asset metadata
-			nextId = std::max(nextId, id + 1);
+			nextProjectId = std::max(nextProjectId, id + 1);
 			AssetHandle handle = { id };
-			m_assetHandles[assetPath.string()] = handle;
-			m_assetMetadata[handle] = { AssetMetadata::AssetSource::PROJECT, type, assetPath };
+			m_assetHandles[assetPath] = handle;
+			m_assetViews[handle].metadata = { AssetMetadata::AssetSource::PROJECT, AssetMetadata::AssetState::UNLOADED, type, assetPath };
 		}
 
 		// create the matadata thingies
@@ -135,7 +131,7 @@ namespace MK {
 			path metadataPath = assetPath.string() + ".meta";
 			genMetadataQueue.pop();
 
-			u64 id = nextId++;
+			u64 id = nextProjectId++;
 			AssetMetadata::AssetType type = extToType[assetPath.extension().string()];
 
 			// create ".meta" file
@@ -149,18 +145,18 @@ namespace MK {
 
 			// create asset metadata
 			AssetHandle handle = { id };
-			m_assetHandles[assetPath.string()] = handle;
-			m_assetMetadata[handle] = { AssetMetadata::AssetSource::PROJECT, type, assetPath };
+			m_assetHandles[assetPath] = handle;
+			m_assetViews[handle].metadata = { AssetMetadata::AssetSource::PROJECT, AssetMetadata::AssetState::UNLOADED, type, assetPath };
 		}
 	}
 
 
 	// AssetHandle
-	AssetHandle AssetManager::getHandle(str id) {
+	AssetHandle AssetManager::getHandle(path path) {
 		if (m_instance != nullptr) {
 
 			// attempt to find the handle in the handle map.
-			auto it = m_instance->m_assetHandles.find(id);
+			auto it = m_instance->m_assetHandles.find(path.lexically_normal());
 			if (it != m_instance->m_assetHandles.end())
 				return it->second;
 		}
@@ -168,49 +164,144 @@ namespace MK {
 	}
 
 
-	AssetHandle AssetManager::loadTexture(str id, const struct TextureLoadConfig& loadConfig, const struct TextureSettings& settings) {
-		return {};
+	AssetHandle AssetManager::loadTexture(path path, const struct TextureLoadConfig& loadConfig, const struct TextureSettings& settings) {
+		if (!m_instance) return {};
+
+		auto it = m_instance->m_assetHandles.find(path.lexically_normal());
+		m_assert((it != m_instance->m_assetHandles.end()), "invalid path!");
+
+		AssetHandle handle = it->second;
+		m_instance->m_assetViews[handle].asset = Texture::Load(loadConfig, settings);
+		return handle;
+
 	}
-	AssetHandle AssetManager::makeTexture(str id, const struct TextureCreateConfig& createConfig, const struct TextureSettings& settings) {
-		return {};
+	AssetHandle AssetManager::makeTexture(path path, const struct TextureCreateConfig& createConfig, const struct TextureSettings& settings) {
+		if (!m_instance) return {};
+
+		// check if the id is in use
+		auto it = m_instance->m_assetHandles.find(path.lexically_normal());
+		m_assert((it == m_instance->m_assetHandles.end()), "id already exists");
+
+		// create stuff
+		AssetHandle handle = { m_instance->nextProceduralId++ };
+		AssetMetadata metadata = { AssetMetadata::AssetSource::PROCEDURAL, AssetMetadata::AssetState::LOADED, AssetMetadata::AssetType::TEXTURE, path.lexically_normal() };
+		Ref<Asset> asset = Texture::Create(createConfig, settings);
+		m_instance->m_assetViews[handle] = { metadata, asset };
+
+		return handle;
 	}
 	Ref<class Texture> AssetManager::getTexture(AssetHandle handle) {
-		return nullptr;
+		if (!m_instance) return nullptr;
+
+		auto it = m_instance->m_assetViews.find(handle);
+		if (it == m_instance->m_assetViews.end()) return nullptr;
+
+		m_assert((it->second.metadata.type == AssetMetadata::AssetType::TEXTURE), "attempting to retrieve asset of the incorrect type");
+		return std::dynamic_pointer_cast<Texture>(it->second.asset);
 	}
 
 	// Shaders
-	AssetHandle AssetManager::loadShader(str id, const struct ShaderLoadConfig& loadConfig) {
-		return {};
+	AssetHandle AssetManager::loadShader(path path, const struct ShaderLoadConfig& loadConfig) {
+		if (!m_instance) return {};
+
+		auto it = m_instance->m_assetHandles.find(path.lexically_normal());
+		m_assert((it != m_instance->m_assetHandles.end()), "invalid path!");
+
+		AssetHandle handle = it->second;
+		m_instance->m_assetViews[handle].asset = Shader::Load(loadConfig);
+		return handle;
 	}
-	AssetHandle AssetManager::makeShader(str id, const struct ShaderCreateConfig& createConfig) {
-		return {};
+	AssetHandle AssetManager::makeShader(path path, const struct ShaderCreateConfig& createConfig) {
+		if (!m_instance) return {};
+
+		// check if the id is in use
+		auto it = m_instance->m_assetHandles.find(path.lexically_normal());
+		m_assert((it == m_instance->m_assetHandles.end()), "id already exists");
+
+		// create stuff
+		AssetHandle handle = { m_instance->nextProceduralId++ };
+		AssetMetadata metadata = { AssetMetadata::AssetSource::PROCEDURAL, AssetMetadata::AssetState::LOADED, AssetMetadata::AssetType::SHADER, path.lexically_normal() };
+		Ref<Asset> asset = Shader::Create(createConfig);
+		m_instance->m_assetViews[handle] = { metadata, asset };
+
+		return handle;
 	}
 	Ref<class Shader> AssetManager::getShader(AssetHandle handle) {
-		return nullptr;
+		if (!m_instance) return nullptr;
+
+		auto it = m_instance->m_assetViews.find(handle);
+		if (it == m_instance->m_assetViews.end()) return nullptr;
+
+		m_assert((it->second.metadata.type == AssetMetadata::AssetType::SHADER), "attempting to retrieve asset of the incorrect type");
+		return std::dynamic_pointer_cast<Shader>(it->second.asset);
 	}
 
 	// Font
-	AssetHandle AssetManager::loadFont(str id, const struct FontLoadConfig& loadConfig) {
-		return {};
+	AssetHandle AssetManager::loadFont(path path, const struct FontLoadConfig& loadConfig) {
+		if (!m_instance) return {};
+
+		auto it = m_instance->m_assetHandles.find(path.lexically_normal());
+		m_assert((it != m_instance->m_assetHandles.end()), "invalid path!");
+
+		AssetHandle handle = it->second;
+		m_instance->m_assetViews[handle].asset = Font::Load(path.filename().string(), loadConfig);
+		return handle;
 	}
 	Ref<class Font> AssetManager::getFont(AssetHandle handle) {
-		return nullptr;
+		if (!m_instance) return nullptr;
+
+		auto it = m_instance->m_assetViews.find(handle);
+		if (it == m_instance->m_assetViews.end()) return nullptr;
+
+		m_assert((it->second.metadata.type == AssetMetadata::AssetType::FONT), "attempting to retrieve asset of the incorrect type");
+		return std::dynamic_pointer_cast<Font>(it->second.asset);
 	}
 
 	// Model
-	AssetHandle AssetManager::loadModel(str id, const struct ModelLoadConfig& loadConfig) {
-		return {};
+	AssetHandle AssetManager::loadModel(path path, const struct ModelLoadConfig& loadConfig) {
+		if (!m_instance) return {};
+
+		auto it = m_instance->m_assetHandles.find(path.lexically_normal());
+		m_assert((it != m_instance->m_assetHandles.end()), "invalid path!");
+
+		AssetHandle handle = it->second;
+		m_instance->m_assetViews[handle].asset = Model::Load(loadConfig);
+		return handle;
 	}
 	Ref<class Model> AssetManager::getModel(AssetHandle handle) {
-		return nullptr;
+		if (!m_instance) return nullptr;
+
+		auto it = m_instance->m_assetViews.find(handle);
+		if (it == m_instance->m_assetViews.end()) return nullptr;
+
+		m_assert((it->second.metadata.type == AssetMetadata::AssetType::MODEL), "attempting to retrieve asset of the incorrect type");
+		return std::dynamic_pointer_cast<Model>(it->second.asset);
 	}
 
 	// Material
-	AssetHandle AssetManager::makeMaterial(str id, const struct MaterialCreateConfig& createConfig) {
-		return {};
+	AssetHandle AssetManager::makeMaterial(path path, const struct MaterialCreateConfig& createConfig) {
+		if (!m_instance) return {};
+
+		// check if the id is in use
+		auto it = m_instance->m_assetHandles.find(path.lexically_normal());
+		m_assert((it == m_instance->m_assetHandles.end()), "id already exists");
+
+		// create stuff
+		AssetHandle handle = { m_instance->nextProceduralId++ };
+		AssetMetadata metadata = { AssetMetadata::AssetSource::PROCEDURAL, AssetMetadata::AssetState::LOADED, AssetMetadata::AssetType::MATERIAL, path.lexically_normal() };
+		Ref<Asset> asset = Material::Create(createConfig);
+		m_instance->m_assetViews[handle] = { metadata, asset };
+
+		return handle;
 	}
 	Ref<class Material> AssetManager::getMaterial(AssetHandle handle) {
-		return nullptr;
+		if (!m_instance) return nullptr;
+
+		auto it = m_instance->m_assetViews.find(handle);
+		if (it == m_instance->m_assetViews.end()) return nullptr;
+
+		m_assert((it->second.metadata.type == AssetMetadata::AssetType::MATERIAL), "attempting to retrieve asset of the incorrect type");
+		return std::dynamic_pointer_cast<Material>(it->second.asset);
 	}
 
 	// Default
@@ -223,319 +314,5 @@ namespace MK {
 		return {};
 	}
 
-	/*
-
-
-	// Textures
-	AssetHandle AssetManager::loadTexture(str id, const TextureLoadConfig& loadConfig, const TextureSettings& settings) {
-		if (m_instance != nullptr) {
-
-			// check if asset ID is in use.
-			if (m_instance->assetHandles.find(id) != m_instance->assetHandles.end()) {
-				std::cout << "\033[31mAttempting to create an asset with an ID that's already in use!\033[0m\n";
-				return {};
-			}
-
-			// generate asset handle.
-			AssetHandle handle = { nextHandle++ };
-			m_instance->assetHandles[id] = handle;
-
-			// capture asset metadata.
-			AssetMetadata metadata = {};
-			metadata.path = loadConfig.imagePath;
-			metadata.type = AssetMetadata::AssetType::TEXTURE;
-			metadata.createType = AssetMetadata::AssetCreateType::LOADED;
-
-			// make a new texture.
-			Ref<Texture> texture = Texture::Load(loadConfig, settings);
-
-			// create asset view.
-			m_instance->assetViews[handle] = { metadata, texture };
-
-			// return handle
-			return handle;
-
-		}
-		return {};
-	}
-	AssetHandle AssetManager::makeTexture(str id, const TextureCreateConfig& createConfig, const TextureSettings& settings) {
-		if (m_instance != nullptr) {
-
-			// check if asset ID is in use.
-			if (m_instance->assetHandles.find(id) != m_instance->assetHandles.end()) {
-				std::cout << "\033[31mAttempting to create an asset with an ID that's already in use!\033[0m\n";
-				return {};
-			}
-
-			// generate asset handle.
-			AssetHandle handle = { nextHandle++ };
-			m_instance->assetHandles[id] = handle;
-
-			// capture asset metadata.
-			AssetMetadata metadata = {};
-			metadata.type = AssetMetadata::AssetType::TEXTURE;
-			metadata.createType = AssetMetadata::AssetCreateType::PROCEDURAL;
-
-			// make a new texture.
-			Ref<Texture> texture = Texture::Create(createConfig, settings);
-
-			// create asset view.
-			m_instance->assetViews[handle] = { metadata, texture };
-
-			// return handle
-			return handle;
-
-		}
-		return {};
-	}
-	Ref<Texture> AssetManager::getTexture(AssetHandle handle) {
-		if (m_instance != nullptr) {
-			auto it = m_instance->assetViews.find(handle);
-
-			// return nullptr if the asset handle does not exist.
-			if (it == m_instance->assetViews.end()) return nullptr;
-
-			AssetView& view = it->second;
-
-			// check if the asset is of the appropriate type.
-			m_assert((view.metadata.type == AssetMetadata::AssetType::TEXTURE), "attempted to retrieve a texture with a handle that is assigned to an asset of a different type!");
-
-			// return the appropriately casted asset.
-			return std::dynamic_pointer_cast<Texture>(it->second.asset);
-		}
-		return nullptr;
-	}
-
-
-	// Shaders
-	AssetHandle AssetManager::loadShader(str id, const ShaderLoadConfig& loadConfig) {
-		if (m_instance != nullptr) {
-
-			// check if asset ID is in use.
-			if (m_instance->assetHandles.find(id) != m_instance->assetHandles.end()) {
-				std::cout << "\033[31mAttempting to create an asset with an ID that's already in use!\033[0m\n";
-				return {};
-			}
-
-			// generate asset handle.
-			AssetHandle handle = { nextHandle++ };
-			m_instance->assetHandles[id] = handle;
-
-			// capture asset metadata.
-			AssetMetadata metadata = {};
-			metadata.path = "";
-			metadata.type = AssetMetadata::AssetType::SHADER;
-			metadata.createType = AssetMetadata::AssetCreateType::LOADED;
-
-			// make a new shader.
-			Ref<Shader> shader = Shader::Load(loadConfig);
-
-			// create asset view.
-			m_instance->assetViews[handle] = { metadata, shader };
-
-			// return handle
-			return handle;
-
-		}
-		return {};
-	}
-	AssetHandle AssetManager::makeShader(str id, const ShaderCreateConfig& createConfig) {
-		if (m_instance != nullptr) {
-
-			// check if asset ID is in use.
-			if (m_instance->assetHandles.find(id) != m_instance->assetHandles.end()) {
-				std::cout << "\033[31mAttempting to create an asset with an ID that's already in use!\033[0m\n";
-				return {};
-			}
-
-			// generate asset handle.
-			AssetHandle handle = { nextHandle++ };
-			m_instance->assetHandles[id] = handle;
-
-			// capture asset metadata.
-			AssetMetadata metadata = {};
-			metadata.type = AssetMetadata::AssetType::SHADER;
-			metadata.createType = AssetMetadata::AssetCreateType::PROCEDURAL;
-
-			// make a new shader.
-			Ref<Shader> shader = Shader::Create(createConfig);
-
-			// create asset view.
-			m_instance->assetViews[handle] = { metadata, shader };
-
-			// return handle
-			return handle;
-
-		}
-		return {};
-	}
-	Ref<Shader> AssetManager::getShader(AssetHandle handle) {
-		if (m_instance != nullptr) {
-			auto it = m_instance->assetViews.find(handle);
-
-			// return nullptr if the asset handle does not exist.
-			if (it == m_instance->assetViews.end()) return nullptr;
-
-			AssetView& view = it->second;
-
-			// check if the asset is of the appropriate type.
-			m_assert((view.metadata.type == AssetMetadata::AssetType::SHADER), "attempted to retrieve a shader with a handle that is assigned to an asset of a different type!");
-
-			// return the appropriately casted asset.
-			return std::dynamic_pointer_cast<Shader>(it->second.asset);
-		}
-		return nullptr;
-	}
-
-
-	// Fonts
-	AssetHandle AssetManager::loadFont(str id, const FontLoadConfig& loadConfig) {
-		if (m_instance != nullptr) {
-
-			// check if asset ID is in use.
-			if (m_instance->assetHandles.find(id) != m_instance->assetHandles.end()) {
-				std::cout << "\033[31mAttempting to create an asset with an ID that's already in use!\033[0m\n";
-				return {};
-			}
-
-			// generate asset handle.
-			AssetHandle handle = { nextHandle++ };
-			m_instance->assetHandles[id] = handle;
-
-			// capture asset metadata.
-			AssetMetadata metadata = {};
-			metadata.path = loadConfig.fontPath;
-			metadata.type = AssetMetadata::AssetType::FONT;
-			metadata.createType = AssetMetadata::AssetCreateType::LOADED;
-
-			// make a new texture.
-			Ref<Font> font = Font::Load(id, loadConfig);
-
-			// create asset view.
-			m_instance->assetViews[handle] = { metadata, font };
-
-			// return handle
-			return handle;
-
-		}
-		return {};
-	}
-	Ref<Font> AssetManager::getFont(AssetHandle handle) {
-		if (m_instance != nullptr) {
-			auto it = m_instance->assetViews.find(handle);
-
-			// return nullptr if the asset handle does not exist.
-			if (it == m_instance->assetViews.end()) return nullptr;
-
-			AssetView& view = it->second;
-
-			// check if the asset is of the appropriate type.
-			m_assert((view.metadata.type == AssetMetadata::AssetType::FONT), "attempted to retrieve a font with a handle that is assigned to an asset of a different type!");
-
-			// return the appropriately casted asset.
-			return std::dynamic_pointer_cast<Font>(it->second.asset);
-		}
-		return nullptr;
-	}
-
-
-
-	// Model
-	AssetHandle AssetManager::loadModel(str id, const struct ModelLoadConfig& loadConfig) {
-		if (m_instance != nullptr) {
-
-			// check if asset ID is in use.
-			if (m_instance->assetHandles.find(id) != m_instance->assetHandles.end()) {
-				std::cout << "\033[31mAttempting to create an asset with an ID that's already in use!\033[0m\n";
-				return {};
-			}
-
-			// generate asset handle.
-			AssetHandle handle = { nextHandle++ };
-			m_instance->assetHandles[id] = handle;
-
-			// capture asset metadata.
-			AssetMetadata metadata = {};
-			metadata.path = loadConfig.modelPath;
-			metadata.type = AssetMetadata::AssetType::MODEL;
-			metadata.createType = AssetMetadata::AssetCreateType::LOADED;
-
-			// make a new texture.
-			Ref<Model> model = Model::Load(loadConfig);
-
-			// create asset view.
-			m_instance->assetViews[handle] = { metadata, model };
-
-			// return handle
-			return handle;
-
-		}
-		return {};
-	}
-	Ref<class Model> AssetManager::getModel(AssetHandle handle) {
-		if (m_instance != nullptr) {
-			auto it = m_instance->assetViews.find(handle);
-
-			// return nullptr if the asset handle does not exist.
-			if (it == m_instance->assetViews.end()) return nullptr;
-
-			AssetView& view = it->second;
-
-			// check if the asset is of the appropriate type.
-			m_assert((view.metadata.type == AssetMetadata::AssetType::MODEL), "attempted to retrieve a font with a handle that is assigned to an asset of a different type!");
-
-			// return the appropriately casted asset.
-			return std::dynamic_pointer_cast<Model>(it->second.asset);
-		}
-		return nullptr;
-	}
-
-
-	AssetHandle AssetManager::makeMaterial(str id, const struct MaterialCreateConfig& createConfig) {
-		if (m_instance != nullptr) {
-
-			// check if asset ID is in use.
-			if (m_instance->assetHandles.find(id) != m_instance->assetHandles.end()) {
-				std::cout << "\033[31mAttempting to create an asset with an ID that's already in use!\033[0m\n";
-				return {};
-			}
-
-			// generate asset handle.
-			AssetHandle handle = { nextHandle++ };
-			m_instance->assetHandles[id] = handle;
-
-			// capture asset metadata.
-			AssetMetadata metadata = {};
-			metadata.type = AssetMetadata::AssetType::MATERIAL;
-			metadata.createType = AssetMetadata::AssetCreateType::PROCEDURAL;
-
-			// make a new shader.
-			Ref<Material> material = Material::Create(createConfig);
-
-			// create asset view.
-			m_instance->assetViews[handle] = { metadata, material };
-
-			// return handle
-			return handle;
-
-		}
-		return {};
-	}
-	Ref<class Material> AssetManager::getMaterial(AssetHandle handle) {
-		if (m_instance != nullptr) {
-			auto it = m_instance->assetViews.find(handle);
-
-			// return nullptr if the asset handle does not exist.
-			if (it == m_instance->assetViews.end()) return nullptr;
-			AssetView& view = it->second;
-
-			// check if the asset is of the appropriate type.
-			m_assert((view.metadata.type == AssetMetadata::AssetType::MATERIAL), "attempted to retrieve a material with a handle that is assigned to an asset of a different type!");
-			return std::dynamic_pointer_cast<Material>(it->second.asset);
-		}
-		return nullptr;
-	}
-
-	*/
 
 } // MK

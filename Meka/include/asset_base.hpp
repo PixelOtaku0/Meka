@@ -29,6 +29,11 @@ namespace MK {
 			ENGINE,			// built-in.
 		};
 
+		enum class AssetState : u8 {
+			LOADED,
+			UNLOADED,
+		};
+
 		enum class AssetType : u8 {
 			OTHER,
 			TEXTURE,
@@ -40,6 +45,7 @@ namespace MK {
 
 		// The asset's path. Uses a default empty string for procedurally generated assets.
 		AssetSource source = AssetSource::ENGINE;
+		AssetState state = AssetState::UNLOADED;
 		AssetType type = AssetType::OTHER;
 		path path = "";
 	};
@@ -55,6 +61,12 @@ namespace MK {
 
 	private:
 		AssetHandle m_handle = {};
+	};
+
+
+	struct AssetView {
+		AssetMetadata metadata = {};
+		Ref<Asset> asset = nullptr;
 	};
 
 } // MK
