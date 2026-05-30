@@ -49,18 +49,23 @@ namespace MK {
 		static AssetHandle getDefaultMaterial();
 
 	private:
+		void loadMetadata(path p);
+
+	private:
 		AssetManager() = default;
 		static AssetManager* m_instance;
+
+		// current available id
+		u64 nextId = 1;
 
 		// default asset handles
 		AssetHandle m_defaultTexture;
 		AssetHandle m_defaultMaterial;
 
-		// a map of asset handle to asset metadata + asset.
-		std::unordered_map<AssetHandle, AssetView, AssetHandleHash> assetViews;
-
-		// a map of custom string id to asset handle.
-		std::unordered_map<str, AssetHandle> assetHandles;								// Custom identifiers to Handles
+		// asset data
+		std::unordered_map<str, AssetHandle> m_assetHandles;
+		std::unordered_map<AssetHandle, Ref<Asset>, AssetHandleHash> m_assets;
+		std::unordered_map<AssetHandle, AssetMetadata, AssetHandleHash> m_assetMetadata;
 	};
 
 } // MK

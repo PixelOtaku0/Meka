@@ -18,28 +18,32 @@ namespace MK {
 		}
 	};
 
+
 	// Information related to an Asset. May be used when reloading assets.
 	struct AssetMetadata {
 
 		// The asset's type. The asset could either be loaded from disk or generated proceedurally.
-		enum class AssetCreateType : u8 {
-			LOADED,
-			PROCEDURAL,
-		} createType;
+		enum class AssetSource : u8 {
+			PROCEDURAL,		// created within the engine but can appear in the content browser.
+			PROJECT,		// to be view within the content browser.
+			ENGINE,			// built-in.
+		};
 
 		enum class AssetType : u8 {
-			NONE,
+			OTHER,
 			TEXTURE,
 			SHADER,
 			FONT,
 			MODEL,
 			MATERIAL,
-
-		} type;
+		};
 
 		// The asset's path. Uses a default empty string for procedurally generated assets.
-		str path = "";
+		AssetSource source = AssetSource::ENGINE;
+		AssetType type = AssetType::OTHER;
+		path path = "";
 	};
+
 
 	// The base class for all assets in the engine.
 	class Asset : public std::enable_shared_from_this<Asset> {
@@ -51,12 +55,6 @@ namespace MK {
 
 	private:
 		AssetHandle m_handle = {};
-	};
-
-	// A view into an Asset.
-	struct AssetView {
-		AssetMetadata metadata;
-		Ref<Asset> asset;
 	};
 
 } // MK

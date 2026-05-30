@@ -2,6 +2,8 @@
 # Make the 'Meka' static library
 add_library(Meka STATIC)
 
+target_compile_definitions(Meka PRIVATE YAML_CPP_STATIC_DEFINE)
+
 file(GLOB MekaSrc CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/src/*.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/src/*.c")
 target_sources(Meka PRIVATE "${MekaSrc}")
 
@@ -18,6 +20,7 @@ target_include_directories(Meka PUBLIC
     "${CMAKE_CURRENT_SOURCE_DIR}/extern/ReactPhysics3D/include/"
     "${CMAKE_CURRENT_SOURCE_DIR}/extern/assimp/include/"
     "${CMAKE_CURRENT_SOURCE_DIR}/extern/fontAwesome/"
+    "${CMAKE_CURRENT_SOURCE_DIR}/extern/yaml-cpp/include/yaml-cpp"
 )
 
 #=============== External libraries ================
@@ -51,16 +54,19 @@ add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/extern/freetype2")
 # Add 'ReactPhysics3D' as a subdirectory
 add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/extern/reactphysics3d")
 
+# Add 'yaml-cpp' as a subdirectory
+add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/extern/yaml-cpp")
 
 # Link external libraries.
 target_link_libraries(Meka PUBLIC
     glm
     glad
     glfw
+    ImGui
     assimp
     freetype
     reactphysics3d
-    ImGui
+    yaml-cpp
 )
 
 # Hint file (not necessary, at all)

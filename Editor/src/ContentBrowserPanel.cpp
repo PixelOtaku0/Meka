@@ -45,7 +45,7 @@ namespace MK {
 				str extension = (entry.path().has_extension()) ? entry.path().extension().string() : "none";
 				bool isDir = entry.is_directory();
 				u64 filesize = isDir ? 0 : std::filesystem::file_size(entry);
-				AssetMetadata::AssetType type = (extensionToIndex.find(extension) != extensionToIndex.end()) ? extensionToIndex[extension] : AssetMetadata::AssetType::NONE;
+				AssetMetadata::AssetType type = (extensionToIndex.find(extension) != extensionToIndex.end()) ? extensionToIndex[extension] : AssetMetadata::AssetType::MATERIAL;
 				str icon = ICON_FA_FOLDER;
 
 				if (!isDir) {
