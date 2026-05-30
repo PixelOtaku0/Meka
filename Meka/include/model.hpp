@@ -57,10 +57,10 @@ namespace MK {
 		// The material of the mesh.
 		Material material = {};
 
-	// private:
+	private:
 		void setupMesh();
 
-	// private:
+	private:
 		std::vector<Vertex3D> vertices;
 		std::vector<u32> indices;
 		std::vector<AssetHandle> textures;

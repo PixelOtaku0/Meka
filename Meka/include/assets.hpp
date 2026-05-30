@@ -39,6 +39,10 @@ namespace MK {
 		static AssetHandle loadModel(str id, const struct ModelLoadConfig& loadConfig);
 		static Ref<class Model> getModel(AssetHandle handle);
 
+		// Material
+		static AssetHandle makeMaterial(str id, const struct MaterialCreateConfig& createConfig);
+		static Ref<class Material> getMaterial(AssetHandle handle);
+
 		// Default
 
 	private:

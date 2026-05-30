@@ -19,7 +19,7 @@ namespace MK {
 		icons_config.MergeMode = true;
 		icons_config.PixelSnapH = true;
 		icons_config.GlyphMinAdvanceX = iconFontSize;
-		io.Fonts->AddFontFromFileTTF(FONT_ICON_FILE_NAME_FAR, iconFontSize, &icons_config, icons_ranges);
+		io.Fonts->AddFontFromFileTTF(FONT_ICON_FILE_NAME_FAS, iconFontSize, &icons_config, icons_ranges);
 
 
 		// Enemymouse style by enemymouse from ImThemes
@@ -372,25 +372,6 @@ namespace MK {
 			m_propertiesPanel.draw();
 			m_viewport.draw(m_camController);
 			m_contentBrowserPanel.draw();
-
-			if (ImGui::Begin("Debug")) {
-				ImGui::Text("Current Hovered Window: %d", static_cast<i32>(m_context.focused));
-				ImGui::Text("Current Gizmo Mode: %d", static_cast<u32>(m_context.gizmoMode));
-
-				ivec2 size = m_viewport.getSize();
-				ImGui::Text("Viewport Size: [%u, %u]", size.x, size.y);
-
-				ivec2 min = m_viewport.getMinBound();
-				ImGui::Text("MinBound: [%u, %u]", min.x, min.y);
-
-				ivec2 max = m_viewport.getMaxBound();
-				ImGui::Text("%s MaxBound: [%u, %u]", ICON_FA_CIRCLE_USER, max.x, max.y);
-
-				vec2 mpos = Input::GetMousePos();
-				ImGui::Text("MousePos: [%f, %f]", mpos.x, mpos.y);
-
-			}
-			ImGui::End();
 
 		}
 		ImGui::PopStyleVar(2);

@@ -1,6 +1,7 @@
 #include <ContentBrowserPanel.hpp>
 #include <Editor.hpp>
 #include <imgui.h>
+#include <IconsFontAwesome7.h>
 
 #include <filesystem>
 
@@ -9,8 +10,13 @@ namespace MK {
 	ContentBrowserPanel::ContentBrowserPanel(EditorContext* context) : EditorPanel(context) {}
 
 	// a map of extension to index
-	static std::unordered_map<str, u32> extensionToIndex = {
-
+	static std::unordered_map<str, AssetMetadata::AssetType> extensionToIndex = {
+		{".png", AssetMetadata::AssetType::TEXTURE},
+		{".jpg", AssetMetadata::AssetType::TEXTURE},
+		{".jpeg", AssetMetadata::AssetType::TEXTURE},
+		{".ttf", AssetMetadata::AssetType::FONT},
+		{".glb", AssetMetadata::AssetType::MODEL},
+		{".gltf", AssetMetadata::AssetType::MODEL},
 	};
 
 	void ContentBrowserPanel::draw() {
@@ -32,15 +38,36 @@ namespace MK {
 			// go through all the filenames and directories.
 			for (auto& entry : std::filesystem::directory_iterator(m_currentDir)) {
 
+				// extra information
 				str absolute_path = std::filesystem::absolute(entry).string();
 				str relative_path = entry.path().string();
 				str name = entry.path().filename().string();
 				str extension = (entry.path().has_extension()) ? entry.path().extension().string() : "none";
-
 				bool isDir = entry.is_directory();
 				u64 filesize = isDir ? 0 : std::filesystem::file_size(entry);
+				AssetMetadata::AssetType type = (extensionToIndex.find(extension) != extensionToIndex.end()) ? extensionToIndex[extension] : AssetMetadata::AssetType::NONE;
+				str icon = ICON_FA_FOLDER;
 
-				if (ImGui::Button(name.c_str())) {
+				if (!isDir) {
+					switch (type) {
+					case AssetMetadata::AssetType::TEXTURE:
+						icon = ICON_FA_IMAGE;
+						break;
+					case AssetMetadata::AssetType::FONT:
+						icon = ICON_FA_FONT;
+						break;
+					case AssetMetadata::AssetType::MODEL:
+						icon = ICON_FA_CUBES;
+						break;
+					default:
+						icon = ICON_FA_FILE;
+						break;
+					}
+				}
+
+				// draw button.
+				str btnText = icon + " " + name.c_str();
+				if (ImGui::Button(btnText.c_str())) {
 					if (isDir) {
 						m_currentDir /= entry.path().filename();
 					}
@@ -49,9 +76,22 @@ namespace MK {
 					}
 				}
 
-				// tool tip with more information about the file.
+				// draw tooltip.
 				if (ImGui::BeginItemTooltip()) {
-					ImGui::Text("absolute path: %s\nrelative path: %s\nextension: %s", absolute_path.c_str(), relative_path.c_str(), extension.c_str());
+					switch (type) {
+					case AssetMetadata::AssetType::TEXTURE:
+						icon = ICON_FA_IMAGE;
+						break;
+					case AssetMetadata::AssetType::FONT:
+						icon = ICON_FA_FONT;
+						break;
+					case AssetMetadata::AssetType::MODEL:
+						icon = ICON_FA_CUBES;
+						break;
+					default:
+						icon = ICON_FA_FILE;
+						break;
+					}
 					ImGui::EndTooltip();
 				}
 

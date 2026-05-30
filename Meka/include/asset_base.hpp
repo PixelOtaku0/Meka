@@ -10,12 +10,9 @@ namespace MK {
 	struct AssetHandle {
 		u64 id = 0;
 
-		// bool operator
 		explicit operator bool() const {
 			return (id == 0) ? false : true;
 		}
-
-		// equality check.
 		bool operator==(const AssetHandle& other) const {
 			return (id == other.id);
 		}

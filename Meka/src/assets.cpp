@@ -3,6 +3,7 @@
 #include <shader.hpp>
 #include <font.hpp>
 #include <model.hpp>
+#include <material.hpp>
 
 namespace MK {
 
@@ -15,7 +16,9 @@ namespace MK {
 		if (m_instance == nullptr) {
 			m_instance = new AssetManager();
 
-			// create default white texture
+			// create default assets.
+
+			//==================== DEFAULT TEXTURE ====================
 			TextureSettings  settings = {};
 			settings.MAG_FILTER = TextureMagFilter::NEAREST;
 			settings.MIN_FILTER = TextureMinFilter::NEAREST;
@@ -28,6 +31,10 @@ namespace MK {
 			std::vector<u8> pixelData = { 0xff, 0xff, 0xff, 0xff };
 			AssetHandle white = makeTexture("white", createConfig, settings);
 			AssetManager::getTexture(white)->SetPixelData(pixelData);
+
+
+			//==================== DEFAULT MATERIAL ====================
+			MaterialCreateConfig materialCreateConfig = {};
 		}
 	}
 	void AssetManager::Shutdown() {
@@ -314,6 +321,52 @@ namespace MK {
 
 			// return the appropriately casted asset.
 			return std::dynamic_pointer_cast<Model>(it->second.asset);
+		}
+		return nullptr;
+	}
+
+
+	AssetHandle AssetManager::makeMaterial(str id, const struct MaterialCreateConfig& createConfig) {
+		if (m_instance != nullptr) {
+
+			// check if asset ID is in use.
+			if (m_instance->assetHandles.find(id) != m_instance->assetHandles.end()) {
+				std::cout << "\033[31mAttempting to create an asset with an ID that's already in use!\033[0m\n";
+				return {};
+			}
+
+			// generate asset handle.
+			AssetHandle handle = { nextHandle++ };
+			m_instance->assetHandles[id] = handle;
+
+			// capture asset metadata.
+			AssetMetadata metadata = {};
+			metadata.type = AssetMetadata::AssetType::MATERIAL;
+			metadata.createType = AssetMetadata::AssetCreateType::PROCEDURAL;
+
+			// make a new shader.
+			Ref<Material> material = Material::Create(createConfig);
+
+			// create asset view.
+			m_instance->assetViews[handle] = { metadata, material };
+
+			// return handle
+			return handle;
+
+		}
+		return {};
+	}
+	Ref<class Material> AssetManager::getMaterial(AssetHandle handle) {
+		if (m_instance != nullptr) {
+			auto it = m_instance->assetViews.find(handle);
+
+			// return nullptr if the asset handle does not exist.
+			if (it == m_instance->assetViews.end()) return nullptr;
+			AssetView& view = it->second;
+
+			// check if the asset is of the appropriate type.
+			m_assert((view.metadata.type == AssetMetadata::AssetType::MATERIAL), "attempted to retrieve a material with a handle that is assigned to an asset of a different type!");
+			return std::dynamic_pointer_cast<Material>(it->second.asset);
 		}
 		return nullptr;
 	}
