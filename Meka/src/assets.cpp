@@ -167,9 +167,23 @@ namespace MK {
 	AssetHandle AssetManager::loadTexture(path path, const struct TextureLoadConfig& loadConfig, const struct TextureSettings& settings) {
 		if (!m_instance) return {};
 
+		if (loadConfig.type == TextureLoadType::MEMORY) {
+
+			// check if the id is in use
+			auto it = m_instance->m_assetHandles.find(path.lexically_normal());
+			m_assert((it == m_instance->m_assetHandles.end()), "id already exists");	// TODO: do something about this.
+
+			// create asset metadata
+			AssetHandle handle = { m_instance->nextProceduralId++ };
+			m_instance->m_assetHandles[path] = handle;
+			m_instance->m_assetViews[handle].metadata = { AssetMetadata::AssetSource::PROCEDURAL, AssetMetadata::AssetState::LOADED, AssetMetadata::AssetType::TEXTURE, path };
+		}
+
+		// get the assetView
 		auto it = m_instance->m_assetHandles.find(path.lexically_normal());
 		m_assert((it != m_instance->m_assetHandles.end()), "invalid path!");
 
+		// create and store the asset
 		AssetHandle handle = it->second;
 		m_instance->m_assetViews[handle].asset = Texture::Load(loadConfig, settings);
 		return handle;

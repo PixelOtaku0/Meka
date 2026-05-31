@@ -144,11 +144,11 @@ namespace MK {
 
 		Entity e0 = m_context.scene->creatEntity();
 		e0.GetComponent<TagComponent>().tag = "plane";
-		e0.AddComponent<MeshComponent>(AssetManager::getHandle("model0"));
+		e0.AddComponent<MeshComponent>(AssetManager::getHandle("assets/models/plane.glb"));
 
 		Entity e1 = m_context.scene->creatEntity();
 		e1.GetComponent<TagComponent>().tag = "ball";
-		e1.AddComponent<MeshComponent>(AssetManager::getHandle("model1"));
+		e1.AddComponent<MeshComponent>(AssetManager::getHandle("assets/models/ball.glb"));
 
 		Entity e2 = m_context.scene->creatEntity();
 		e2.GetComponent<TagComponent>().tag = "light";
@@ -164,12 +164,12 @@ namespace MK {
 
 		Entity e3 = m_context.scene->creatEntity();
 		e3.GetComponent<TagComponent>().tag = "ball";
-		e3.AddComponent<MeshComponent>(AssetManager::getHandle("model1"));
+		e3.AddComponent<MeshComponent>(AssetManager::getHandle("assets/models/ball.glb"));
 
 
 		Entity e4 = m_context.scene->creatEntity();
 		e4.GetComponent<TagComponent>().tag = "ball";
-		e4.AddComponent<MeshComponent>(AssetManager::getHandle("model1"));
+		e4.AddComponent<MeshComponent>(AssetManager::getHandle("assets/models/ball.glb"));
 
 		// Configure Editor Camera Controller
 		m_camController.init(1, 1);

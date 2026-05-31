@@ -20,11 +20,11 @@ int main() {
 	MK::FontLoadConfig fontLoadConfig = {};
 	fontLoadConfig.fontPath = "assets/fonts/JetBrainsMono-Regular.ttf";
 	fontLoadConfig.fontSize = 18;
-	MK::AssetManager::loadFont("font0", fontLoadConfig);
+	MK::AssetManager::loadFont("assets/fonts/JetBrainsMono-Regular.ttf", fontLoadConfig);
 
 	// Load model
-	MK::AssetManager::loadModel("model0", { "assets/models/ball.glb" });
-	MK::AssetManager::loadModel("model1", { "assets/models/plane.glb" });
+	MK::AssetManager::loadModel("assets/models/ball.glb", { "assets/models/ball.glb" });
+	MK::AssetManager::loadModel("assets/models/plane.glb", { "assets/models/plane.glb" });
 
 	// Push Layers
 	MK::Application::pushLayer(MakeRef<MK::GameLayer>());

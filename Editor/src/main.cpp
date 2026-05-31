@@ -13,8 +13,8 @@ int main() {
 	MK::Application::Init(spec);
 
 	// Load models
-	MK::AssetManager::loadModel("model0", { "assets/models/plane.glb" });
-	MK::AssetManager::loadModel("model1", { "assets/models/ball.glb" });
+	MK::AssetManager::loadModel("assets/models/plane.glb", { "assets/models/plane.glb" });
+	MK::AssetManager::loadModel("assets/models/ball.glb", { "assets/models/ball.glb" });
 
 	MK::Application::pushLayer(MakeRef<MK::Editor>());
 

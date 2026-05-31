@@ -327,7 +327,7 @@ namespace MK {
 		textureLoadConfig1.imagePath = "assets/images/skybox1.png";
 		textureLoadConfig1.type = TextureLoadType::DISK;
 
-		m_SkyboxTexture = AssetManager::loadTexture("SkyboxTexture", textureLoadConfig1, textureSettings1);
+		m_SkyboxTexture = AssetManager::loadTexture("assets/images/skybox1.png", textureLoadConfig1, textureSettings1);
 	}
 
 	void Renderer::begin(const RenderScene& sceneData) {
