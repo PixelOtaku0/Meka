@@ -1,4 +1,3 @@
-#define __DEBUG__
 #include <Meka/Meka.hpp>
 #include <Editor.hpp>
 

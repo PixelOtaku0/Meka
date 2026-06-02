@@ -3,6 +3,7 @@
 add_library(Meka STATIC)
 
 target_compile_definitions(Meka PRIVATE YAML_CPP_STATIC_DEFINE)
+target_compile_definitions(Meka PRIVATE __DEBUG__)
 
 file(GLOB MekaSrc CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/src/*.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/src/*.c")
 target_sources(Meka PRIVATE "${MekaSrc}")

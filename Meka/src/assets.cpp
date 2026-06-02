@@ -319,6 +319,14 @@ namespace MK {
 	}
 
 	// Default
+	AssetView AssetManager::getView(AssetHandle handle) {
+		if (!m_instance) return {};
+
+		auto it = m_instance->m_assetViews.find(handle);
+		if (it == m_instance->m_assetViews.end()) return {};
+		return it->second;
+		
+	}
 	AssetHandle AssetManager::getDefaultTexture() {
 		if (m_instance) return m_instance->m_defaultTexture;
 		return {};

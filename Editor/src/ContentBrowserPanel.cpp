@@ -3,21 +3,9 @@
 #include <imgui.h>
 #include <IconsFontAwesome7.h>
 
-#include <filesystem>
-
 namespace MK {
 
 	ContentBrowserPanel::ContentBrowserPanel(EditorContext* context) : EditorPanel(context) {}
-
-	// a map of extension to index
-	static std::unordered_map<str, AssetMetadata::AssetType> extensionToIndex = {
-		{".png", AssetMetadata::AssetType::TEXTURE},
-		{".jpg", AssetMetadata::AssetType::TEXTURE},
-		{".jpeg", AssetMetadata::AssetType::TEXTURE},
-		{".ttf", AssetMetadata::AssetType::FONT},
-		{".glb", AssetMetadata::AssetType::MODEL},
-		{".gltf", AssetMetadata::AssetType::MODEL},
-	};
 
 	void ContentBrowserPanel::draw() {
 		if (ImGui::Begin("Content Browser")) {
@@ -32,71 +20,80 @@ namespace MK {
 				}
 				ImGui::SameLine();
 			}
-			ImGui::Text("current directory: %s", m_currentDir.string().c_str());
+			ImGui::Text("%s", m_currentDir.string().c_str());
 			ImGui::Separator();
 
 			// go through all the filenames and directories.
 			for (auto& entry : std::filesystem::directory_iterator(m_currentDir)) {
 
 				// extra information
-				str absolute_path = std::filesystem::absolute(entry).string();
-				str relative_path = entry.path().string();
+				path absolute_path = std::filesystem::absolute(entry).lexically_normal();
+				path relative_path = entry.path().lexically_normal();
 				str name = entry.path().filename().string();
-				str extension = (entry.path().has_extension()) ? entry.path().extension().string() : "none";
+				str extension = (relative_path.has_extension()) ? relative_path.extension().string() : "none";
 				bool isDir = entry.is_directory();
-				u64 filesize = isDir ? 0 : std::filesystem::file_size(entry);
-				AssetMetadata::AssetType type = (extensionToIndex.find(extension) != extensionToIndex.end()) ? extensionToIndex[extension] : AssetMetadata::AssetType::MATERIAL;
+
+				u64 size = isDir ? 0 : std::filesystem::file_size(entry);
+
+				// don't show the "metadata" files.
+				if (extension == ".meta") continue;
+
+				// get asset information
+				AssetHandle handle = AssetManager::getHandle(relative_path);
+				AssetView view = AssetManager::getView(handle);
+
+				// figure out what the icon is
 				str icon = ICON_FA_FOLDER;
-
 				if (!isDir) {
-					switch (type) {
-					case AssetMetadata::AssetType::TEXTURE:
-						icon = ICON_FA_IMAGE;
-						break;
-					case AssetMetadata::AssetType::FONT:
-						icon = ICON_FA_FONT;
-						break;
-					case AssetMetadata::AssetType::MODEL:
-						icon = ICON_FA_CUBES;
-						break;
-					default:
-						icon = ICON_FA_FILE;
-						break;
-					}
-				}
-
-				// draw button.
-				str btnText = icon + " " + name.c_str();
-				if (ImGui::Button(btnText.c_str())) {
-					if (isDir) {
-						m_currentDir /= entry.path().filename();
+					if (handle) {
+						switch (view.metadata.type) {
+						case AssetMetadata::AssetType::TEXTURE:
+							icon = ICON_FA_IMAGE;
+							break;
+						case AssetMetadata::AssetType::FONT:
+							icon = ICON_FA_FONT;
+							break;
+						case AssetMetadata::AssetType::MODEL:
+							icon = ICON_FA_CUBES;
+							break;
+						default:
+							icon = ICON_FA_FILE;
+							break;
+						}
 					}
 					else {
-
-					}
-				}
-
-				// draw tooltip.
-				if (ImGui::BeginItemTooltip()) {
-					switch (type) {
-					case AssetMetadata::AssetType::TEXTURE:
-						icon = ICON_FA_IMAGE;
-						break;
-					case AssetMetadata::AssetType::FONT:
-						icon = ICON_FA_FONT;
-						break;
-					case AssetMetadata::AssetType::MODEL:
-						icon = ICON_FA_CUBES;
-						break;
-					default:
 						icon = ICON_FA_FILE;
-						break;
 					}
-					ImGui::EndTooltip();
 				}
 
-			}
+				// ...
+				str btnText = icon + " " + name.c_str();
+				if (isDir) {
 
+					// draw button.
+					if (ImGui::Button(btnText.c_str())) {
+						m_currentDir /= entry.path().filename();
+					}
+				}
+				else {
+
+					// draw button.
+					if (ImGui::Button(btnText.c_str())) {
+
+					}
+
+					// draw tooltip.
+					if (ImGui::BeginItemTooltip()) {
+						if (handle) {
+							ImGui::Text("name: %s\nsize: %d\nhandle: %d", name.c_str(), size, handle.id);
+						}
+						else {
+							ImGui::Text("name: %s\nsize: %d", name.c_str(), size);
+						}
+						ImGui::EndTooltip();
+					}
+				}
+			}
 		}
 		ImGui::End();
 	}

@@ -34,8 +34,9 @@ namespace MK {
 
 			// Initialize GLFW
 			glfwInit();
+#ifdef __DEBUG__
 			glfwWindowHint(GLFW_OPENGL_DEBUG_CONTEXT, GL_TRUE);
-			glfwWindowHint(GLFW_RESIZABLE, GL_FALSE);
+#endif
 			glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 4);
 			glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 3);
 			glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
@@ -54,7 +55,7 @@ namespace MK {
 			// Initialize the GLAD GL loader
 			if (!gladLoadGLLoader((GLADloadproc)glfwGetProcAddress)) {
 				std::cout << "Failed to initialize GLAD" << std::endl;
-				return EXIT_FAILURE;
+				return false;
 			}
 
 			// enable error output
@@ -143,7 +144,7 @@ namespace MK {
 			});
 			glfwSetCursorPosCallback(m_instance->m_window, [](GLFWwindow* window, f64 xpos, f64 ypos) {
 				Window& data = *(Window*)glfwGetWindowUserPointer(window);
-				Event e = Event::create<MouseMovedEvent>(xpos, ypos);
+				Event e = Event::create<MouseMovedEvent>((i32)xpos, (i32)ypos);
 				data.m_eventCallback(e);
 			});
 			glfwSetScrollCallback(m_instance->m_window, [](GLFWwindow* window, f64 xoffset, f64 yoffset) {

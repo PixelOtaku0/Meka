@@ -45,6 +45,7 @@ namespace MK {
 		static Ref<class Material> getMaterial(AssetHandle handle);
 
 		// Default
+		static AssetView getView(AssetHandle handle);
 		static AssetHandle getDefaultTexture();
 		static AssetHandle getDefaultMaterial();
 
