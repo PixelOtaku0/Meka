@@ -16,7 +16,7 @@ namespace MK {
 
 	// Info needed to load a Model from disk.
 	struct ModelLoadConfig {
-		str modelPath = "";
+
 	};
 
 	// A point in space with an X, Y, and Z coordinate plus some extra information.
@@ -68,7 +68,7 @@ namespace MK {
 		~Model();
 
 		// load scene data from a model file (glTF, glB, FBX, obj, etc.) from disk.
-		static Ref<Model> Load(const ModelLoadConfig& loadConfig);
+		static Ref<Model> Load(path modelPath, const ModelLoadConfig& loadConfig);
 
 		std::unordered_map<str, Mesh>& getMeshes() { return meshes; }
 
@@ -79,7 +79,7 @@ namespace MK {
 		
 	private:
 		std::unordered_map<str, Mesh> meshes;
-		str directory = "";
+		path directory = "";
 	};
 
 } // MK

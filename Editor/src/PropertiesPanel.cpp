@@ -1,5 +1,6 @@
 #include <Editor.hpp>
 #include <PropertiesPanel.hpp>
+#include <ContentBrowserPanel.hpp>
 
 namespace MK {
 
@@ -43,7 +44,7 @@ namespace MK {
 					drawCheckBox("Primary", c.is_primary);
 
 					// Camera settings
-					drawDragFloat("Aspect", c.cam.asp, 1.0f);               //TODO: Add a toggle for the aspect ratio changing thingy.
+					drawDragFloat("Aspect", c.cam.asp, 1.0f);               // TODO: Add a toggle for the aspect ratio changing thingy.
 					drawDragFloat("FOV", c.cam.fov, 60.0f);
 					drawDragFloat("Near", c.cam.near_clip, 0.001f);
 					drawDragFloat("Far", c.cam.far_clip, 1000.0f);
@@ -80,32 +81,58 @@ namespace MK {
 				});
 
 				drawComponent<MeshComponent>("Mesh", m_context->selectedEntity, [&](Entity& e, MeshComponent& c) -> void {
+					if (c.handle) {
 
-					ImGui::Text("Meshes");
+						// get the model metadata and data.
+						AssetView view = AssetManager::getView(c.handle);
+						Ref<Model> model = std::dynamic_pointer_cast<Model>(view.asset);
 
-					i32 i = 0;
-					Ref<Model> model = AssetManager::getModel(c.handle);
-					for (auto& [name, mesh] : model->getMeshes()) {
+						ImGui::Text("Model");
+						ImGui::Text("%s", view.metadata.path.c_str());		// TODO: rewrite this such that I can still drag a different model into the thingy
 
-						Ref<Material> material = AssetManager::getMaterial(mesh.material);
 
-						ImGuiTreeNodeFlags treeNodeFlags = 0;
-						treeNodeFlags |= ImGuiTreeNodeFlags_SpanAvailWidth;
-						treeNodeFlags |= ImGuiTreeNodeFlags_FramePadding;
+						// if the model is loaded.
+						if (model) {
+							ImGui::Text("Meshes");
+
+							i32 i = 0;
+							for (auto& [name, mesh] : model->getMeshes()) {
+
+								Ref<Material> material = AssetManager::getMaterial(mesh.material);
+
+								ImGuiTreeNodeFlags treeNodeFlags = 0;
+								treeNodeFlags |= ImGuiTreeNodeFlags_SpanAvailWidth;
+								treeNodeFlags |= ImGuiTreeNodeFlags_FramePadding;
 						
-						if (ImGui::TreeNodeEx((void*)(intptr_t)i, treeNodeFlags, "%s", name.c_str())) {
+								if (ImGui::TreeNodeEx((void*)(intptr_t)i++, treeNodeFlags, "%s", name.c_str())) {
 
-							if (ImGui::ImageButton(name.c_str(), AssetManager::getTexture(AssetManager::getDefaultTexture())->getID(), ImVec2(46, 48))) {
-								std::cout << "clicked!!!\n";
+									// TODO: add more material stuff here.
+
+									f32& shininess = material->getShininess();
+									drawDragFloat("Shininess", shininess, 1.0f);
+
+									ImGui::TreePop();
+								}
 							}
-
-							f32& shininess = material->getShininess();
-							drawDragFloat("Shininess", shininess, 1.0f);
-
-							ImGui::TreePop();
 						}
 					}
+					else {
+						ImGui::Text("Empty");
 
+						if (ImGui::BeginDragDropTarget()) {
+							if (const ImGuiPayload* payload = ImGui::AcceptDragDropPayload(ContentBrowserItemModel)) {
+								const char* path = (const char*)payload->Data;
+
+								// get the model handle
+								c.handle = AssetManager::getHandle(path);
+								AssetView view = AssetManager::getView(c.handle);
+
+								// if the model is not loaded, load it.
+								if (!view.asset) AssetManager::loadModel(path, {});
+							}
+							ImGui::EndDragDropTarget();
+						}
+					}
 				});
 
 				// Add Component
@@ -143,8 +170,8 @@ namespace MK {
 					switch (i) {
 					case 0: if (!m_context->selectedEntity.HasComponent<CameraComponent>()) m_context->selectedEntity.AddComponent<CameraComponent>(); break;
 					case 1: if (!m_context->selectedEntity.HasComponent<LightComponent>()) m_context->selectedEntity.AddComponent<LightComponent>(); break;
+					case 2: if (!m_context->selectedEntity.HasComponent<MeshComponent>()) m_context->selectedEntity.AddComponent<MeshComponent>(); break;
 
-						// case 2: if (!m_context->selectedEntity.HasComponent<CameraComponent>()) m_context->selectedEntity.AddComponent<CameraComponent>(); break;
 						// case 3: if (!m_context->selectedEntity.HasComponent<CameraComponent>()) m_context->selectedEntity.AddComponent<CameraComponent>(); break;
 						// case 4: if (!m_context->selectedEntity.HasComponent<CameraComponent>()) m_context->selectedEntity.AddComponent<CameraComponent>(); break;
 						// case 5: if (!m_context->selectedEntity.HasComponent<CameraComponent>()) m_context->selectedEntity.AddComponent<CameraComponent>(); break;

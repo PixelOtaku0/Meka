@@ -6,20 +6,23 @@
 
 namespace MK {
 
+	class Scene;
 	class Entity;
 
 	static constexpr f64 PhysicsTimeStep = 1.0 / 30.0;
 
 	// Contains the entities within the world
 	class Scene {
+		friend class Entity;
 	public:
-		Scene() = default;
+		Scene();
 
 		// Create a new entity.
 		Entity creatEntity();
 
 		// Delete an entity.
 		void destroyEntity(Entity entity);
+		Entity getRoot();
 
 		// Get the registry.
 		entt::registry& get();
@@ -36,12 +39,11 @@ namespace MK {
 
 		// Entity registry
 		entt::registry m_registry;
-		friend class Entity;
+		entt::entity m_root;
 
 		// Physics Accumulator.
 		f64 acc = 0.0f;
 	};
-
 
 	class Entity {
 		friend class Scene;

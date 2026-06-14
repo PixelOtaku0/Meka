@@ -63,8 +63,6 @@ namespace MK {
 	// Configuration settings used for when loading a texture.
 	struct TextureLoadConfig {
 		TextureLoadType type = TextureLoadType::DISK;
-
-		str imagePath = "";															// The path to the image on disk. used only when loading texture data from disk
 		const u8* imagePtr = nullptr;												// The pointer to the image data in memory. used only when loading texture data from memory.
 		u64 imageDataSize = 0;														// The size in bytes of the image data in memory. used only when loading texture data from memory.
 	};
@@ -90,7 +88,7 @@ namespace MK {
 
 
 	// load pixel data from an image on disk.
-	std::vector<u8> LoadPixelData(str imagePath, i32& width, i32& height, i32& nrChannels);
+	std::vector<u8> LoadPixelData(path imagePath, i32& width, i32& height, i32& nrChannels);
 
 	// load pixel data from memory.
 	std::vector<u8> LoadPixelData(const u8* ptr, u64 size, i32& width, i32& height, i32& nrChannels);
@@ -113,7 +111,7 @@ namespace MK {
 		~Texture();
 
 		// create a texture using data from an image in disk.
-		static Ref<Texture> Load(const TextureLoadConfig& loadConfig, const TextureSettings& settings);
+		static Ref<Texture> Load(path imagePath, const TextureLoadConfig& loadConfig, const TextureSettings& settings);
 
 		// create an empty texture.
 		static Ref<Texture> Create(const TextureCreateConfig& createConfig, const TextureSettings& settings);

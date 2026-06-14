@@ -82,15 +82,39 @@ namespace MK {
 
 					}
 
-					// draw tooltip.
-					if (ImGui::BeginItemTooltip()) {
-						if (handle) {
+					if (handle) {
+
+						// drag and drop items.
+						if (ImGui::BeginDragDropSource()) {
+							str path = relative_path.string();
+							const char* type = nullptr;
+
+							switch (view.metadata.type) {
+								case AssetMetadata::AssetType::TEXTURE: type = ContentBrowserItemImage; break;
+								case AssetMetadata::AssetType::FONT: type = ContentBrowserItemFont; break;
+								case AssetMetadata::AssetType::MODEL: type = ContentBrowserItemModel; break;
+								case AssetMetadata::AssetType::SHADER: type = ContentBrowserItemShader; break;
+								case AssetMetadata::AssetType::MATERIAL: type = ContentBrowserItemMaterial; break;
+								default: break;
+							}
+
+							if (type) ImGui::SetDragDropPayload(type, path.c_str(), path.size() + 1, ImGuiCond_Once);
+							ImGui::EndDragDropSource();
+						}
+
+						// draw tooltip.
+						if (ImGui::BeginItemTooltip()) {
 							ImGui::Text("name: %s\nsize: %d\nhandle: %d", name.c_str(), size, handle.id);
+							ImGui::EndTooltip();
 						}
-						else {
+					}
+					else {
+
+						// draw tooltip.
+						if (ImGui::BeginItemTooltip()) {
 							ImGui::Text("name: %s\nsize: %d", name.c_str(), size);
+							ImGui::EndTooltip();
 						}
-						ImGui::EndTooltip();
 					}
 				}
 			}

@@ -70,8 +70,10 @@ namespace MK {
 		virtual void OnUIRender() override;
 
 	private:
+
+		// State
 		EditorContext m_context = {};
-		EditorCamController m_camController;
+		EditorCamController m_camController = {};
 
 		// Panels
 		SceneHierarchyPanel m_sceneHierarcgyPanel;

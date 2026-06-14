@@ -20,9 +20,10 @@ namespace MK {
 				m_context->selectedEntity = {};
 
 			// draw the existing entities in the scene. TODO: store some kind of root node thing in the 'Scene' object.
-			for (auto [id, tag] : m_context->scene->get().view<TagComponent>().each()) {
-				drawNode({ id, m_context->scene.get() });
-			}
+
+			// drawNode(m_context->scene->getRoot());
+
+			for (auto [id, tag] : m_context->scene->get().view<TagComponent>().each()) { drawNode({ id, m_context->scene.get() }); }
 
 			// delete entities in the 'delete queue'.
 			while (!m_entityDeleteQueue.empty()) {

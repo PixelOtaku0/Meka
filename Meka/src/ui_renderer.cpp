@@ -32,8 +32,8 @@ namespace MK::UI {
 		// create shader
 		ShaderCreateConfig createConfig = {};
 
-		createConfig.vertSrc = R"(
-			#version 430 core
+		createConfig.source = R"(
+			#type vertex
 
 			layout (location = 0) in vec2 aPos;
 			layout (location = 1) in vec2 aUV;
@@ -61,11 +61,10 @@ namespace MK::UI {
 				TexID = aTexID;
 				Rounding = aRounding;
 			}
-		)";
 
-		createConfig.fragSrc = R"(
-			#version 430 core
 
+			#type fragment
+			
 			layout (location = 0) in vec2  Pos;
 			layout (location = 1) in vec2  UV;
 			layout (location = 2) in vec4  Color;
@@ -92,8 +91,6 @@ namespace MK::UI {
 				}
 			}
 		)";
-
-		// TODO: Think of something else besides this, This could be rather problematic
 		m_shaderHandle = AssetManager::getHandle("UIRendererShader");
 	}
 	UIRenderer::~UIRenderer() {

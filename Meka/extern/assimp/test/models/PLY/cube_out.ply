@@ -1,6 +1,6 @@
 ply
 format ascii 1.0
-comment Created by Open Asset Import Library - http://assimp.sf.net (v5.4.6515496)
+comment Created by Open Asset Import Library - http://assimp.sf.net (v5.4.2914015632)
 element vertex 8
 property float x
 property float y

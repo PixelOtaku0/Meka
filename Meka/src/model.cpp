@@ -44,22 +44,22 @@ namespace MK {
 		for (auto& [name, mesh] : meshes) mesh.del();
 	}
 
-	Ref<Model> Model::Load(const ModelLoadConfig& loadConfig) {
+	Ref<Model> Model::Load(path modelPath, const ModelLoadConfig& loadConfig) {
 
 		// Create importer
 		Scoped<Assimp::Importer> importer = MakeScoped<Assimp::Importer>();
-		const aiScene* scene = importer->ReadFile(loadConfig.modelPath, aiProcess_Triangulate);
+		const aiScene* scene = importer->ReadFile(modelPath.string(), aiProcess_Triangulate);
 
 		// Check if the model was loaded successfully.
 		if (!scene || scene->mFlags & AI_SCENE_FLAGS_INCOMPLETE || !scene->mRootNode)
-			m_assert(0, "Failed to load scene from the file: '" + loadConfig.modelPath + "'\n[Assimp] " + importer->GetErrorString());
+			m_assert(0, "Failed to load scene from the file: '" + modelPath.string() + "'\n[Assimp] " + importer->GetErrorString());
 
 		// Process root node and recursively process children.
 		std::cout << "\nLoading mesh ...\n";
 		Ref<Model> model = MakeRef<Model>();
-		model->directory = loadConfig.modelPath;
+		model->directory = modelPath;
 		model->processNode(scene->mRootNode, scene);
-		std::cout << "Successfully loaded mesh: \033[32m'" << loadConfig.modelPath << "'\033[0m\n";
+		std::cout << "Successfully loaded mesh: \033[32m'" << modelPath << "'\033[0m\n";
 
 		// return model
 		return model;
@@ -161,7 +161,7 @@ namespace MK {
 				loadConfig.imagePtr = (const u8*)embeddedTexture->pcData;
 				loadConfig.imageDataSize = embeddedTexture->mWidth;
 
-				MaterialTexture = AssetManager::loadTexture(directory + "_" + embeddedTexture->mFilename.C_Str(), loadConfig, settings);
+				MaterialTexture = AssetManager::loadTexture(directory / embeddedTexture->mFilename.C_Str(), loadConfig, settings);
 			}
 
 			// Uncompressed/raw image binary data
@@ -175,8 +175,7 @@ namespace MK {
 			// Load texture from disk.
 			TextureLoadConfig loadConfig = {};
 			loadConfig.type = TextureLoadType::DISK;
-			loadConfig.imagePath = texturePath;
-			MaterialTexture = AssetManager::loadTexture(directory + "_" + texturePath, loadConfig, settings);
+			MaterialTexture = AssetManager::loadTexture(directory / texturePath, loadConfig, settings);
 		}
 
 		// return the material texture.

@@ -12,9 +12,11 @@ namespace MK {
 		f32 baseFontSize = 18.0f;
 		f32 iconFontSize = baseFontSize * 2.0f / 3.0f;
 
+		// Load font
 		ImFont* font = io.Fonts->AddFontFromFileTTF("assets/fonts/GoogleSansCode-Regular.ttf", baseFontSize);
 		IM_ASSERT(font != nullptr);
 
+		// Load icons
 		static const ImWchar icons_ranges[] = { ICON_MIN_FA, ICON_MAX_16_FA, 0 };
 		ImFontConfig icons_config;
 		icons_config.MergeMode = true;
@@ -142,38 +144,6 @@ namespace MK {
 		// Create empty scene
 		m_context.scene = MakeRef<Scene>();
 
-		Entity e0 = m_context.scene->creatEntity();
-		e0.GetComponent<TagComponent>().tag = "plane";
-		e0.AddComponent<MeshComponent>(AssetManager::getHandle("assets/models/plane.glb"));
-
-		Entity e1 = m_context.scene->creatEntity();
-		e1.GetComponent<TagComponent>().tag = "ball";
-		e1.AddComponent<MeshComponent>(AssetManager::getHandle("assets/models/ball.glb"));
-
-		Entity e2 = m_context.scene->creatEntity();
-		e2.GetComponent<TagComponent>().tag = "light";
-
-		auto& tc = e2.GetComponent<TransformComponent>();
-		tc.orientation = quat(glm::radians(vec3(45.0f, 0.0f, 135.0f)));
-
-		auto& lc = e2.AddComponent<LightComponent>();
-		lc.ambient = vec4(1.0f, 1.0f, 1.0f, 1.0f);
-		lc.diffuse = vec4(1.0f, 1.0f, 1.0f, 1.0f);
-		lc.specular = vec4(1.0f, 1.0f, 1.0f, 1.0f);
-
-
-		Entity e3 = m_context.scene->creatEntity();
-		e3.GetComponent<TagComponent>().tag = "ball";
-		e3.AddComponent<MeshComponent>(AssetManager::getHandle("assets/models/ball.glb"));
-
-
-		Entity e4 = m_context.scene->creatEntity();
-		e4.GetComponent<TagComponent>().tag = "ball";
-		e4.AddComponent<MeshComponent>(AssetManager::getHandle("assets/models/ball.glb"));
-
-		// Configure Editor Camera Controller
-		m_camController.init(1, 1);
-
 	}
 	void Editor::OnDetach() {
 
@@ -276,8 +246,8 @@ namespace MK {
 		);
 	}
 	void Editor::OnUpdate(f32 dt) {
-		ProfileScope();
 
+		// Update 
 		m_camController.update(m_context.scene, dt);
 
 		// Clear default frame buffer attachments.
@@ -292,6 +262,8 @@ namespace MK {
 		// Clear viewport framebuffer.
 		glClearColor(0.0f, 0.0f, 0.0f, 1.0f);
 		glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+
+		// Clear entity ID buffer.
 		GLuint v = UINT32_MAX;
 		glClearTexImage(m_viewport.getFrameBuffer().getColorAttachmentID(1), 0, GL_RED_INTEGER, GL_UNSIGNED_INT, &v);
 
@@ -322,8 +294,6 @@ namespace MK {
 
 	}
 	void Editor::OnUIRender() {
-		ProfileScope();
-
 		// ImGui::ShowDemoWindow();
 
 		const ImGuiViewport* viewport = ImGui::GetMainViewport();
@@ -360,7 +330,7 @@ namespace MK {
 					if (ImGui::MenuItem("new", "ctrl+n"));
 					if (ImGui::MenuItem("open", "ctrl+o"));
 					if (ImGui::MenuItem("save", "ctrl+s"));
-					if (ImGui::MenuItem("save as", "ctrl+chift+s"));
+					if (ImGui::MenuItem("save as", "ctrl+shift+s"));
 					if (ImGui::MenuItem("close", "ctrl+q")) Application::Terminate();
 					ImGui::EndMenu();
 				}

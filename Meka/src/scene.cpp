@@ -3,10 +3,24 @@
 
 namespace MK {
 
+
+	Scene::Scene() {
+
+		// create the root component.
+		auto e = creatEntity();
+		e.GetComponent<TagComponent>().tag = "Root";
+
+		// store root entity ID.
+		m_root = e.m_id;
+	}
+
 	Entity Scene::creatEntity() {
 		Entity e = { m_registry.create(), this };
-		e.AddComponent<TagComponent>();
-		e.AddComponent<TransformComponent>();
+
+		e.AddComponent<TagComponent>();				// Add the "Tag" component in order to give the entity a name.
+		e.AddComponent<TransformComponent>();		// Add the "Transform" component in order to give the entity a position, orientation, and scale.
+		e.AddComponent<NodeComponent>();			// Add the "Node" component in order to establish relationships between entities.
+
 		return e;
 	}
 	void Scene::destroyEntity(Entity entity) {
@@ -14,6 +28,9 @@ namespace MK {
 	}
 	entt::registry& Scene::get() {
 		return m_registry;
+	}
+	Entity Scene::getRoot() {
+		return { m_root, this };
 	}
 
 	

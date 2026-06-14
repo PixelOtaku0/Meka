@@ -30,8 +30,8 @@ namespace MK {
 
 		// Make Model Shader
 		ShaderCreateConfig shaderCreateConfig0 = {};
-		shaderCreateConfig0.vertSrc = R"(
-			#version 430 core
+		shaderCreateConfig0.source = R"(
+			#type vertex
 
 			layout (location = 0) in vec3 aPos;
 			layout (location = 1) in vec3 aNorm;
@@ -62,10 +62,10 @@ namespace MK {
 				BarycentricCoord = BarycentricCoords[int(aBary.x)];
 				Selected = float(int(aBary.y));
 			}
-		)";
-		shaderCreateConfig0.fragSrc = R"(
-			#version 430 core
-		
+
+
+			#type fragment
+
 			layout (location = 0) in vec3 FragPos;
 			layout (location = 1) in vec3 Norm;
 			layout (location = 2) in vec2 UV;
@@ -184,8 +184,8 @@ namespace MK {
 		// Make SkyBox Shader
 		ShaderCreateConfig shaderCreateConfig1 = {};
 
-		shaderCreateConfig1.vertSrc = R"(
-			#version 430 core
+		shaderCreateConfig1.source = R"(
+			#type vertex
 
 			layout (location = 0) in vec3 aPos;
 			layout (location = 0) out vec3 Dir;
@@ -198,11 +198,10 @@ namespace MK {
 				vec4 TransformedPosition = u_Proj * u_View * vec4(aPos, 1.0);
 				gl_Position = TransformedPosition.xyww;
 			}
-		)";
 
-		shaderCreateConfig1.fragSrc = R"(
-			#version 430 core
-		
+
+			#type fragment
+
 			layout (location = 0) in vec3 Dir;
 			layout (location = 0) out vec4 fragCol;
 
@@ -324,7 +323,6 @@ namespace MK {
 		textureSettings1.MAG_FILTER = TextureMagFilter::NEAREST;
 
 		TextureLoadConfig textureLoadConfig1 = {};
-		textureLoadConfig1.imagePath = "assets/images/skybox1.png";
 		textureLoadConfig1.type = TextureLoadType::DISK;
 
 		m_SkyboxTexture = AssetManager::loadTexture("assets/images/skybox1.png", textureLoadConfig1, textureSettings1);
@@ -396,6 +394,8 @@ namespace MK {
 
 		// go through all the draw commands
 		for (auto& drawCmd : m_instance->m_drawCommands) {
+			if (!drawCmd.handle) continue;
+
 			Ref<Model> model = AssetManager::getModel(drawCmd.handle);
 
 			for (auto& [name, mesh] : model->meshes) {

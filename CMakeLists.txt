@@ -16,6 +16,4 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
 # Project Sub-directories
 add_subdirectory(Meka)
-add_subdirectory(Game)
 add_subdirectory(Editor)
-add_subdirectory(Tests)

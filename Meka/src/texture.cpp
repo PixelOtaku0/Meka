@@ -8,16 +8,13 @@ namespace MK {
 
 #pragma region LoadPixelData
 
-	std::vector<u8> LoadPixelData(str imagePath, i32& width, i32& height, i32& nrChannels) {
-
-		// flip horizontally. TODO: figure out why this is causing problems
-		// stbi_set_flip_vertically_on_load(true);
+	std::vector<u8> LoadPixelData(path imagePath, i32& width, i32& height, i32& nrChannels) {
 
 		// load data from disk.
-		u8* raw_data = stbi_load(imagePath.c_str(), &width, &height, &nrChannels, 0);
+		u8* raw_data = stbi_load(imagePath.string().c_str(), &width, &height, &nrChannels, 0);
 
 		// check if the data is valid
-		m_assert(raw_data, "Could not load pixel data from: '" + imagePath + "'\n");
+		m_assert(raw_data, "Could not load pixel data from: '" + imagePath.string() + "'\n");
 
 		// put all the data into an std::vector.
 		u64 bufferSize = width * height * nrChannels;
@@ -132,7 +129,7 @@ namespace MK {
 		}
 	}
 
-	Ref<Texture> Texture::Load(const TextureLoadConfig& loadConfig, const TextureSettings& settings) {
+	Ref<Texture> Texture::Load(path imagePath, const TextureLoadConfig& loadConfig, const TextureSettings& settings) {
 
 		// get then set the pixel data
 		i32 w = 0, h = 0, nrC = 0;
@@ -140,7 +137,7 @@ namespace MK {
 
 		switch (loadConfig.type) {
 		case TextureLoadType::DISK:
-			pixel_data = LoadPixelData(loadConfig.imagePath, w, h, nrC);
+			pixel_data = LoadPixelData(imagePath, w, h, nrC);
 			break;
 
 		case TextureLoadType::MEMORY:

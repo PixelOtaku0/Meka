@@ -3,122 +3,152 @@
 
 namespace MK {
 
-	enum class ShaderCompType: u8 {
-		VERT,
-		FRAG,
-		PROG
-	};
+    static std::unordered_map<str, ShaderStage> stringToStage = {
+    
+        {"vertex", ShaderStage::VERTEX},
+        {"fragment", ShaderStage::FRAGMENT},
+        {"geometry", ShaderStage::GEOMETRY},
+        {"compute", ShaderStage::COMPUTE},
 
-    static bool checkStatus(GLuint object, ShaderCompType type) {
-        i32 success = 0;
-        char infoLog[512] = {};
-
-        switch (type) {
-
-        // Check vertex shader compilation status
-        case ShaderCompType::VERT:
-            glGetShaderiv(object, GL_COMPILE_STATUS, &success);
-
-            if (!success) {
-                glGetShaderInfoLog(object, 512, NULL, infoLog);
-                std::cout << "\033[1;31mShader failed to compile VERT SHADER: " << infoLog << "\033[0m\n";
-                return false;
-            }
-            break;
-        
-        // Check fragment shader compilation status
-        case ShaderCompType::FRAG:
-            glGetShaderiv(object, GL_COMPILE_STATUS, &success);
-
-            if (!success) {
-                glGetShaderInfoLog(object, 512, NULL, infoLog);
-                std::cout << "\033[1;31mShader failed to compile FRAG SHADER: " << infoLog << "\033[0m\n";
-                return false;
-            }
-            break;
-
-        // Check shader program link status
-        case ShaderCompType::PROG:
-            glGetProgramiv(object, GL_LINK_STATUS, &success);
-
-            if (!success) {
-                glGetShaderInfoLog(object, 512, NULL, infoLog);
-                std::cout << "\033[1;31mShader failed to link SHADER PROGRAM: " << infoLog << "\033[0m\n";
-                return false;
-            }
-            break;
-        }
-
-        return true;
-    }
-
+    };
 
     Shader::~Shader() {
         reset();
     }
 
-    Ref<Shader> Shader::Create(const ShaderCreateConfig& createConfig) {
-
-        // TODO: when necessary, re-implement this entire part when I finally add the geometry and compute shaders.
-
-        // Create shader.
+    Ref<Shader> Shader::Create(path p, const ShaderCreateConfig& createConfig) {
         Ref<Shader> shader = MakeRef<Shader>();
 
-        const char* vs = createConfig.vertSrc.c_str();
-        const char* fs = createConfig.fragSrc.c_str();
+        std::cout << "Creating shader: '" << p << "'\n";
 
-        // Compile vert shader
-        GLuint vert_shader = 0;
-        vert_shader = glCreateShader(GL_VERTEX_SHADER);
-        glShaderSource(vert_shader, 1, &vs, NULL);
-        glCompileShader(vert_shader);
+        std::vector<ShaderSource> sources;
+        i32 current = -1;
 
-        if (!checkStatus(vert_shader, ShaderCompType::VERT)) {
-            glDeleteShader(vert_shader);
-            return nullptr;
+        // generate shader sources from the contents of the shader asset file.
+        for (auto& ln : split(createConfig.source, { '\n' })) {
+            std::vector<str> tokens = split(ln);                // NB: This guarantees that the vector has at least one element, even if it's an empty string.
+            
+            if (tokens[0] == "#type") {
+                m_assert((tokens.size() == 2), "The type declaration should strictly be '#type <shader stage>'");   // TODO: make proper warnings and stuff later
+
+                ShaderSource newShaderSource = {};
+                auto it = stringToStage.find(tokens[1]);
+                m_assert((it != stringToStage.end()), "Invalid keyword after type, expected 'vertex', 'geometry', 'fragment', or 'compute'");
+                newShaderSource.stage = it->second;
+                newShaderSource.source = "#version 430 core";
+
+                sources.push_back(newShaderSource);
+                current = sources.size() - 1;
+                
+            } else if (current >= 0) {
+                sources[current].source += "\n" + ln;
+            }
         }
 
-        // Compile frag shader
-        GLuint frag_shader = 0;
-        frag_shader = glCreateShader(GL_FRAGMENT_SHADER);
-        glShaderSource(frag_shader, 1, &fs, NULL);
-        glCompileShader(frag_shader);
+        
+        // the shader asset files should NOT be empty.
+        m_assert((!sources.empty()), "The shader asset file '" + p.string() + "' is incomplete. Could not compile");
 
-        if (!checkStatus(frag_shader, ShaderCompType::FRAG)) {
-            glDeleteShader(vert_shader);
-            glDeleteShader(frag_shader);
-            return nullptr;
+
+        Shader::Type type = Shader::Type::STANDARD;
+
+        u32 progID;
+
+        if (sources.size() == 1 && sources[0].stage == ShaderStage::COMPUTE) {
+            m_assert(0, "Compute shaders not supported yet");
+            // TODO: create a compute shader API
+            
+            u32 compShader = SHADER_ID_NILL;
+
+        } else {
+
+            u32 vertShader = SHADER_ID_NILL;
+            u32 geomShader = SHADER_ID_NILL;
+            u32 fragShader = SHADER_ID_NILL;
+
+            // compile the shaders
+            for (auto& source : sources) {
+
+                // the raw source code for the shader
+                const char* raw = source.source.c_str();
+
+                switch (source.stage) {
+                case ShaderStage::VERTEX:
+                    m_assert((vertShader == SHADER_ID_NILL), "Cannot have multiple identical types in the same shader asset!");
+
+                    std::cout << "VERTEX SHADER:\n" << raw << std::endl;
+
+                    vertShader = glCreateShader(GL_VERTEX_SHADER);
+                    glShaderSource(vertShader, 1, &raw, NULL);
+                    glCompileShader(vertShader);
+
+                    if (!checkCompileStatus(vertShader, source.stage)) return nullptr;
+                    break;
+
+                case ShaderStage::GEOMETRY:
+                    m_assert((geomShader == SHADER_ID_NILL), "Cannot have multiple identical types in the same shader asset!");
+
+                    std::cout << "GEOMETRY SHADER:\n" << raw << std::endl;
+
+                    geomShader = glCreateShader(GL_VERTEX_SHADER);
+                    glShaderSource(geomShader, 1, &raw, NULL);
+                    glCompileShader(geomShader);
+
+                    if (!checkCompileStatus(geomShader, source.stage)) return nullptr;
+                    break;
+
+                case ShaderStage::FRAGMENT:
+                    m_assert((fragShader == SHADER_ID_NILL), "Cannot have multiple identical types in the same shader asset!");
+
+                    std::cout << "FRAGMENT SHADER:\n" << raw << std::endl;
+
+                    fragShader = glCreateShader(GL_VERTEX_SHADER);
+                    glShaderSource(fragShader, 1, &raw, NULL);
+                    glCompileShader(fragShader);
+                    
+                    if (!checkCompileStatus(fragShader, source.stage)) return nullptr;
+                    break;
+
+                default:
+                    break;
+                }
+            }
+
+            // make sure that the STANDARD shader program has a vertex shader and fragment shader.
+            m_assert((vertShader != SHADER_ID_NILL), "Expected a vertex shader");
+            m_assert((fragShader != SHADER_ID_NILL), "Expected a fragment shader");
+
+            // Link shader program
+            progID = glCreateProgram();
+            glAttachShader(progID, vertShader);
+            glAttachShader(progID, fragShader);
+            if (geomShader != SHADER_ID_NILL)
+                glAttachShader(progID, geomShader);
+            glLinkProgram(progID);
+
+            if (!checkLinkStatus(progID)) {
+                glDeleteShader(vertShader);
+                glDeleteShader(fragShader);
+                if (geomShader != SHADER_ID_NILL)
+                    glDeleteShader(geomShader);
+                return nullptr;
+            }
+
+            printf("vert: %s\ngeom: %s\nfrag: %s\nprog: %s\n", progID, vertShader, geomShader, fragShader);
+    
+            // Cleanup.
+            glDeleteShader(vertShader);
+            glDeleteShader(fragShader);
+            if (geomShader != SHADER_ID_NILL) glDeleteShader(vertShader);
         }
 
-        // Link shader program
-        shader->id = glCreateProgram();
-        glAttachShader(shader->id, vert_shader);
-        glAttachShader(shader->id, frag_shader);
-        glLinkProgram(shader->id);
-
-        if (!checkStatus(shader->id, ShaderCompType::PROG)) {
-            glDeleteShader(vert_shader);
-            glDeleteShader(frag_shader);
-            return nullptr;
-        }
-
-        // Cleanup.
-        glDeleteShader(vert_shader);
-        glDeleteShader(frag_shader);
-
-        // return the shader
-        return shader;
-
+        return nullptr;
     }
-    Ref<Shader> Shader::Load(const ShaderLoadConfig& loadConfig) {
 
-        // Get shader source code from disk.
-        ShaderCreateConfig createConfig = {};
-        createConfig.vertSrc = readF(loadConfig.vertPath);
-        createConfig.fragSrc = readF(loadConfig.vertPath);
-
-        // Create the shader
-        return Create(createConfig);
+    Ref<Shader> Shader::Load(path p) {
+        str f = readF(p.lexically_normal().string());
+        ShaderCreateConfig cfg = { f };
+        return Shader::Create(p, cfg);
     }
 
 	void Shader::bind() const {
@@ -186,6 +216,53 @@ namespace MK {
     }
     void Shader::SetMat4(const str& name, mat4 value) {
         glUniformMatrix4fv(GetUniformLocation(name), 1, GL_FALSE, glm::value_ptr(value));
+    }
+
+    
+	bool Shader::checkCompileStatus(u32 object, ShaderStage stage) {
+        i32 success = 0;
+        char infoLog[512] = {};
+
+        // If the shader compiled successfully, return true
+        glGetShaderiv(object, GL_COMPILE_STATUS, &success);
+        if (success) return true;
+        glGetShaderInfoLog(object, 512, NULL, infoLog);
+        
+        // Generate error message
+        std::stringstream ss;
+        ss << "Failed to COMPILE ";
+
+        switch (stage) {
+            case ShaderStage::VERTEX:   ss << "VERTEX"; break;
+            case ShaderStage::GEOMETRY: ss << "GEOMETRY"; break;
+            case ShaderStage::FRAGMENT: ss << "VERTEX"; break;
+            case ShaderStage::COMPUTE:  ss << "FRAGMENT"; break;
+            default: break;
+        }
+
+        ss << " shader:\n" << infoLog << std::endl;
+
+        // Display error message
+        std::cout << ss.str() << std::endl;
+
+        // return result;
+        return false;
+    }
+    bool Shader::checkLinkStatus(u32 object) {
+        i32 success = 0;
+        char infoLog[512] = {};
+
+        // If the program linked successfully, return true
+        glGetProgramiv(object, GL_LINK_STATUS, &success);
+        if (success) return true;
+        glGetShaderInfoLog(object, 512, NULL, infoLog);
+
+        // Display error message
+        std::cout << "Failed to LINK program:\n " << infoLog << std::endl;
+
+        // return result
+        return false;
+
     }
 
 } // MK

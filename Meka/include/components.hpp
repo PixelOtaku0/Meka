@@ -28,6 +28,14 @@ namespace MK {
 		TagComponent(const str& tag);
 	};
 
+	// Used to establish relationships within the scene heirarchy.
+	struct NodeComponent {
+		Entity parent = {};
+		std::vector<Entity> children;
+
+		NodeComponent() = default;
+	};
+
 
 	// This describes 'where' and object is in space, it's orientation as well as it's scale.
 	struct TransformComponent {

@@ -1,4 +1,2 @@
 TODO:
-    - finish up content browser metadata stuff.
-    - rasterize .svgs from fontawesome, apply customizations, then create a texture atlas for the thumbnails.
-    - do drag-drop stuff
+    finish up the shader importer, just finished making the ShaderSource thingy.

@@ -78,9 +78,7 @@ namespace MK {
 		// { ".mat", AssetMetadata::AssetType::MATERIAL },
 
 		// shader types
-		// { ".vert", AssetMetadata::AssetType::SHADER },
-		// { ".frag", AssetMetadata::AssetType::SHADER },
-		// { ".comp", AssetMetadata::AssetType::SHADER },
+		// { ".mksa", AssetMetadata::AssetType::SHADER },
 	};
 
 	void AssetManager::loadMetadata(path p) {
@@ -185,7 +183,7 @@ namespace MK {
 
 		// create and store the asset
 		AssetHandle handle = it->second;
-		m_instance->m_assetViews[handle].asset = Texture::Load(loadConfig, settings);
+		m_instance->m_assetViews[handle].asset = Texture::Load(path.lexically_normal(), loadConfig, settings);
 		return handle;
 
 	}
@@ -222,7 +220,7 @@ namespace MK {
 		m_assert((it != m_instance->m_assetHandles.end()), "invalid path!");
 
 		AssetHandle handle = it->second;
-		m_instance->m_assetViews[handle].asset = Shader::Load(loadConfig);
+		m_instance->m_assetViews[handle].asset = Shader::Load(path);
 		return handle;
 	}
 	AssetHandle AssetManager::makeShader(path path, const struct ShaderCreateConfig& createConfig) {
@@ -235,7 +233,7 @@ namespace MK {
 		// create stuff
 		AssetHandle handle = { m_instance->nextProceduralId++ };
 		AssetMetadata metadata = { AssetMetadata::AssetSource::PROCEDURAL, AssetMetadata::AssetState::LOADED, AssetMetadata::AssetType::SHADER, path.lexically_normal() };
-		Ref<Asset> asset = Shader::Create(createConfig);
+		Ref<Asset> asset = Shader::Create(path.lexically_normal(), createConfig);
 		m_instance->m_assetViews[handle] = { metadata, asset };
 
 		return handle;
@@ -258,7 +256,7 @@ namespace MK {
 		m_assert((it != m_instance->m_assetHandles.end()), "invalid path!");
 
 		AssetHandle handle = it->second;
-		m_instance->m_assetViews[handle].asset = Font::Load(path.filename().string(), loadConfig);
+		m_instance->m_assetViews[handle].asset = Font::Load(path, loadConfig);
 		return handle;
 	}
 	Ref<class Font> AssetManager::getFont(AssetHandle handle) {
@@ -279,7 +277,7 @@ namespace MK {
 		m_assert((it != m_instance->m_assetHandles.end()), "invalid path!");
 
 		AssetHandle handle = it->second;
-		m_instance->m_assetViews[handle].asset = Model::Load(loadConfig);
+		m_instance->m_assetViews[handle].asset = Model::Load(path, loadConfig);
 		return handle;
 	}
 	Ref<class Model> AssetManager::getModel(AssetHandle handle) {

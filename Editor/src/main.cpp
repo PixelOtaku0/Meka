@@ -11,13 +11,12 @@ int main() {
 
 	MK::Application::Init(spec);
 
-	// Load models
-	MK::AssetManager::loadModel("assets/models/plane.glb", { "assets/models/plane.glb" });
-	MK::AssetManager::loadModel("assets/models/ball.glb", { "assets/models/ball.glb" });
+	// test shader loader thingy
+	MK::Shader::Load("assets/shaders/shader0.mksa");
 
-	MK::Application::pushLayer(MakeRef<MK::Editor>());
+	// MK::Application::pushLayer(MakeRef<MK::Editor>());
 
-	MK::Application::Run();
+	// MK::Application::Run();
 	MK::Application::Shutdown();
 
 	return 0;

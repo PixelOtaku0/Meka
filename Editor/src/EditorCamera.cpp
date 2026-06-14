@@ -2,10 +2,10 @@
 
 namespace MK {
 
-	void EditorCamController::init(u32 width, u32 height) {
+	EditorCamController::EditorCamController() {
 
 		// initialize the default camera.
-		m_camera.cam.asp = width / height;
+		m_camera.cam.asp = 1.0f;
 		m_camera.cam.fov = PI / 3;
 		m_camera.cam.near_clip = 0.1f;
 		m_camera.cam.far_clip = 1000.0f;

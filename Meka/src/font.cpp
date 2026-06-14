@@ -9,7 +9,7 @@
 
 namespace MK {
 
-	Ref<Font> Font::Load(str name, const FontLoadConfig& loadConfig) {
+	Ref<Font> Font::Load(path fontPath, const FontLoadConfig& loadConfig) {
 
 		// make the font reference.
 		Ref<Font> font = MakeRef<Font>();
@@ -22,10 +22,12 @@ namespace MK {
 
 		// Load the font face.
 		FT_Face face;
-		if (FT_New_Face(ft, loadConfig.fontPath.c_str(), 0, &face)) {
+		if (FT_New_Face(ft, fontPath.lexically_normal().string().c_str(), 0, &face)) {
 			FT_Done_FreeType(ft);
-			m_assert(0, "Failed to load font from: " + loadConfig.fontPath);
+			m_assert(0, "Failed to load font from: " + fontPath.string());
 		}
+
+		str name = fontPath.filename().string();
 
 		// Set the pixel sizes we'll be loading.
 		FT_Set_Pixel_Sizes(face, 0, loadConfig.fontSize);
@@ -65,7 +67,7 @@ namespace MK {
 					// Uninitialize Face and FreeType.
 					FT_Done_Face(face);
 					FT_Done_FreeType(ft);
-					m_assert(0, "Failed to generate font atlas for: '" + loadConfig.fontPath + "'. font atlas overflow, consider increasing the size of the font!");
+					m_assert(0, "Failed to generate font atlas for: '" + fontPath.string() + "'. font atlas overflow, consider increasing the size of the font!");
 				}
 			}
 

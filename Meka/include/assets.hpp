@@ -28,7 +28,7 @@ namespace MK {
 		static Ref<class Texture> getTexture(AssetHandle handle);
 
 		// Shaders
-		static AssetHandle loadShader(path path, const struct ShaderLoadConfig& loadConfig);
+		static AssetHandle loadShader(path path, const struct ShaderLoadConfig& loadConfig);			// TODO: Make the "Shader Asset" file type.
 		static AssetHandle makeShader(path path, const struct ShaderCreateConfig& createConfig);
 		static Ref<class Shader> getShader(AssetHandle handle);
 

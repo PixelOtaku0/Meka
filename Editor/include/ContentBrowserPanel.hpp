@@ -5,6 +5,13 @@
 
 namespace MK {
 
+	// content browser drag-drop item stuff.
+	constexpr char ContentBrowserItemImage[] = "CONTENT_BROWSER_ITEM_IMAGE";
+	constexpr char ContentBrowserItemShader[] = "CONTENT_BROWSER_ITEM_SHADER";
+	constexpr char ContentBrowserItemFont[] = "CONTENT_BROWSER_ITEM_FONT";
+	constexpr char ContentBrowserItemModel[] = "CONTENT_BROWSER_ITEM_MODEL";
+	constexpr char ContentBrowserItemMaterial[] = "CONTENT_BROWSER_ITEM_MATERIAL";
+
 	class ContentBrowserPanel : public EditorPanel {
 	public:
 		ContentBrowserPanel(EditorContext* context);

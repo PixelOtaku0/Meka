@@ -14,8 +14,7 @@ namespace MK {
 			FLY
 		};
 
-		EditorCamController() = default;
-		void init(u32 width, u32 height);
+		EditorCamController();
 
 		CameraComponent* activeCamera = nullptr;			// The current active camera.
 		TransformComponent* activeTransform = nullptr;		// The current active camera transform.
