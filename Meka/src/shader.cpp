@@ -24,10 +24,13 @@ namespace MK {
         std::vector<ShaderSource> sources;
         i32 current = -1;
 
-        // generate shader sources from the contents of the shader asset file.
+        // get every individual line in the source code.
         for (auto& ln : split(createConfig.source, { '\n' })) {
-            std::vector<str> tokens = split(ln);                // NB: This guarantees that the vector has at least one element, even if it's an empty string.
+
+            // split the line into meaningful tokens while stripping out whitespace.
+            std::vector<str> tokens = split(ln);
             
+            // create a new shader if we encounter the '#type' directive
             if (tokens[0] == "#type") {
                 m_assert((tokens.size() == 2), "The type declaration should strictly be '#type <shader stage>'");   // TODO: make proper warnings and stuff later
 
@@ -35,33 +38,35 @@ namespace MK {
                 auto it = stringToStage.find(tokens[1]);
                 m_assert((it != stringToStage.end()), "Invalid keyword after type, expected 'vertex', 'geometry', 'fragment', or 'compute'");
                 newShaderSource.stage = it->second;
-                newShaderSource.source = "#version 430 core";
+                newShaderSource.source = "#version 430 core\n";
 
                 sources.push_back(newShaderSource);
                 current = sources.size() - 1;
                 
-            } else if (current >= 0) {
-                sources[current].source += "\n" + ln;
+            // push every other other line into the current shader's source code, whitespace stripping isn't quite necessary here but it makes debugging nicer ... sorta.
+            } else if (current >= 0 && !ln.empty()) {
+                for (u64 i = 0; i < tokens.size(); i++) {
+                    sources[current].source += tokens[i] + ((i == tokens.size() - 1) ? '\n' : ' ');
+                }
             }
         }
-
         
         // the shader asset files should NOT be empty.
         m_assert((!sources.empty()), "The shader asset file '" + p.string() + "' is incomplete. Could not compile");
 
-
-        Shader::Type type = Shader::Type::STANDARD;
-
-        u32 progID;
-
         if (sources.size() == 1 && sources[0].stage == ShaderStage::COMPUTE) {
             m_assert(0, "Compute shaders not supported yet");
-            // TODO: create a compute shader API
-            
+
+            shader->m_type = Shader::Type::COMPUTE;
             u32 compShader = SHADER_ID_NILL;
+            // TODO: implement the compute shader stuff once the compute shader api has been written
 
         } else {
 
+            // Set the shader type
+            shader->m_type = Shader::Type::STANDARD;
+            
+            // Variables to store the shader ids
             u32 vertShader = SHADER_ID_NILL;
             u32 geomShader = SHADER_ID_NILL;
             u32 fragShader = SHADER_ID_NILL;
@@ -69,7 +74,7 @@ namespace MK {
             // compile the shaders
             for (auto& source : sources) {
 
-                // the raw source code for the shader
+                // get the raw source code for the shader
                 const char* raw = source.source.c_str();
 
                 switch (source.stage) {
@@ -77,7 +82,8 @@ namespace MK {
                     m_assert((vertShader == SHADER_ID_NILL), "Cannot have multiple identical types in the same shader asset!");
 
                     std::cout << "VERTEX SHADER:\n" << raw << std::endl;
-
+                    
+                    // Check for COMPILE errors. TODO: probably assert or generate an error.
                     vertShader = glCreateShader(GL_VERTEX_SHADER);
                     glShaderSource(vertShader, 1, &raw, NULL);
                     glCompileShader(vertShader);
@@ -90,10 +96,11 @@ namespace MK {
 
                     std::cout << "GEOMETRY SHADER:\n" << raw << std::endl;
 
-                    geomShader = glCreateShader(GL_VERTEX_SHADER);
+                    geomShader = glCreateShader(GL_GEOMETRY_SHADER);
                     glShaderSource(geomShader, 1, &raw, NULL);
                     glCompileShader(geomShader);
 
+                    // Check for COMPILE errors. TODO: probably assert or generate an error.
                     if (!checkCompileStatus(geomShader, source.stage)) return nullptr;
                     break;
 
@@ -102,10 +109,11 @@ namespace MK {
 
                     std::cout << "FRAGMENT SHADER:\n" << raw << std::endl;
 
-                    fragShader = glCreateShader(GL_VERTEX_SHADER);
+                    fragShader = glCreateShader(GL_FRAGMENT_SHADER);
                     glShaderSource(fragShader, 1, &raw, NULL);
                     glCompileShader(fragShader);
                     
+                    // Check for COMPILE errors. TODO: probably assert or generate an error.
                     if (!checkCompileStatus(fragShader, source.stage)) return nullptr;
                     break;
 
@@ -114,27 +122,24 @@ namespace MK {
                 }
             }
 
-            // make sure that the STANDARD shader program has a vertex shader and fragment shader.
+            // STANDARD shaders MUST at least have a vertex and fragment shader.
             m_assert((vertShader != SHADER_ID_NILL), "Expected a vertex shader");
             m_assert((fragShader != SHADER_ID_NILL), "Expected a fragment shader");
 
             // Link shader program
-            progID = glCreateProgram();
-            glAttachShader(progID, vertShader);
-            glAttachShader(progID, fragShader);
-            if (geomShader != SHADER_ID_NILL)
-                glAttachShader(progID, geomShader);
-            glLinkProgram(progID);
+            shader->id = glCreateProgram();
+            glAttachShader(shader->id, vertShader);
+            glAttachShader(shader->id, fragShader);
+            if (geomShader != SHADER_ID_NILL) glAttachShader(shader->id, geomShader);
+            glLinkProgram(shader->id);
 
-            if (!checkLinkStatus(progID)) {
+            // Check for LINKER errors
+            if (!checkLinkStatus(shader->id)) {
                 glDeleteShader(vertShader);
                 glDeleteShader(fragShader);
-                if (geomShader != SHADER_ID_NILL)
-                    glDeleteShader(geomShader);
+                if (geomShader != SHADER_ID_NILL) glDeleteShader(geomShader);
                 return nullptr;
             }
-
-            printf("vert: %s\ngeom: %s\nfrag: %s\nprog: %s\n", progID, vertShader, geomShader, fragShader);
     
             // Cleanup.
             glDeleteShader(vertShader);
@@ -142,7 +147,8 @@ namespace MK {
             if (geomShader != SHADER_ID_NILL) glDeleteShader(vertShader);
         }
 
-        return nullptr;
+        // finally, return the new shader
+        return shader;
     }
 
     Ref<Shader> Shader::Load(path p) {
@@ -255,7 +261,7 @@ namespace MK {
         // If the program linked successfully, return true
         glGetProgramiv(object, GL_LINK_STATUS, &success);
         if (success) return true;
-        glGetShaderInfoLog(object, 512, NULL, infoLog);
+        glGetProgramInfoLog(object, 512, NULL, infoLog);
 
         // Display error message
         std::cout << "Failed to LINK program:\n " << infoLog << std::endl;

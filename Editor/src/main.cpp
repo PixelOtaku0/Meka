@@ -11,12 +11,9 @@ int main() {
 
 	MK::Application::Init(spec);
 
-	// test shader loader thingy
-	MK::Shader::Load("assets/shaders/shader0.mksa");
+	MK::Application::pushLayer(MakeRef<MK::Editor>());
 
-	// MK::Application::pushLayer(MakeRef<MK::Editor>());
-
-	// MK::Application::Run();
+	MK::Application::Run();
 	MK::Application::Shutdown();
 
 	return 0;
