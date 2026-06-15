@@ -40,8 +40,8 @@ namespace MK {
 		static void Init();
 		static void Shutdown();
 
-		static void begin(const RenderScene& sceneData);											// begin render data collection for the frame.
-		static void end();																			// end renderer data collection and draw.
+		static void begin(const RenderScene& sceneData);																// begin render data collection for the frame.
+		static void end();																								// end renderer data collection and draw.
 		static void submit(u32 id, AssetHandle handle, const TransformComponent& transform, bool selected = false);		// submit a handle model for rendering.
 
 		static void clear();

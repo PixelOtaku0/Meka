@@ -44,7 +44,7 @@ namespace MK {
 
 	}
 	void ImGuiLayer::OnDetach() {
-
+		
 		// Cleanup
 		ImGui_ImplOpenGL3_Shutdown();
 		ImGui_ImplGlfw_Shutdown();

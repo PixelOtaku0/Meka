@@ -5,9 +5,17 @@
 namespace MK {
 
 	enum class EditorTheme : u8 {
-		DEFAULT
+
+		CLASSIC,
+		DARK,
+		LIGHT,
+		CHERRY,
+		ENEMY_MOUSE,
+		SPACE_COFFEE,
+		
+		DEFAULT = CLASSIC,
 	};
 
-	void setEditorTheme(EditorTheme theme);
+	void setTheme(EditorTheme theme = EditorTheme::DEFAULT);
 
 } // MK

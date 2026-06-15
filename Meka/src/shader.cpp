@@ -13,13 +13,12 @@ namespace MK {
     };
 
     Shader::~Shader() {
+        std::cout << "Deleting shader\n";
         reset();
     }
 
     Ref<Shader> Shader::Create(path p, const ShaderCreateConfig& createConfig) {
         Ref<Shader> shader = MakeRef<Shader>();
-
-        std::cout << "Creating shader: '" << p << "'\n";
 
         std::vector<ShaderSource> sources;
         i32 current = -1;
@@ -80,8 +79,6 @@ namespace MK {
                 switch (source.stage) {
                 case ShaderStage::VERTEX:
                     m_assert((vertShader == SHADER_ID_NILL), "Cannot have multiple identical types in the same shader asset!");
-
-                    std::cout << "VERTEX SHADER:\n" << raw << std::endl;
                     
                     // Check for COMPILE errors. TODO: probably assert or generate an error.
                     vertShader = glCreateShader(GL_VERTEX_SHADER);
@@ -94,8 +91,6 @@ namespace MK {
                 case ShaderStage::GEOMETRY:
                     m_assert((geomShader == SHADER_ID_NILL), "Cannot have multiple identical types in the same shader asset!");
 
-                    std::cout << "GEOMETRY SHADER:\n" << raw << std::endl;
-
                     geomShader = glCreateShader(GL_GEOMETRY_SHADER);
                     glShaderSource(geomShader, 1, &raw, NULL);
                     glCompileShader(geomShader);
@@ -107,8 +102,6 @@ namespace MK {
                 case ShaderStage::FRAGMENT:
                     m_assert((fragShader == SHADER_ID_NILL), "Cannot have multiple identical types in the same shader asset!");
 
-                    std::cout << "FRAGMENT SHADER:\n" << raw << std::endl;
-
                     fragShader = glCreateShader(GL_FRAGMENT_SHADER);
                     glShaderSource(fragShader, 1, &raw, NULL);
                     glCompileShader(fragShader);
@@ -118,6 +111,7 @@ namespace MK {
                     break;
 
                 default:
+                    // I believe the code should never reach here, the previous bits already handle this.
                     break;
                 }
             }

@@ -99,8 +99,9 @@ namespace MK {
 				ImGui::End();
 			}
 
+			
 			m_instance->m_imGuiLayer->End();
-
+			
 			// swap buffers
 			glfwSwapBuffers(Window::GetNative());
 			Times::SwapBuffers();
@@ -120,12 +121,16 @@ namespace MK {
 		//====> Clear LayerStack
 		m_instance->m_layerStack.clear();
 
+		std::cout << "Layer stack cleared\n";
+
 		//====> Shutdown Subsystems
 		Renderer::Shutdown();						// shutdown renderer
 		AssetManager::Shutdown();					// shutdown asset manager
 		Input::Shutdown();							// shutdown input
 		Window::Shutdown();							// shutdown window
 		Times::Shutdown();							// shutdown times
+
+		std::cout << "Subsystems have been shut down\n";
 
 		//====> Delete Application Instance	
 		delete m_instance;
@@ -167,11 +172,15 @@ namespace MK {
 
 		// Handle 'Application' related events
 		EventDispatcher dispatcher(e);
+
+		// Handle application termination events
 		dispatcher.dispatch<AppTerminateEvent>([&](AppTerminateEvent& e) -> bool {
+			std::cout << "Application terminating\n";
 			m_instance->m_running = false;
 			return true;
 		});
 
+		// Mouse scroll is not handled by GLFW's event polling system thus it must be handled here
 		dispatcher.dispatch<MouseScrolledEvent>([&](MouseScrolledEvent& e) -> bool {
 			Input::SetMouseScroll(e.x, e.y);
 			return false;

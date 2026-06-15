@@ -14,6 +14,9 @@ int main() {
 	MK::Application::pushLayer(MakeRef<MK::Editor>());
 
 	MK::Application::Run();
+
+	std::cout << "Preparing to shut down\n";
+
 	MK::Application::Shutdown();
 
 	return 0;

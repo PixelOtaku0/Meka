@@ -226,7 +226,7 @@ namespace MK {
 			}
 
 			void main() {
-				fragCol = texture(u_skyBox, Dir);
+				fragCol = vec4(0.4, 0.4, 0.4, 1.0);
 			}
 		)";
 		m_SkyBoxShader = AssetManager::makeShader("SkyBoxShader", shaderCreateConfig1);

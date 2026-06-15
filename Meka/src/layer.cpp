@@ -34,8 +34,12 @@ namespace MK {
 		for (auto& layer : m_layers) {
 			layer->OnDetach();
 		}
+
+		std::cout << "detachted layers\n";
 		m_layerInsertIndex = 0;
+		std::cout << "destroying layer stack\n";
 		m_layers.clear();
+		std::cout << "finished clearing layer stack\n";
 	}
 
 } // MK
