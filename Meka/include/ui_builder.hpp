@@ -1,6 +1,6 @@
 #pragma once
 
-#include "config.hpp"
+#include "core.hpp"
 #include "assets.hpp"
 #include "ui_widgets.hpp"
 

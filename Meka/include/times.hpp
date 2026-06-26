@@ -1,6 +1,6 @@
 #pragma once
 
-#include "config.hpp"
+#include "core.hpp"
 #include "application.hpp"
 
 // Make a scoped timer within 'Times' with the current function's function signature as a name. TODO: make it prettier.

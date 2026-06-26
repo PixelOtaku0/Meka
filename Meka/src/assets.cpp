@@ -84,7 +84,7 @@ namespace MK {
 	};
 
 	void AssetManager::loadMetadata(path p) {
-		m_assert(std::filesystem::exists(p) && std::filesystem::is_directory(p), "please enter a valid project directory");
+		ASSERT(std::filesystem::exists(p) && std::filesystem::is_directory(p), "please enter a valid project directory");
 
 		std::queue<path> genMetadataQueue;
 		std::queue<path> loadMetadataQueue;
@@ -171,7 +171,7 @@ namespace MK {
 
 			// check if the id is in use
 			auto it = m_instance->m_assetHandles.find(path.lexically_normal());
-			m_assert((it == m_instance->m_assetHandles.end()), "id already exists");	// TODO: do something about this.
+			ASSERT((it == m_instance->m_assetHandles.end()), "id already exists");	// TODO: do something about this.
 
 			// create asset metadata
 			AssetHandle handle = { m_instance->nextProceduralId++ };
@@ -181,7 +181,7 @@ namespace MK {
 
 		// get the assetView
 		auto it = m_instance->m_assetHandles.find(path.lexically_normal());
-		m_assert((it != m_instance->m_assetHandles.end()), "invalid path!");
+		ASSERT((it != m_instance->m_assetHandles.end()), "invalid path!");
 
 		// create and store the asset
 		AssetHandle handle = it->second;
@@ -194,7 +194,7 @@ namespace MK {
 
 		// check if the id is in use
 		auto it = m_instance->m_assetHandles.find(path.lexically_normal());
-		m_assert((it == m_instance->m_assetHandles.end()), "id already exists");
+		ASSERT((it == m_instance->m_assetHandles.end()), "id already exists");
 
 		// create stuff
 		AssetHandle handle = { m_instance->nextProceduralId++ };
@@ -210,7 +210,7 @@ namespace MK {
 		auto it = m_instance->m_assetViews.find(handle);
 		if (it == m_instance->m_assetViews.end()) return nullptr;
 
-		m_assert((it->second.metadata.type == AssetMetadata::AssetType::TEXTURE), "attempting to retrieve asset of the incorrect type");
+		ASSERT((it->second.metadata.type == AssetMetadata::AssetType::TEXTURE), "attempting to retrieve asset of the incorrect type");
 		return std::dynamic_pointer_cast<Texture>(it->second.asset);
 	}
 
@@ -219,7 +219,7 @@ namespace MK {
 		if (!m_instance) return {};
 
 		auto it = m_instance->m_assetHandles.find(path.lexically_normal());
-		m_assert((it != m_instance->m_assetHandles.end()), "invalid path!");
+		ASSERT((it != m_instance->m_assetHandles.end()), "invalid path!");
 
 		AssetHandle handle = it->second;
 		m_instance->m_assetViews[handle].asset = Shader::Load(path);
@@ -230,7 +230,7 @@ namespace MK {
 
 		// check if the id is in use
 		auto it = m_instance->m_assetHandles.find(path.lexically_normal());
-		m_assert((it == m_instance->m_assetHandles.end()), "id already exists");
+		ASSERT((it == m_instance->m_assetHandles.end()), "id already exists");
 
 		// create stuff
 		AssetHandle handle = { m_instance->nextProceduralId++ };
@@ -246,7 +246,7 @@ namespace MK {
 		auto it = m_instance->m_assetViews.find(handle);
 		if (it == m_instance->m_assetViews.end()) return nullptr;
 
-		m_assert((it->second.metadata.type == AssetMetadata::AssetType::SHADER), "attempting to retrieve asset of the incorrect type");
+		ASSERT((it->second.metadata.type == AssetMetadata::AssetType::SHADER), "attempting to retrieve asset of the incorrect type");
 		return std::dynamic_pointer_cast<Shader>(it->second.asset);
 	}
 
@@ -255,7 +255,7 @@ namespace MK {
 		if (!m_instance) return {};
 
 		auto it = m_instance->m_assetHandles.find(path.lexically_normal());
-		m_assert((it != m_instance->m_assetHandles.end()), "invalid path!");
+		ASSERT((it != m_instance->m_assetHandles.end()), "invalid path!");
 
 		AssetHandle handle = it->second;
 		m_instance->m_assetViews[handle].asset = Font::Load(path, loadConfig);
@@ -267,7 +267,7 @@ namespace MK {
 		auto it = m_instance->m_assetViews.find(handle);
 		if (it == m_instance->m_assetViews.end()) return nullptr;
 
-		m_assert((it->second.metadata.type == AssetMetadata::AssetType::FONT), "attempting to retrieve asset of the incorrect type");
+		ASSERT((it->second.metadata.type == AssetMetadata::AssetType::FONT), "attempting to retrieve asset of the incorrect type");
 		return std::dynamic_pointer_cast<Font>(it->second.asset);
 	}
 
@@ -276,7 +276,7 @@ namespace MK {
 		if (!m_instance) return {};
 
 		auto it = m_instance->m_assetHandles.find(path.lexically_normal());
-		m_assert((it != m_instance->m_assetHandles.end()), "invalid path!");
+		ASSERT((it != m_instance->m_assetHandles.end()), "invalid path!");
 
 		AssetHandle handle = it->second;
 		m_instance->m_assetViews[handle].asset = Model::Load(path, loadConfig);
@@ -288,7 +288,7 @@ namespace MK {
 		auto it = m_instance->m_assetViews.find(handle);
 		if (it == m_instance->m_assetViews.end()) return nullptr;
 
-		m_assert((it->second.metadata.type == AssetMetadata::AssetType::MODEL), "attempting to retrieve asset of the incorrect type");
+		ASSERT((it->second.metadata.type == AssetMetadata::AssetType::MODEL), "attempting to retrieve asset of the incorrect type");
 		return std::dynamic_pointer_cast<Model>(it->second.asset);
 	}
 
@@ -298,7 +298,7 @@ namespace MK {
 
 		// check if the id is in use
 		auto it = m_instance->m_assetHandles.find(path.lexically_normal());
-		m_assert((it == m_instance->m_assetHandles.end()), "id already exists");
+		ASSERT((it == m_instance->m_assetHandles.end()), "id already exists");
 
 		// create stuff
 		AssetHandle handle = { m_instance->nextProceduralId++ };
@@ -314,7 +314,7 @@ namespace MK {
 		auto it = m_instance->m_assetViews.find(handle);
 		if (it == m_instance->m_assetViews.end()) return nullptr;
 
-		m_assert((it->second.metadata.type == AssetMetadata::AssetType::MATERIAL), "attempting to retrieve asset of the incorrect type");
+		ASSERT((it->second.metadata.type == AssetMetadata::AssetType::MATERIAL), "attempting to retrieve asset of the incorrect type");
 		return std::dynamic_pointer_cast<Material>(it->second.asset);
 	}
 

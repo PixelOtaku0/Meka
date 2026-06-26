@@ -22,7 +22,7 @@ namespace MK {
 		}
 
 		// Assert when we get here, an invalid attribute was given.
-		m_assert(false, "Invalid Attibute !!!");
+		ASSERT(false, "Invalid Attibute !!!");
 		return 0;
 	};
 
@@ -41,7 +41,7 @@ namespace MK {
 		}
 
 		// Assert when we get here, an invalid attribute was given.
-		m_assert(false, "Invalid Attibute !!!");
+		ASSERT(false, "Invalid Attibute !!!");
 		return 0;
 	};
 
@@ -60,7 +60,7 @@ namespace MK {
 		}
 
 		// Assert when we get here, an invalid attribute was given.
-		m_assert(false, "Invalid Attibute !!!");
+		ASSERT(false, "Invalid Attibute !!!");
 		return 0;
 	};
 
@@ -149,7 +149,7 @@ namespace MK {
 		if (size == 0) return;
 
 		bind();
-		m_assert((size <= m_size), "Failed to push vertex data to the GPU!");
+		ASSERT((size <= m_size), "Failed to push vertex data to the GPU!");
 		glBufferSubData(GL_ARRAY_BUFFER, 0, size, data);
 	}
 	void VertexBuffer::setLayout(std::initializer_list<AttribType> attributes) {
@@ -236,7 +236,7 @@ namespace MK {
 		if (size == 0) return;
 
 		bind();
-		m_assert((size <= m_size), "Failed to push index data to the GPU!");
+		ASSERT((size <= m_size), "Failed to push index data to the GPU!");
 		glBufferSubData(GL_ELEMENT_ARRAY_BUFFER, 0, size, data);
 	}
 	void IndexBuffer::bind() const {
@@ -421,7 +421,7 @@ namespace MK {
 				errMsg += "Could not decern error type!";
 				break;
 			}
-			m_assert(0, errMsg);
+			ASSERT(0, errMsg);
 		}
 
 		// Unind Frame Buffer
@@ -430,18 +430,18 @@ namespace MK {
 
 	u32 FrameBuffer::getColorAttachmentID(u32 index) const {
 		if (m_id == 0) return 0;
-		m_assert((0 <= index && index <= m_createConfig.colorAttachments.size()), "'index' is out of bounds. the Frame Buffer has " + std::to_string(m_createConfig.colorAttachments.size()) + " color attachements");
+		ASSERT((0 <= index && index <= m_createConfig.colorAttachments.size()), "'index' is out of bounds. the Frame Buffer has " + std::to_string(m_createConfig.colorAttachments.size()) + " color attachements");
 		return m_colorAttachments[index];
 	}
 	u32 FrameBuffer::getDepthAttachemntID() const {
 		if (m_id == 0) return 0;
-		m_assert((m_createConfig.depthAttachment != TextureFormat::NONE), "Frame Buffer has no depth attachment");
+		ASSERT((m_createConfig.depthAttachment != TextureFormat::NONE), "Frame Buffer has no depth attachment");
 		return m_depthAttachment;
 	}
 
 	std::vector<u8> FrameBuffer::readPixels(u32 x, u32 y, u32 w, u32 h, u32 index) {
 		if (m_id == 0) return {};
-		m_assert((0 <= index && index <= m_createConfig.colorAttachments.size()), "'index' is out of bounds. the Frame Buffer has " + std::to_string(m_createConfig.colorAttachments.size()) + " color attachements");
+		ASSERT((0 <= index && index <= m_createConfig.colorAttachments.size()), "'index' is out of bounds. the Frame Buffer has " + std::to_string(m_createConfig.colorAttachments.size()) + " color attachements");
 
 		// select read buffer.
 		glReadBuffer(GL_COLOR_ATTACHMENT0 + index);

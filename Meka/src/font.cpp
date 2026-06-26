@@ -17,14 +17,14 @@ namespace MK {
 		// Initialize FreeType. TODO: Find a better way to do this, I doubt initializing and deleting a FT_Library is cheap!
 		FT_Library ft;
 		if (FT_Init_FreeType(&ft)) {
-			m_assert(0, "Failed to initialize FreeType!");
+			ASSERT(0, "Failed to initialize FreeType!");
 		}
 
 		// Load the font face.
 		FT_Face face;
 		if (FT_New_Face(ft, fontPath.lexically_normal().string().c_str(), 0, &face)) {
 			FT_Done_FreeType(ft);
-			m_assert(0, "Failed to load font from: " + fontPath.string());
+			ASSERT(0, "Failed to load font from: " + fontPath.string());
 		}
 
 		str name = fontPath.filename().string();
@@ -67,7 +67,7 @@ namespace MK {
 					// Uninitialize Face and FreeType.
 					FT_Done_Face(face);
 					FT_Done_FreeType(ft);
-					m_assert(0, "Failed to generate font atlas for: '" + fontPath.string() + "'. font atlas overflow, consider increasing the size of the font!");
+					ASSERT(0, "Failed to generate font atlas for: '" + fontPath.string() + "'. font atlas overflow, consider increasing the size of the font!");
 				}
 			}
 

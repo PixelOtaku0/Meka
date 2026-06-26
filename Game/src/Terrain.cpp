@@ -252,7 +252,7 @@ namespace MK {
 		std::stringstream ss;
 		ss << " The terrain texture 'assets/images/diffuse.png' must strictly have a size of '" << terrainTextureSize << "x" << terrainTextureSize << "'";
 		str err = ss.str();
-		m_assert((size.x == terrainTextureSize && size.y == terrainTextureSize), err);
+		ASSERT((size.x == terrainTextureSize && size.y == terrainTextureSize), err);
 
 
 		// Make Terrain Shader

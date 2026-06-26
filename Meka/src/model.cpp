@@ -52,7 +52,7 @@ namespace MK {
 
 		// Check if the model was loaded successfully.
 		if (!scene || scene->mFlags & AI_SCENE_FLAGS_INCOMPLETE || !scene->mRootNode)
-			m_assert(0, "Failed to load scene from the file: '" + modelPath.string() + "'\n[Assimp] " + importer->GetErrorString());
+			ASSERT(0, "Failed to load scene from the file: '" + modelPath.string() + "'\n[Assimp] " + importer->GetErrorString());
 
 		// Process root node and recursively process children.
 		std::cout << "\nLoading mesh from '" << modelPath << "'\n";
@@ -166,7 +166,7 @@ namespace MK {
 
 			// Uncompressed/raw image binary data
 			else {
-				m_assert(0, "uncompressed binary data not supported yet");		// TODO: Find a way to extract the channel count from the embedded texture.
+				ASSERT(0, "uncompressed binary data not supported yet");		// TODO: Find a way to extract the channel count from the embedded texture.
 			}
 
 		}

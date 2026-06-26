@@ -14,7 +14,7 @@ namespace MK {
 		u8* raw_data = stbi_load(imagePath.string().c_str(), &width, &height, &nrChannels, 0);
 
 		// check if the data is valid
-		m_assert(raw_data, "Could not load pixel data from: '" + imagePath.string() + "'\n");
+		ASSERT(raw_data, "Could not load pixel data from: '" + imagePath.string() + "'\n");
 
 		// put all the data into an std::vector.
 		u64 bufferSize = width * height * nrChannels;
@@ -33,7 +33,7 @@ namespace MK {
 		u8* raw_data = stbi_load_from_memory(ptr, size, &width, &height, &nrChannels, 0);
 
 		// check if the data is valid
-		m_assert(raw_data, "Could not load pixel data from memory\n");
+		ASSERT(raw_data, "Could not load pixel data from memory\n");
 
 		// put all the data into an std::vector.
 		u64 bufferSize = width * height * nrChannels;
@@ -115,7 +115,7 @@ namespace MK {
 			break;
 
 		default:
-			m_assert(0, "Invalid texture format!!!");
+			ASSERT(0, "Invalid texture format!!!");
 		}
 
 		return result;
@@ -145,7 +145,7 @@ namespace MK {
 			break;
 
 		default:
-			m_assert(0, "Invalid load 'TextureLoadType'");
+			ASSERT(0, "Invalid load 'TextureLoadType'");
 			break;
 		}
 
@@ -198,8 +198,8 @@ namespace MK {
 	void Texture::SetPixelData(std::vector<u8>& pixelData) const {
 
 		// Check if the texture has a valid OpenGL texture ID.
-		m_assert((id != 0), "Attempting to write to an uninitialized texture!");
-		m_assert((width * height * nrChannels == pixelData.size()), "Texture size and pixel data size mismatch!");
+		ASSERT((id != 0), "Attempting to write to an uninitialized texture!");
+		ASSERT((width * height * nrChannels == pixelData.size()), "Texture size and pixel data size mismatch!");
 
 		// Get the texture format, internal format and type.
 		TextureOpts info = MapIntenal((TextureFormat)nrChannels);
@@ -255,7 +255,7 @@ namespace MK {
 			}
 			else {
 				// validation
-				m_assert((createConfig.Width == w && createConfig.Height == h && (i32)createConfig.Channels == nrC), "All cube map images should have the same size and format!");
+				ASSERT((createConfig.Width == w && createConfig.Height == h && (i32)createConfig.Channels == nrC), "All cube map images should have the same size and format!");
 			}
 		}
 
@@ -305,9 +305,9 @@ namespace MK {
 	void CubeMap::SetPixelData(i32 index, std::vector<u8>& pixelData) const {
 
 		// validation
-		m_assert((0 <= index && index <= 5), "CubeMap texture indices range from 0..5 but u attempted to access index " + std::to_string(index));
-		m_assert((id != 0), "Attempting to write to an uninitialized cubeMap!");
-		m_assert((width * height * nrChannels == pixelData.size()), "Texture size and pixel data size mismatch!");
+		ASSERT((0 <= index && index <= 5), "CubeMap texture indices range from 0..5 but u attempted to access index " + std::to_string(index));
+		ASSERT((id != 0), "Attempting to write to an uninitialized cubeMap!");
+		ASSERT((width * height * nrChannels == pixelData.size()), "Texture size and pixel data size mismatch!");
 
 
 		// Get the texture format, internal format and type.
@@ -318,7 +318,7 @@ namespace MK {
 	}
 
 	u32 CubeMap::getID(i32 index) const {
-		m_assert((0 <= index && index <= 5), "CubeMap texture indices range from 0..5 but u attempted to access index " + std::to_string(index));
+		ASSERT((0 <= index && index <= 5), "CubeMap texture indices range from 0..5 but u attempted to access index " + std::to_string(index));
 		return id;
 	}
 	ivec2 CubeMap::getSize() const {

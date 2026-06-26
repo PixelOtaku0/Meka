@@ -1,6 +1,6 @@
 #pragma once
 
-#include "config.hpp"
+#include "core.hpp"
 #include <glm/glm.hpp>
 
 namespace MK {

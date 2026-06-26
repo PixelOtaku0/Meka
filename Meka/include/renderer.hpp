@@ -1,6 +1,6 @@
 #pragma once
 
-#include "config.hpp"
+#include "core.hpp"
 #include "camera.hpp"
 #include "assets.hpp"
 #include "model.hpp"

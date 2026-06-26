@@ -52,7 +52,7 @@ namespace MK {
 	}
 	f64 Times::getProfile(u64 id) {
 		if (m_instance) {
-			m_assert(((id * 2) < m_instance->m_profileSamples.size()), "PerfID out of range!");
+			ASSERT(((id * 2) < m_instance->m_profileSamples.size()), "PerfID out of range!");
 
 			// generate smoothed profile
 			auto& ProfileHistoryBuffer = m_instance->m_profileSampleHistory[id];

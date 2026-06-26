@@ -34,11 +34,11 @@ namespace MK {
             
             // create a new shader if we encounter the '#type' directive
             if (tokens[0] == "#type") {
-                m_assert((tokens.size() == 2), "The type declaration should strictly be '#type <shader stage>'");   // TODO: make proper warnings and stuff later
+                ASSERT((tokens.size() == 2), "The type declaration should strictly be '#type <shader stage>'");   // TODO: make proper warnings and stuff later
 
                 ShaderSource newShaderSource = {};
                 auto it = stringToStage.find(tokens[1]);
-                m_assert((it != stringToStage.end()), "Invalid keyword after type, expected 'vertex', 'geometry', 'fragment', or 'compute'");
+                ASSERT((it != stringToStage.end()), "Invalid keyword after type, expected 'vertex', 'geometry', 'fragment', or 'compute'");
                 newShaderSource.stage = it->second;
                 newShaderSource.source = "#version 430 core\n";
 
@@ -54,10 +54,10 @@ namespace MK {
         }
         
         // the shader asset files should NOT be empty.
-        m_assert((!sources.empty()), "The shader asset file '" + p.string() + "' is incomplete. Could not compile");
+        ASSERT((!sources.empty()), "The shader asset file '" + p.string() + "' is incomplete. Could not compile");
 
         if (sources.size() == 1 && sources[0].stage == ShaderStage::COMPUTE) {
-            m_assert(0, "Compute shaders not supported yet");
+            ASSERT(0, "Compute shaders not supported yet");
 
             shader->m_type = Shader::Type::COMPUTE;
             u32 compShader = SHADER_ID_NILL;
@@ -81,7 +81,7 @@ namespace MK {
 
                 switch (source.stage) {
                 case ShaderStage::VERTEX:
-                    m_assert((vertShader == SHADER_ID_NILL), "Cannot have multiple identical types in the same shader asset!");
+                    ASSERT((vertShader == SHADER_ID_NILL), "Cannot have multiple identical types in the same shader asset!");
                     
                     // Check for COMPILE errors. TODO: probably assert or generate an error.
                     vertShader = glCreateShader(GL_VERTEX_SHADER);
@@ -92,7 +92,7 @@ namespace MK {
                     break;
 
                 case ShaderStage::GEOMETRY:
-                    m_assert((geomShader == SHADER_ID_NILL), "Cannot have multiple identical types in the same shader asset!");
+                    ASSERT((geomShader == SHADER_ID_NILL), "Cannot have multiple identical types in the same shader asset!");
 
                     geomShader = glCreateShader(GL_GEOMETRY_SHADER);
                     glShaderSource(geomShader, 1, &raw, NULL);
@@ -103,7 +103,7 @@ namespace MK {
                     break;
 
                 case ShaderStage::FRAGMENT:
-                    m_assert((fragShader == SHADER_ID_NILL), "Cannot have multiple identical types in the same shader asset!");
+                    ASSERT((fragShader == SHADER_ID_NILL), "Cannot have multiple identical types in the same shader asset!");
 
                     fragShader = glCreateShader(GL_FRAGMENT_SHADER);
                     glShaderSource(fragShader, 1, &raw, NULL);
@@ -120,8 +120,8 @@ namespace MK {
             }
 
             // STANDARD shaders MUST at least have a vertex and fragment shader.
-            m_assert((vertShader != SHADER_ID_NILL), "Expected a vertex shader");
-            m_assert((fragShader != SHADER_ID_NILL), "Expected a fragment shader");
+            ASSERT((vertShader != SHADER_ID_NILL), "Expected a vertex shader");
+            ASSERT((fragShader != SHADER_ID_NILL), "Expected a fragment shader");
 
             // Link shader program
             shader->id = glCreateProgram();
@@ -153,7 +153,7 @@ namespace MK {
     }
 
 	void Shader::bind() const {
-        m_assert((id != 0), "Attempting to bind to an invalid shader ID");
+        ASSERT((id != 0), "Attempting to bind to an invalid shader ID");
 		glUseProgram(id);
 	}
 	void Shader::reset() {

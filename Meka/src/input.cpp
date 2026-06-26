@@ -128,7 +128,7 @@ namespace MK {
 	void Input::SetMouseMode(MouseMode mode) {
 		if (m_instance) {
 			GLFWwindow* window = Window::GetNative();
-			m_assert(window, "Window pointer is null!");
+			ASSERT(window, "Window pointer is null!");
 
 			switch (mode) {
 			case MouseMode::NORMAL:		glfwSetInputMode(window, GLFW_CURSOR, GLFW_CURSOR_NORMAL);	break;

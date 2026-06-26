@@ -1,6 +1,6 @@
 #pragma once
 
-#include "config.hpp"
+#include "core.hpp"
 #include "asset_base.hpp"
 #include <glad/glad.h>
 

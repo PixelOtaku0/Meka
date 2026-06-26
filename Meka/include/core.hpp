@@ -102,16 +102,20 @@ Scoped<_T> MakeScoped(Args... args) {
     return std::make_unique<_T>(args...);
 }
 
-// template as string
-template<typename T> const char* getTypeName();
-#define TYPE_NAME(T) template<> const char* getTypeName<T>() { return #T; }
+#define KiB(n) n * (1 << 10)  // returns the number of bytes in 'n' KiBs.
+#define MiB(n) n * (1 << 20)  // returns the number of bytes in 'n' MiBs.
+#define GiB(n) n * (1 << 30)  // returns the number of bytes in 'n' GiBs.
 
-// Assertion
-#define m_assert(x, ...) {                                                  \
-    if (!(x)) {                                                             \
+// get a typename as a string.
+template<typename T> const char* __getTypeName();
+#define TYPE_NAME(T) template<> const char* __getTypeName<T>() { return #T; }
+
+// assert if an expression is true, if not stop the program.
+#define ASSERT(x, ...) {                                                                                                        \
+    if (!(x)) {                                                                                                                 \
         std::cout << "\033[1;31massert [file '"<< __FILE__ << "', line " << __LINE__ << "]: " << __VA_ARGS__ << "\033[0m\n";    \
-        __debugbreak();                                                     \
-    }                                                                       \
+        __debugbreak();                                                                                                         \
+    }                                                                                                                           \
 }
 
 #include "utils.hpp"

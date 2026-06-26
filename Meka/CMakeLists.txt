@@ -3,8 +3,20 @@
 add_library(Meka STATIC)
 
 target_compile_definitions(Meka PRIVATE YAML_CPP_STATIC_DEFINE)
-target_compile_definitions(Meka PRIVATE __DEBUG__)
+set(ASSIMP_BUILD_TESTS OFF)
 
+# If the 'CMAKE_BUILD_TYPE' is equal to "Debug", compile and link with the debug stuff enabled.
+if (CMAKE_BUILD_TYPE STREQUAL "Debug")
+    target_compile_definitions(Meka PUBLIC __DEBUG__)
+    target_compile_options(Meka PRIVATE
+        -g
+    )
+    target_link_options(Meka PRIVATE
+        -g
+    )
+endif()
+
+# terget the source files
 file(GLOB MekaSrc CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/src/*.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/src/*.c")
 target_sources(Meka PRIVATE "${MekaSrc}")
 
@@ -34,9 +46,6 @@ target_include_directories(glm INTERFACE "${CMAKE_CURRENT_SOURCE_DIR}/extern/glm
 add_library(glad STATIC "${CMAKE_CURRENT_SOURCE_DIR}/extern/glad/src/glad.c")
 target_include_directories(glad PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/extern/glad/include")
 
-# Add 'GLFW' as a subdirectory
-add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/extern/glfw")
-
 # Make 'ImGui' static library
 add_library(ImGui STATIC)
 file(GLOB ImGuiSrc CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/extern/ImGui/src/*.cpp")
@@ -46,24 +55,18 @@ target_include_directories(ImGui PUBLIC
     "${CMAKE_CURRENT_SOURCE_DIR}/extern/glfw/include/"
 )
 
-# Add 'Assimp' as a subdirectory
-add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/extern/assimp")
-
-# Add 'FreeType' as a subdirectory
-add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/extern/freetype2")
-
-# Add 'ReactPhysics3D' as a subdirectory
-add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/extern/reactphysics3d")
-
-# Add 'yaml-cpp' as a subdirectory
-add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/extern/yaml-cpp")
+add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/extern/glfw")                 # Add 'GLFW' as a subdirectory
+add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/extern/assimp")               # Add 'Assimp' as a subdirectory
+add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/extern/freetype2")            # Add 'FreeType' as a subdirectory
+add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/extern/reactphysics3d")       # Add 'reactphysics3D' as a subdirectory
+add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/extern/yaml-cpp")             # Add 'yaml-cpp' as a subdirectory
 
 # Link external libraries.
 target_link_libraries(Meka PUBLIC
     glm
     glad
-    glfw
     ImGui
+    glfw
     assimp
     freetype
     reactphysics3d

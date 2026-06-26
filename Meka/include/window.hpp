@@ -1,6 +1,6 @@
 #pragma once
 
-#include "config.hpp"
+#include "core.hpp"
 #include "event.hpp"
 #include <glad/glad.h>
 #include <GLFW/glfw3.h>

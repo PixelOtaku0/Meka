@@ -1,6 +1,6 @@
 #pragma once
 
-#include "config.hpp"
+#include "core.hpp"
 #include "assets.hpp"
 #include "camera.hpp"
 #include "scripts.hpp"
@@ -99,7 +99,7 @@ namespace MK {
 
 		template<typename T>
 		void bind() {
-			m_assert((std::is_base_of_v<Script, T>), "Attempting to bind object that does not inherit from the 'Script' class");
+			ASSERT((std::is_base_of_v<Script, T>), "Attempting to bind object that does not inherit from the 'Script' class");
 			script = MakeRef<T>();
 		}
 	};

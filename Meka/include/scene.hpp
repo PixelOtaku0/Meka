@@ -1,6 +1,6 @@
 #pragma once
 
-#include "config.hpp"
+#include "core.hpp"
 #include <entt/entt.hpp>
 #include <reactphysics3d/reactphysics3d.h>
 
@@ -53,7 +53,7 @@ namespace MK {
 
 		template<typename T, typename ... Args>
 		T& AddComponent(Args&&... args) {
-			m_assert(!HasComponent<T>(), "Entity already has component!");
+			ASSERT(!HasComponent<T>(), "Entity already has component!");
 			return m_scene->m_registry.emplace<T>(m_id, std::forward<Args>(args)...);
 		}
 
@@ -64,13 +64,13 @@ namespace MK {
 
 		template<typename T>
 		T& GetComponent() {
-			m_assert(HasComponent<T>(), "Entity does not have component!");
+			ASSERT(HasComponent<T>(), "Entity does not have component!");
 			return m_scene->m_registry.get<T>(m_id);
 		}
 
 		template<typename T>
 		const T& GetComponent() const {
-			m_assert(HasComponent<T>(), "Entity does not have component!");
+			ASSERT(HasComponent<T>(), "Entity does not have component!");
 			return m_scene->m_registry.get<T>(m_id);
 		}
 
@@ -82,7 +82,7 @@ namespace MK {
 
 		template<typename T>
 		void RemoveComponent() {
-			m_assert(HasComponent<T>(), "Entity does not have component to remove!");
+			ASSERT(HasComponent<T>(), "Entity does not have component to remove!");
 			m_scene->m_registry.remove<T>(m_id);
 		}
 
