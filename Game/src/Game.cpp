@@ -43,7 +43,7 @@ namespace MK {
 
 			auto& position = ball.AddComponent<TransformComponent>().position = { 0.0f, 10.0f, 0.0f };
 
-			auto& model = ball.AddComponent<MeshComponent>().handle = model0;
+			auto& model = ball.AddComponent<ModelComponent>().handle = model0;
 
 			auto& body = ball.AddComponent<RigidBodyComponent>().body;
 			rp3d::Transform transform = rp3d::Transform(rp3d::Vector3(position.x, position.y, position.z), rp3d::Quaternion::identity());
@@ -56,7 +56,7 @@ namespace MK {
 		{
 			auto plane = scene->creatEntity();
 			auto& pp = plane.AddComponent<TransformComponent>().position = { 0.0f, 0.0f, 0.0f };
-			auto& pm = plane.AddComponent<MeshComponent>().handle = model1;
+			auto& pm = plane.AddComponent<ModelComponent>().handle = model1;
 
 			auto& pb = plane.AddComponent<RigidBodyComponent>().body;
 			rp3d::Transform transform = rp3d::Transform(rp3d::Vector3(pp.x, pp.y, pp.z), rp3d::Quaternion::identity());
@@ -155,7 +155,7 @@ namespace MK {
 		// begin rendering
 		renderer.begin(environment);
 
-		for (auto [entity, transform, mesh] : scene->get().view<TransformComponent, MeshComponent>().each()) {
+		for (auto [entity, transform, mesh] : scene->get().view<TransformComponent, ModelComponent>().each()) {
 			renderer.submit(mesh.handle, transform);
 		}
 

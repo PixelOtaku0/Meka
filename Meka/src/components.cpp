@@ -11,7 +11,7 @@ namespace MK {
 	TransformComponent::TransformComponent(const vec3& pos, const quat& orientation, const vec3& scale)
 		: position(pos), orientation(orientation), scale(scale) {}
 
-	MeshComponent::MeshComponent(const AssetHandle& handle)
+	ModelComponent::ModelComponent(const AssetHandle& handle)
 		: handle(handle) {}
 
 } // MK

@@ -8,7 +8,6 @@ namespace MK {
 	class ImGuiLayer : public Layer {
 	public:
 		ImGuiLayer();
-		~ImGuiLayer();
 
 		virtual void OnAttach() override;
 		virtual void OnDetach() override;

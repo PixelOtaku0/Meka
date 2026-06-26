@@ -55,7 +55,7 @@ namespace MK {
 			m_assert(0, "Failed to load scene from the file: '" + modelPath.string() + "'\n[Assimp] " + importer->GetErrorString());
 
 		// Process root node and recursively process children.
-		std::cout << "\nLoading mesh ...\n";
+		std::cout << "\nLoading mesh from '" << modelPath << "'\n";
 		Ref<Model> model = MakeRef<Model>();
 		model->directory = modelPath;
 		model->processNode(scene->mRootNode, scene);

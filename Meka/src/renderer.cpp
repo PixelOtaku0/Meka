@@ -6,7 +6,8 @@
 namespace MK {
 
 	// DrawCmd
-	DrawCmd::DrawCmd(u32 id, AssetHandle handle, const TransformComponent& transform, bool selected) : id(id), selected(selected), handle(handle), transform(transform) {}
+	DrawCmd::DrawCmd(u32 id, AssetHandle handle, const TransformComponent& transform, bool selected)
+		: id(id), selected(selected), handle(handle), transform(transform) {}
 
 	// Renderer
 
@@ -177,7 +178,7 @@ namespace MK {
 				return texture(u_skyBox, reflect(incident, normal)).rgb;
 			}
 		)";
-		m_ModelShader = AssetManager::makeShader("ModelShader", shaderCreateConfig0);
+		m_ModelShader = AssetManager::makeShader("Engine/ModelShader", shaderCreateConfig0);
 
 
 
@@ -198,7 +199,6 @@ namespace MK {
 				vec4 TransformedPosition = u_Proj * u_View * vec4(aPos, 1.0);
 				gl_Position = TransformedPosition.xyww;
 			}
-
 
 			#type fragment
 
@@ -229,7 +229,7 @@ namespace MK {
 				fragCol = vec4(0.4, 0.4, 0.4, 1.0);
 			}
 		)";
-		m_SkyBoxShader = AssetManager::makeShader("SkyBoxShader", shaderCreateConfig1);
+		m_SkyBoxShader = AssetManager::makeShader("Engine/SkyBoxShader", shaderCreateConfig1);
 
 
 

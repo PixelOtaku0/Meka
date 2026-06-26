@@ -6,8 +6,8 @@ namespace MK {
     static std::unordered_map<str, ShaderStage> stringToStage = {
     
         {"vertex", ShaderStage::VERTEX},
-        {"fragment", ShaderStage::FRAGMENT},
         {"geometry", ShaderStage::GEOMETRY},
+        {"fragment", ShaderStage::FRAGMENT},
         {"compute", ShaderStage::COMPUTE},
 
     };
@@ -18,7 +18,9 @@ namespace MK {
     }
 
     Ref<Shader> Shader::Create(path p, const ShaderCreateConfig& createConfig) {
+
         Ref<Shader> shader = MakeRef<Shader>();
+        bool done = false;
 
         std::vector<ShaderSource> sources;
         i32 current = -1;
@@ -28,6 +30,7 @@ namespace MK {
 
             // split the line into meaningful tokens while stripping out whitespace.
             std::vector<str> tokens = split(ln);
+            if (tokens.empty()) continue;
             
             // create a new shader if we encounter the '#type' directive
             if (tokens[0] == "#type") {
@@ -85,7 +88,7 @@ namespace MK {
                     glShaderSource(vertShader, 1, &raw, NULL);
                     glCompileShader(vertShader);
 
-                    if (!checkCompileStatus(vertShader, source.stage)) return nullptr;
+                    if (!checkCompileStatus(vertShader, source.stage)) goto CLEANUP;
                     break;
 
                 case ShaderStage::GEOMETRY:
@@ -96,7 +99,7 @@ namespace MK {
                     glCompileShader(geomShader);
 
                     // Check for COMPILE errors. TODO: probably assert or generate an error.
-                    if (!checkCompileStatus(geomShader, source.stage)) return nullptr;
+                    if (!checkCompileStatus(geomShader, source.stage)) goto CLEANUP;
                     break;
 
                 case ShaderStage::FRAGMENT:
@@ -107,7 +110,7 @@ namespace MK {
                     glCompileShader(fragShader);
                     
                     // Check for COMPILE errors. TODO: probably assert or generate an error.
-                    if (!checkCompileStatus(fragShader, source.stage)) return nullptr;
+                    if (!checkCompileStatus(fragShader, source.stage)) goto CLEANUP;
                     break;
 
                 default:
@@ -128,21 +131,19 @@ namespace MK {
             glLinkProgram(shader->id);
 
             // Check for LINKER errors
-            if (!checkLinkStatus(shader->id)) {
-                glDeleteShader(vertShader);
-                glDeleteShader(fragShader);
-                if (geomShader != SHADER_ID_NILL) glDeleteShader(geomShader);
-                return nullptr;
-            }
+            if (!checkLinkStatus(shader->id)) goto CLEANUP;
+
+            done = true;
     
             // Cleanup.
-            glDeleteShader(vertShader);
-            glDeleteShader(fragShader);
-            if (geomShader != SHADER_ID_NILL) glDeleteShader(vertShader);
+            CLEANUP:
+            if (vertShader != SHADER_ID_NILL) glDeleteShader(vertShader);
+            if (fragShader != SHADER_ID_NILL) glDeleteShader(fragShader);
+            if (geomShader != SHADER_ID_NILL) glDeleteShader(geomShader);
         }
 
         // finally, return the new shader
-        return shader;
+        return done ? shader : nullptr;
     }
 
     Ref<Shader> Shader::Load(path p) {
@@ -235,8 +236,8 @@ namespace MK {
         switch (stage) {
             case ShaderStage::VERTEX:   ss << "VERTEX"; break;
             case ShaderStage::GEOMETRY: ss << "GEOMETRY"; break;
-            case ShaderStage::FRAGMENT: ss << "VERTEX"; break;
-            case ShaderStage::COMPUTE:  ss << "FRAGMENT"; break;
+            case ShaderStage::FRAGMENT: ss << "FRAGMENT"; break;
+            case ShaderStage::COMPUTE:  ss << "COMPUTE"; break;
             default: break;
         }
 

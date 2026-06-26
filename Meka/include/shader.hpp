@@ -12,10 +12,10 @@ namespace MK {
 		str source = "";
 	};
 	
-	enum class ShaderStage {
+	enum class ShaderStage : u8 {
 		VERTEX,
-		FRAGMENT,
 		GEOMETRY,
+		FRAGMENT,
 		COMPUTE,
 	};
 

@@ -12,6 +12,7 @@ namespace MK {
 	class Layer {
 	public:
 		Layer() = default;
+		virtual ~Layer() = default;
 
 		virtual void OnAttach() {};															// Called when layer is attached.
 		virtual void OnDetach() {};															// Called when layer is detached.

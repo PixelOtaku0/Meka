@@ -42,8 +42,7 @@ namespace MK {
     }
 
     void writeF(path p, const str& data) {
-        m_assert(std::filesystem::exists(p), "The given filepath does not exist");
-
+        
         std::ofstream f(p);
 
         m_assert(f.is_open(), "Failed to write to file '" + p.string() + "'");

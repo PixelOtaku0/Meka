@@ -80,7 +80,7 @@ namespace MK {
 					}
 				});
 
-				drawComponent<MeshComponent>("Mesh", m_context->selectedEntity, [&](Entity& e, MeshComponent& c) -> void {
+				drawComponent<ModelComponent>("Mesh", m_context->selectedEntity, [&](Entity& e, ModelComponent& c) -> void {
 					if (c.handle) {
 
 						// get the model metadata and data.
@@ -170,7 +170,7 @@ namespace MK {
 					switch (i) {
 					case 0: if (!m_context->selectedEntity.HasComponent<CameraComponent>()) m_context->selectedEntity.AddComponent<CameraComponent>(); break;
 					case 1: if (!m_context->selectedEntity.HasComponent<LightComponent>()) m_context->selectedEntity.AddComponent<LightComponent>(); break;
-					case 2: if (!m_context->selectedEntity.HasComponent<MeshComponent>()) m_context->selectedEntity.AddComponent<MeshComponent>(); break;
+					case 2: if (!m_context->selectedEntity.HasComponent<ModelComponent>()) m_context->selectedEntity.AddComponent<ModelComponent>(); break;
 
 						// case 3: if (!m_context->selectedEntity.HasComponent<CameraComponent>()) m_context->selectedEntity.AddComponent<CameraComponent>(); break;
 						// case 4: if (!m_context->selectedEntity.HasComponent<CameraComponent>()) m_context->selectedEntity.AddComponent<CameraComponent>(); break;

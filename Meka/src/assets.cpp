@@ -64,12 +64,14 @@ namespace MK {
 		{ ".png", AssetMetadata::AssetType::TEXTURE },
 		{ ".jpg", AssetMetadata::AssetType::TEXTURE },
 		{ ".bmp", AssetMetadata::AssetType::TEXTURE },
+		{ ".webp", AssetMetadata::AssetType::TEXTURE },
 
 		// model types
 		{ ".glb", AssetMetadata::AssetType::MODEL },
 		{ ".gltf", AssetMetadata::AssetType::MODEL },
 		{ ".obj", AssetMetadata::AssetType::MODEL },
 		{ ".fbx", AssetMetadata::AssetType::MODEL },
+		{ ".ply", AssetMetadata::AssetType::MODEL },
 
 		// font types
 		{ ".ttf", AssetMetadata::AssetType::FONT },

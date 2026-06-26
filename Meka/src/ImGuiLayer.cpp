@@ -36,9 +36,6 @@ namespace MK {
 		ImGui_ImplOpenGL3_Init(RendererBackendVersion.str().c_str());
 
 	}
-	ImGuiLayer::~ImGuiLayer() {
-
-	}
 
 	void ImGuiLayer::OnAttach() {
 

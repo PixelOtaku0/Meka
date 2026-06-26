@@ -169,7 +169,7 @@ TEST_F(RemoveVCProcessTest, testLightRemove) {
 }
 
 // ------------------------------------------------------------------------------------------------
-TEST_F(RemoveVCProcessTest, testMeshComponentsRemoveA) {
+TEST_F(RemoveVCProcessTest, testModelComponentsRemoveA) {
     piProcess->SetDeleteFlags(aiComponent_TEXCOORDSn(1) | aiComponent_TEXCOORDSn(2) | aiComponent_TEXCOORDSn(3));
     piProcess->Execute(pScene);
 
@@ -181,7 +181,7 @@ TEST_F(RemoveVCProcessTest, testMeshComponentsRemoveA) {
 }
 
 // ------------------------------------------------------------------------------------------------
-TEST_F(RemoveVCProcessTest, testMeshComponentsRemoveB) {
+TEST_F(RemoveVCProcessTest, testModelComponentsRemoveB) {
     piProcess->SetDeleteFlags(aiComponent_TEXCOORDSn(1) | aiComponent_NORMALS);
     piProcess->Execute(pScene);
 

@@ -43,7 +43,7 @@ namespace MK {
 		quat orientation = quat(1.0f, 0.0f, 0.0f, 0.0f);
 		vec3 scale = vec3(1.0f);
 
-		// euler angle cache (for editor UI). DO NOT UPDATE MANUALLY.
+		// euler angle cache (for editor UI). DO NOT UPDATE MANUALLY!!!
 		vec3 eulerCache = vec3(0.0f, 0.0f, 0.0f);
 
 		TransformComponent() = default;
@@ -68,11 +68,11 @@ namespace MK {
 
 
 	// The 'visible skin' of the entity. This holds references to 3D geometry, textures, etc. that the renderer uses to draw the object on the screen.
-	struct MeshComponent {
+	struct ModelComponent {
 		AssetHandle handle = {};
 
-		MeshComponent() = default;
-		MeshComponent(const AssetHandle& handle);
+		ModelComponent() = default;
+		ModelComponent(const AssetHandle& handle);
 	};
 
 

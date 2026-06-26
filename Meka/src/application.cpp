@@ -118,11 +118,6 @@ namespace MK {
 	void Application::Shutdown() {
 		if (m_instance == nullptr) return;
 
-		//====> Clear LayerStack
-		m_instance->m_layerStack.clear();
-
-		std::cout << "Layer stack cleared\n";
-
 		//====> Shutdown Subsystems
 		Renderer::Shutdown();						// shutdown renderer
 		AssetManager::Shutdown();					// shutdown asset manager
@@ -131,12 +126,20 @@ namespace MK {
 		Times::Shutdown();							// shutdown times
 
 		std::cout << "Subsystems have been shut down\n";
+		std::cout << "ImGui Layer ref count: " << m_instance->m_imGuiLayer.use_count() << std::endl;
+		
+		//====> Clear LayerStack
+		m_instance->m_layerStack.clear();
+		std::cout << "Layer stack cleared\n";
+
+		std::cout << "ImGui Layer ref count: " << m_instance->m_imGuiLayer.use_count() << std::endl;
 
 		//====> Delete Application Instance	
 		delete m_instance;
 		m_instance = nullptr;
-	}
 
+		if (m_instance == nullptr) std::cout << "Deleted application\n";
+	}
 
 
 	// FileSystem
@@ -145,8 +148,7 @@ namespace MK {
 		return m_instance->m_projectPath;
 	}
 
-
-
+	
 	// Layers
 	void Application::pushLayer(Ref<Layer> layer) {
 		if (m_instance == nullptr) return;

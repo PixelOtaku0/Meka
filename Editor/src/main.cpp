@@ -15,8 +15,6 @@ int main() {
 
 	MK::Application::Run();
 
-	std::cout << "Preparing to shut down\n";
-
 	MK::Application::Shutdown();
 
 	return 0;
