@@ -1,7 +1,7 @@
 /out
 /.vs
 /.vscode
-/.bin
+/bin
 /__cmake_systeminformation
-/.build
-/.Build
+/build
+/Build

@@ -16,7 +16,7 @@ namespace MK {
 		i32 Width = 1280;
 		i32 Height = 720;
 		const char* Title = "No Name";
-		path ProjectPath = "assets";	// TODO: make a proper project system.
+		path ProjectPath = "C:/";	// TODO: make a proper project system.
 	};
 
 

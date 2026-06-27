@@ -22,7 +22,7 @@ namespace MK {
 		f32 iconFontSize = baseFontSize * 2.0f / 3.0f;
 
 		// Load font
-		ImFont* font = io.Fonts->AddFontFromFileTTF("assets/fonts/GoogleSansCode-Regular.ttf", baseFontSize);
+		ImFont* font = io.Fonts->AddFontFromFileTTF("Project/fonts/GoogleSansCode-Regular.ttf", baseFontSize);
 		IM_ASSERT(font != nullptr);
 
 		// Load icons
@@ -31,7 +31,7 @@ namespace MK {
 		icons_config.MergeMode = true;
 		icons_config.PixelSnapH = true;
 		icons_config.GlyphMinAdvanceX = iconFontSize;
-		io.Fonts->AddFontFromFileTTF("assets/fonts/fa-solid-900.ttf", iconFontSize, &icons_config, icons_ranges);
+		io.Fonts->AddFontFromFileTTF("Project/fonts/fa-solid-900.ttf", iconFontSize, &icons_config, icons_ranges);
 
 		// Set layout style
 		ImGuiStyle& style = ImGui::GetStyle();

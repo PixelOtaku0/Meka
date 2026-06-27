@@ -45,7 +45,6 @@ namespace MK {
 	}
 	void AssetManager::Scan(path projectPath) {
 		if (m_instance == nullptr) return;
-
 		m_instance->loadMetadata(projectPath);
 	}
 	void AssetManager::Shutdown() {
@@ -84,7 +83,6 @@ namespace MK {
 	};
 
 	void AssetManager::loadMetadata(path p) {
-		ASSERT(std::filesystem::exists(p) && std::filesystem::is_directory(p), "please enter a valid project directory");
 
 		std::queue<path> genMetadataQueue;
 		std::queue<path> loadMetadataQueue;
@@ -181,7 +179,7 @@ namespace MK {
 
 		// get the assetView
 		auto it = m_instance->m_assetHandles.find(path.lexically_normal());
-		ASSERT((it != m_instance->m_assetHandles.end()), "invalid path!");
+		ASSERT((it != m_instance->m_assetHandles.end()), "invalid path: '" + path.string() + "'");
 
 		// create and store the asset
 		AssetHandle handle = it->second;
@@ -219,7 +217,7 @@ namespace MK {
 		if (!m_instance) return {};
 
 		auto it = m_instance->m_assetHandles.find(path.lexically_normal());
-		ASSERT((it != m_instance->m_assetHandles.end()), "invalid path!");
+		ASSERT((it != m_instance->m_assetHandles.end()), "invalid path: '" + path.string() + "'");
 
 		AssetHandle handle = it->second;
 		m_instance->m_assetViews[handle].asset = Shader::Load(path);
@@ -255,7 +253,7 @@ namespace MK {
 		if (!m_instance) return {};
 
 		auto it = m_instance->m_assetHandles.find(path.lexically_normal());
-		ASSERT((it != m_instance->m_assetHandles.end()), "invalid path!");
+		ASSERT((it != m_instance->m_assetHandles.end()), "invalid path: '" + path.string() + "'");
 
 		AssetHandle handle = it->second;
 		m_instance->m_assetViews[handle].asset = Font::Load(path, loadConfig);
@@ -276,7 +274,7 @@ namespace MK {
 		if (!m_instance) return {};
 
 		auto it = m_instance->m_assetHandles.find(path.lexically_normal());
-		ASSERT((it != m_instance->m_assetHandles.end()), "invalid path!");
+		ASSERT((it != m_instance->m_assetHandles.end()), "invalid path: '" + path.string() + "'");
 
 		AssetHandle handle = it->second;
 		m_instance->m_assetViews[handle].asset = Model::Load(path, loadConfig);

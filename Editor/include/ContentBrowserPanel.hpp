@@ -19,8 +19,7 @@ namespace MK {
 		virtual void draw() override;
 
 	private:
-		path m_assetsDir = "assets";
-		path m_currentDir = m_assetsDir;
+		path m_currentDir = "";
 	};
 
 } // MK

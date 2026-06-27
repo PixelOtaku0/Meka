@@ -102,10 +102,6 @@ namespace MK {
 			uniform int u_LightCnt;
 			uniform Light u_Lights[MAX_LIGHT_CNT];
 
-
-			// The skybox, used for environment mapping
-			uniform samplerCube u_skyBox;
-
 			// entity stuff
 			uniform uint u_entityID;
 			uniform bool u_selected;
@@ -113,8 +109,6 @@ namespace MK {
 
 			// compute light contribution of a single light.		
 			vec3 computeLighting(Light light, vec3 normal, vec3 viewDir, vec3 diffuse, vec3 specular);
-			vec3 computeEnvironmentLighting(vec3 normal, vec3 indicence);
-
 
 			void main() {
 
@@ -124,10 +118,6 @@ namespace MK {
 				vec3 diffuse = texture(u_diffuse, UV).rgb;
 				vec3 specular = texture(u_specular, UV).rgb;
 				vec3 outColor = vec3(0.0);
-
-				// Lighting from the environment (skyBox) with fresnel.
-				float fresnel = pow(1.0 - max(dot(viewDir, normal), 0.0), 5.0);
-				outColor += computeEnvironmentLighting(normal, -viewDir) * fresnel * 0.3;
 
 				// Lighting from the lights
 				for (int i = 0; i < u_LightCnt; i++) {
@@ -173,10 +163,6 @@ namespace MK {
 
 				return (a + d + s) * attenuation;
 			}
-
-			vec3 computeEnvironmentLighting(vec3 normal, vec3 incident) {
-				return texture(u_skyBox, reflect(incident, normal)).rgb;
-			}
 		)";
 		m_ModelShader = AssetManager::makeShader("Engine/ModelShader", shaderCreateConfig0);
 
@@ -205,9 +191,6 @@ namespace MK {
 			layout (location = 0) in vec3 Dir;
 			layout (location = 0) out vec4 fragCol;
 
-			uniform samplerCube u_skyBox;
-			uniform sampler2D u_SkyboxTexture;
-
 			vec2 encode(vec3 n) {
 				n.xy /= (abs(n.x) + abs(n.y) + abs(n.z));
 				if (n.z < 0.0) {
@@ -226,7 +209,7 @@ namespace MK {
 			}
 
 			void main() {
-				fragCol = vec4(0.4, 0.4, 0.4, 1.0);
+				fragCol = vec4(vec3(0.65, 0.70, 0.60) * pow(max(dot(normalize(Dir), vec3(0.0, 1.0, 0.0)), 0.0), 128.0) + vec3(0.2) * 0.5, 1.0);
 			}
 		)";
 		m_SkyBoxShader = AssetManager::makeShader("Engine/SkyBoxShader", shaderCreateConfig1);
@@ -300,32 +283,6 @@ namespace MK {
 		m_skyBoxIBO.setData(cubeIndices, sizeof(cubeIndices));
 
 		m_skyBoxVAO.bind();
-
-
-		TextureSettings textureSettings0 = {};
-		textureSettings0.MIN_FILTER = TextureMinFilter::LINEAR;
-		textureSettings0.MAG_FILTER = TextureMagFilter::LINEAR;
-
-		CubeMapLoadConfig cubeMapLoadConfig0 = {};
-		cubeMapLoadConfig0.Width = 64;
-		cubeMapLoadConfig0.Height = 64;
-		cubeMapLoadConfig0.Channels = TextureFormat::RGBA;
-		cubeMapLoadConfig0.imagePaths = {
-			"assets/images/skyBox0/00.png", "assets/images/skyBox0/01.png",
-			"assets/images/skyBox0/02.png", "assets/images/skyBox0/03.png",
-			"assets/images/skyBox0/04.png", "assets/images/skyBox0/05.png"
-		};
-
-		m_skyBox = CubeMap::Load(cubeMapLoadConfig0, textureSettings0);
-
-		TextureSettings textureSettings1 = {};
-		textureSettings1.MIN_FILTER = TextureMinFilter::NEAREST;
-		textureSettings1.MAG_FILTER = TextureMagFilter::NEAREST;
-
-		TextureLoadConfig textureLoadConfig1 = {};
-		textureLoadConfig1.type = TextureLoadType::DISK;
-
-		m_SkyboxTexture = AssetManager::loadTexture("assets/images/skybox1.png", textureLoadConfig1, textureSettings1);
 	}
 
 	void Renderer::begin(const RenderScene& sceneData) {
@@ -339,7 +296,6 @@ namespace MK {
 		//==================== DRAW SKYBOX ====================
 
 		Ref<Shader> shader = AssetManager::getShader(m_instance->m_SkyBoxShader);
-		Ref<Texture> SkyboxTexture = AssetManager::getTexture(m_instance->m_SkyboxTexture);
 
 		shader->bind();
 
@@ -349,8 +305,6 @@ namespace MK {
 		// Camera stuff
 		shader->SetMat4("u_Proj", m_instance->m_sceneData.proj);
 		shader->SetMat4("u_View", ViewMinusTranslation);
-		shader->SetCubeMap("u_skyBox", m_instance->m_skyBox->getID(0));
-		shader->SetTexture("u_SkyboxTexture", SkyboxTexture->getID(), 0);
 
 		// Draw Skybox
 		glDepthMask(GL_FALSE);
@@ -373,7 +327,6 @@ namespace MK {
 		shader->SetMat4("u_Proj", m_instance->m_sceneData.proj);				// The Camera's Projection Matrix
 		shader->SetMat4("u_View", m_instance->m_sceneData.view);				// The Camera's View Matrix
 		shader->SetVec3("u_ViewPos", m_instance->m_sceneData.viewPos);			// The Camera's Position in world space
-		shader->SetCubeMap("u_skyBox", m_instance->m_skyBox->getID(0));			// The SkyBox for environment mapping
 
 		// Set the lights and stuff
 		shader->SetInt("u_LightCnt", static_cast<i32>(m_instance->m_sceneData.lights.size()));

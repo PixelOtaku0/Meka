@@ -124,21 +124,13 @@ namespace MK {
 		Input::Shutdown();							// shutdown input
 		Window::Shutdown();							// shutdown window
 		Times::Shutdown();							// shutdown times
-
-		std::cout << "Subsystems have been shut down\n";
-		std::cout << "ImGui Layer ref count: " << m_instance->m_imGuiLayer.use_count() << std::endl;
 		
 		//====> Clear LayerStack
 		m_instance->m_layerStack.clear();
-		std::cout << "Layer stack cleared\n";
-
-		std::cout << "ImGui Layer ref count: " << m_instance->m_imGuiLayer.use_count() << std::endl;
 
 		//====> Delete Application Instance	
 		delete m_instance;
 		m_instance = nullptr;
-
-		if (m_instance == nullptr) std::cout << "Deleted application\n";
 	}
 
 

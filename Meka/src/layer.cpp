@@ -7,7 +7,6 @@ namespace MK {
 		if (m_layerInsertIndex <= m_layers.size()) {
 			m_layers.insert(m_layers.begin() + (m_layerInsertIndex++), layer);
 		}
-		std::cout << "insertIndex: " << m_layerInsertIndex << std::endl;
 	}
 	void LayerStack::popLayer(Ref<Layer> layer) {
 		auto it = std::find(m_layers.begin(), m_layers.end(), layer);
