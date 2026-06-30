@@ -46,9 +46,9 @@ namespace MK {
 	Times::ScopeTimer Times::makeProfile(const char* name) {
 		return ScopeTimer(name);
 	}
-	const std::unordered_map<str, u64>& Times::getProfileIDs() {
-		if (m_instance) return m_instance->m_profileIDs;
-		return {};
+	const std::unordered_map<str, u64>* Times::getProfileIDs() {
+		if (m_instance) return &(m_instance->m_profileIDs);
+		return nullptr;
 	}
 	f64 Times::getProfile(u64 id) {
 		if (m_instance) {

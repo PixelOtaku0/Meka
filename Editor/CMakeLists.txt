@@ -22,10 +22,11 @@ target_include_directories(Editor PRIVATE
 # If the 'CMAKE_BUILD_TYPE' is equal to "Debug", compile and link with the debug stuff enabled.
 if (CMAKE_BUILD_TYPE STREQUAL "Debug")
     target_compile_options(Editor PRIVATE
-        -g
+        -ggdb
     )
     target_link_options(Editor PRIVATE
-        -g
+        -ggdb
+        -fno-omit-frame-pointer
     )
 endif()
 

@@ -1,0 +1,125 @@
+#type vertex
+
+layout (location = 0) in vec3 aPos;
+layout (location = 1) in vec3 aNorm;
+layout (location = 2) in vec2 aUV;
+layout (location = 3) in vec2 aBary;
+
+layout (location = 0) out vec3 FragPos;
+layout (location = 1) out vec3 Norm;
+layout (location = 2) out vec2 UV;
+layout (location = 3) out vec3 BarycentricCoord;
+layout (location = 4) out float Selected;
+
+uniform mat4 u_View;
+uniform mat4 u_Proj;
+uniform mat4 u_Model;
+
+vec3 BarycentricCoords[3] = vec3[](
+	vec3(1.0, 0.0, 0.0),
+	vec3(0.0, 1.0, 0.0),
+	vec3(0.0, 0.0, 1.0)
+);
+
+void main() {
+	gl_Position = u_Proj * u_View * u_Model * vec4(aPos, 1.0);
+	FragPos = vec3(u_Model * vec4(aPos, 1.0));
+	Norm = mat3(transpose(inverse(u_Model))) * aNorm;
+	UV = aUV;
+	BarycentricCoord = BarycentricCoords[int(aBary.x)];
+	Selected = float(int(aBary.y));
+}
+
+
+#type fragment
+
+layout (location = 0) in vec3 FragPos;
+layout (location = 1) in vec3 Norm;
+layout (location = 2) in vec2 UV;
+layout (location = 3) in vec3 BarycentricCoord;
+layout (location = 0) out vec4 fragCol;
+layout (location = 1) out uint entityId;
+
+// Camera position in world space
+uniform vec3 u_ViewPos;
+
+// The mesh's material properties
+uniform sampler2D u_diffuse;
+uniform sampler2D u_specular;
+uniform float     u_shininess;
+
+// An object that brings illumination/luminance to a scene
+struct Light {
+	vec4 lightVector;
+
+	vec3 ambient;
+	vec3 diffuse;
+	vec3 specular;
+
+	float constant;
+	float linear;
+	float quadratic;
+};
+			
+#define MAX_LIGHT_CNT 16
+uniform int u_LightCnt;
+uniform Light u_Lights[MAX_LIGHT_CNT];
+
+// entity stuff
+uniform uint u_entityID;
+uniform bool u_selected;
+
+// compute light contribution of a single light.		
+vec3 computeLighting(Light light, vec3 normal, vec3 viewDir, vec3 diffuse, vec3 specular);
+
+void main() {
+	vec3 normal = normalize(Norm);
+	vec3 viewDir = normalize(u_ViewPos - FragPos);
+
+	vec3 diffuse = texture(u_diffuse, UV).rgb;
+	vec3 specular = texture(u_specular, UV).rgb;
+	vec3 outColor = vec3(0.0);
+
+	// Lighting from the lights
+	for (int i = 0; i < u_LightCnt; i++) {
+		outColor += computeLighting(u_Lights[i], normal, viewDir, diffuse, specular);
+	}
+
+	// outline
+	float edgeWidth = 1.5 * int(u_selected);
+	vec3 d = fwidth(BarycentricCoord);
+	vec3 a3 = smoothstep(vec3(0.0), d * edgeWidth, BarycentricCoord);
+	float edgeFactor = min(min(a3.x, a3.y), a3.z);
+	vec3 edgeColor = vec3(0.0, 1.0, 1.0);
+
+	// output
+	fragCol = vec4(mix(edgeColor, outColor, edgeFactor), 1.0);
+	entityId = u_entityID;
+}
+
+vec3 computeLighting(Light light, vec3 normal, vec3 viewDir, vec3 diffuse, vec3 specular) {
+
+	vec3 lightDir = vec3(0.0);
+	float attenuation = 1.0;
+
+	if (light.lightVector.w == 0.0) {
+		lightDir = normalize(-light.lightVector.xyz);
+
+	} else {
+		vec3 displacement = light.lightVector.xyz - FragPos;
+		lightDir = normalize(displacement);
+
+		float distance = length(displacement);
+		attenuation = 1.0 / (light.constant + light.linear * distance + light.quadratic * distance * distance);
+
+	}
+
+	vec3 reflectDir = reflect(-lightDir, normal);
+	// vec3 halfwayDir = normalize(lightDir + viewDir);
+
+	vec3 a = 0.1 * diffuse * light.ambient;
+	vec3 d = 1.0 * diffuse * max(dot(normal, lightDir), 0.0) * light.diffuse;
+	vec3 s = 1.0 * specular * pow(max(dot(viewDir, reflectDir), 0.0), u_shininess) * light.specular;
+
+	return (a + d + s) * attenuation;
+}

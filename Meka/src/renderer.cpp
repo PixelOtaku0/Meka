@@ -3,6 +3,11 @@
 #include <texture.hpp>
 #include <glad/glad.h>
 
+// TODO: Revise the entire pipeline and have it change state as few times as possible per frame. I could swear, I'd be kicked by graphics programmers everywhere if I were to show this to anyone.
+// TODO: Once I have Compute shaders, Implement a OctMap thingy to replace the cubemaps
+// TODO: Once I have Compute shaders, Implement a super simple forward++ renderer
+// TODO: Add a decal renderer for in game UI, particles, with batch rendering.
+
 namespace MK {
 
 	// DrawCmd
@@ -28,195 +33,14 @@ namespace MK {
 	}
 
 	Renderer::Renderer() {
-
-		// Make Model Shader
-		ShaderCreateConfig shaderCreateConfig0 = {};
-		shaderCreateConfig0.source = R"(
-			#type vertex
-
-			layout (location = 0) in vec3 aPos;
-			layout (location = 1) in vec3 aNorm;
-			layout (location = 2) in vec2 aUV;
-			layout (location = 3) in vec2 aBary;
-
-			layout (location = 0) out vec3 FragPos;
-			layout (location = 1) out vec3 Norm;
-			layout (location = 2) out vec2 UV;
-			layout (location = 3) out vec3 BarycentricCoord;
-			layout (location = 4) out float Selected;
-
-			uniform mat4 u_View;
-			uniform mat4 u_Proj;
-			uniform mat4 u_Model;
-
-			vec3 BarycentricCoords[3] = vec3[](
-				vec3(1.0, 0.0, 0.0),
-				vec3(0.0, 1.0, 0.0),
-				vec3(0.0, 0.0, 1.0)
-			);
-
-			void main() {
-				gl_Position = u_Proj * u_View * u_Model * vec4(aPos, 1.0);
-				FragPos = vec3(u_Model * vec4(aPos, 1.0));
-				Norm = mat3(transpose(inverse(u_Model))) * aNorm;
-				UV = aUV;
-				BarycentricCoord = BarycentricCoords[int(aBary.x)];
-				Selected = float(int(aBary.y));
-			}
+		
+		// Load Shaders
+		m_ModelShader = AssetManager::makeShader("Engine/ModelShader", { readF("Project/shaders/model.mksa") });		// This 'readF' thingy is a for now thing. Imma keep this till I have a proper project system.
+		m_SkyBoxShader = AssetManager::makeShader("Engine/SkyBoxShader", { readF("Project/shaders/model.mksa") });
+		m_GridShader = AssetManager::makeShader("Engine/GridShader", { readF("Project/shaders/grid.mksa") });
 
 
-			#type fragment
-
-			layout (location = 0) in vec3 FragPos;
-			layout (location = 1) in vec3 Norm;
-			layout (location = 2) in vec2 UV;
-			layout (location = 3) in vec3 BarycentricCoord;
-
-			layout (location = 0) out vec4 fragCol;
-			layout (location = 1) out uint entityId;
-
-			// Camera position in world space
-			uniform vec3 u_ViewPos;
-
-
-			// The mesh's material properties
-			uniform sampler2D u_diffuse;
-			uniform sampler2D u_specular;
-			uniform float     u_shininess;
-
-
-			// An object that brings illumination/luminance to a scene
-			struct Light {
-				vec4 lightVector;
-
-				vec3 ambient;
-				vec3 diffuse;
-				vec3 specular;
-
-				float constant;
-				float linear;
-				float quadratic;
-			};
-			
-			#define MAX_LIGHT_CNT 16
-			uniform int u_LightCnt;
-			uniform Light u_Lights[MAX_LIGHT_CNT];
-
-			// entity stuff
-			uniform uint u_entityID;
-			uniform bool u_selected;
-
-
-			// compute light contribution of a single light.		
-			vec3 computeLighting(Light light, vec3 normal, vec3 viewDir, vec3 diffuse, vec3 specular);
-
-			void main() {
-
-				vec3 normal = normalize(Norm);
-				vec3 viewDir = normalize(u_ViewPos - FragPos);
-
-				vec3 diffuse = texture(u_diffuse, UV).rgb;
-				vec3 specular = texture(u_specular, UV).rgb;
-				vec3 outColor = vec3(0.0);
-
-				// Lighting from the lights
-				for (int i = 0; i < u_LightCnt; i++) {
-					outColor += computeLighting(u_Lights[i], normal, viewDir, diffuse, specular);
-				}
-
-				// outline
-				float edgeWidth = 1.5 * int(u_selected);
-				vec3 d = fwidth(BarycentricCoord);
-				vec3 a3 = smoothstep(vec3(0.0), d * edgeWidth, BarycentricCoord);
-				float edgeFactor = min(min(a3.x, a3.y), a3.z);
-				vec3 edgeColor = vec3(0.0, 1.0, 1.0);
-
-				// output
-				fragCol = vec4(mix(edgeColor, outColor, edgeFactor), 1.0);
-				entityId = u_entityID;
-			}
-
-
-			vec3 computeLighting(Light light, vec3 normal, vec3 viewDir, vec3 diffuse, vec3 specular) {
-
-				vec3 lightDir = vec3(0.0);
-				float attenuation = 1.0;
-
-				if (light.lightVector.w == 0.0) {
-					lightDir = normalize(-light.lightVector.xyz);
-
-				} else {
-					vec3 displacement = light.lightVector.xyz - FragPos;
-					lightDir = normalize(displacement);
-
-					float distance = length(displacement);
-					attenuation = 1.0 / (light.constant + light.linear * distance + light.quadratic * distance * distance);
-
-				}
-
-				vec3 reflectDir = reflect(-lightDir, normal);
-				// vec3 halfwayDir = normalize(lightDir + viewDir);
-
-				vec3 a = 0.1 * diffuse * light.ambient;
-				vec3 d = 1.0 * diffuse * max(dot(normal, lightDir), 0.0) * light.diffuse;
-				vec3 s = 1.0 * specular * pow(max(dot(viewDir, reflectDir), 0.0), u_shininess) * light.specular;
-
-				return (a + d + s) * attenuation;
-			}
-		)";
-		m_ModelShader = AssetManager::makeShader("Engine/ModelShader", shaderCreateConfig0);
-
-
-
-		// Make SkyBox Shader
-		ShaderCreateConfig shaderCreateConfig1 = {};
-
-		shaderCreateConfig1.source = R"(
-			#type vertex
-
-			layout (location = 0) in vec3 aPos;
-			layout (location = 0) out vec3 Dir;
-
-			uniform mat4 u_View;
-			uniform mat4 u_Proj;
-
-			void main() {
-				Dir = aPos;
-				vec4 TransformedPosition = u_Proj * u_View * vec4(aPos, 1.0);
-				gl_Position = TransformedPosition.xyww;
-			}
-
-			#type fragment
-
-			layout (location = 0) in vec3 Dir;
-			layout (location = 0) out vec4 fragCol;
-
-			vec2 encode(vec3 n) {
-				n.xy /= (abs(n.x) + abs(n.y) + abs(n.z));
-				if (n.z < 0.0) {
-					vec2 old_n = n.xy;
-					n.xy = (1.0 - abs(old_n.yx)) * vec2(old_n.x >= 0.0 ? 1.0 : -1.0, old_n.y >= 0.0 ? 1.0 : -1.0);
-				}
-				return n.xy;
-			}
-
-			vec3 decode(vec2 uv) {
-				vec3 n = vec3(uv.x, uv.y, 1.0 - abs(uv.x) - abs(uv.y));
-				float t = max(-n.z, 0.0);
-				n.x += n.x >= 0.0 ? -t : t;
-				n.y += n.y >= 0.0 ? -t : t;
-				return normalize(n);
-			}
-
-			void main() {
-				fragCol = vec4(vec3(0.65, 0.70, 0.60) * pow(max(dot(normalize(Dir), vec3(0.0, 1.0, 0.0)), 0.0), 128.0) + vec3(0.2) * 0.5, 1.0);
-			}
-		)";
-		m_SkyBoxShader = AssetManager::makeShader("Engine/SkyBoxShader", shaderCreateConfig1);
-
-
-
-		// Cube vertices
+		// cube vertices and indices
 		f32 cubeVerts[] = {
 
 			-0.5, -0.5, 0.5,
@@ -249,10 +73,7 @@ namespace MK {
 			-0.5, 0.5, 0.5,
 			0.5, 0.5, 0.5,
 		};
-
-		// Cube indices
 		u32 cubeIndices[] = {
-
 			1, 0, 2,
 			2, 0, 3,
 
@@ -272,17 +93,36 @@ namespace MK {
 			22, 20, 23,
 		};
 
-
 		m_skyBoxVAO.bind();
-
 		m_skyBoxVBO.bind();
 		m_skyBoxVBO.setData(cubeVerts, sizeof(cubeVerts));
 		m_skyBoxVBO.setLayout({ AttribType::FLOAT3 });
-
 		m_skyBoxIBO.bind();
 		m_skyBoxIBO.setData(cubeIndices, sizeof(cubeIndices));
-
 		m_skyBoxVAO.bind();
+
+
+
+		// plane vertices and indices
+		f32 planeVerts[] = {
+			-1.0,  0.0, -1.0,
+			 1.0,  0.0, -1.0,
+			 1.0,  0.0,  1.0,
+			-1.0,  0.0,  1.0,
+		};
+		u32 planeIndices[] = {
+			1, 0, 2,
+			2, 0, 3,
+		};
+
+		m_gridVAO.bind();
+		m_gridVBO.bind();
+		m_gridVBO.setData(planeVerts, sizeof(planeVerts));
+		m_gridVBO.setLayout({ AttribType::FLOAT3 });
+		m_gridIBO.bind();
+		m_gridIBO.setData(planeIndices, sizeof(planeIndices));
+		m_gridVAO.bind();
+
 	}
 
 	void Renderer::begin(const RenderScene& sceneData) {
@@ -305,17 +145,33 @@ namespace MK {
 		// Camera stuff
 		shader->SetMat4("u_Proj", m_instance->m_sceneData.proj);
 		shader->SetMat4("u_View", ViewMinusTranslation);
+		shader->SetVec3("u_ViewPos", m_instance->m_sceneData.viewPos);			// The Camera's Position in world space
 
 		// Draw Skybox
 		glDepthMask(GL_FALSE);
-
 		m_instance->m_skyBoxVAO.bind();
 		m_instance->m_skyBoxVBO.bind();
 		m_instance->m_skyBoxIBO.bind();
 		glDrawElements(GL_TRIANGLES, 36, GL_UNSIGNED_INT, (const void*)0);
 		m_instance->m_skyBoxVAO.unbind();
-
 		glDepthMask(GL_TRUE);
+		
+		//==================== DRAW SKYBOX ====================
+
+		shader = AssetManager::getShader(m_instance->m_GridShader);
+		shader->bind();
+
+		// Camera stuff
+		shader->SetMat4("u_Proj", m_instance->m_sceneData.proj);
+		shader->SetMat4("u_View", ViewMinusTranslation);
+
+		glDisable(GL_CULL_FACE);
+		m_instance->m_gridVAO.bind();
+		m_instance->m_gridVAO.bind();
+		m_instance->m_gridVAO.bind();
+		glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_INT, (const void*)0);
+		m_instance->m_gridVAO.unbind();
+		glEnable(GL_CULL_FACE);
 
 		//==================== DRAW SCENE ====================
 
@@ -361,7 +217,7 @@ namespace MK {
 				mesh.vbo.bind();
 
 				// Set the Entity ID.
-				shader->SetInt("u_entityID", drawCmd.id);
+				shader->SetInt("u_entityID", drawCmd.id);			// TODO: instead of just sending the entityID, also send the model index and some other flags. I think I could do this through bit packing.
 				shader->SetBool("u_selected", drawCmd.selected);
 
 				// Set Transform.
@@ -375,7 +231,7 @@ namespace MK {
 				shader->SetFloat("u_shininess", material->getShininess());
 
 				// Draw Stuff
-				glDrawArrays(GL_TRIANGLES, 0, static_cast<u32>(mesh.vertices.size()));
+				glDrawArrays(GL_TRIANGLES, 0, static_cast<u32>(mesh.vertices.size()));		// TODO: go back to using 'glDrawElements' or even 'glDrawElementsInstanced' for the same model.
 				// glDrawElements(GL_TRIANGLES, static_cast<u32>(mesh.indices.size()), GL_UNSIGNED_INT, (const void*)0);
 
 				// unbind OpenGL wrapers
@@ -394,7 +250,7 @@ namespace MK {
 	}
 
 	void Renderer::clear() {
-
+		// I don't even remember why I put this here.
 	}
 
 } // MK

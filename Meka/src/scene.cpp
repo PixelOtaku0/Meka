@@ -6,12 +6,13 @@ namespace MK {
 
 	Scene::Scene() {
 
-		// create the root component.
+		// create the root component. so the scene is guaranteed to have a root.
 		auto e = creatEntity();
 		e.GetComponent<TagComponent>().tag = "Root";
-
-		// store root entity ID.
 		m_root = e.m_id;
+	}
+	Scene::~Scene() {
+		std::cout << "Destroying scene\n";
 	}
 
 	Entity Scene::creatEntity() {
@@ -40,6 +41,7 @@ namespace MK {
 	}
 	void Scene::Shutdown() {
 		physicsCommon.destroyPhysicsWorld(physicsWorld);
+		physicsWorld = nullptr;
 	}
 	void Scene::OnUpdate(f64 dt) {
 
@@ -68,7 +70,7 @@ namespace MK {
 		}
 
 		// Update the rigid bodies
-		for (auto [entity, rigidBody, transform] : m_registry.view<RigidBodyComponent, TransformComponent>().each()) {
+		for (auto [id, rigidBody, transform] : m_registry.view<RigidBodyComponent, TransformComponent>().each()) {
 
 			// get the transformations.
 			rp3d::Transform BodyTransform = rigidBody.body->getTransform();

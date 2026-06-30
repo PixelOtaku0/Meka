@@ -4,17 +4,19 @@
 
 namespace MK {
 
-	PropertiesPanel::PropertiesPanel(EditorContext* context) : EditorPanel(context) {}
+	PropertiesPanel::PropertiesPanel(EditorContext *context)
+		: EditorPanel(context) {}
 
 	void PropertiesPanel::draw() {
 		if (ImGui::Begin("Properties")) {
 
-			if (ImGui::IsWindowHovered()) m_context->focused = Panel::Properties;
+			if (ImGui::IsWindowHovered())
+				m_context->focused = Panel::Properties;
 
 			if (m_context->selectedEntity) {
 
 				// Tag Component
-				auto* tagComponent = m_context->selectedEntity.TryGetComponent<TagComponent>();
+				auto *tagComponent = m_context->selectedEntity.TryGetComponent<TagComponent>();
 				if (tagComponent) {
 
 					char buf[256];
@@ -23,20 +25,19 @@ namespace MK {
 
 					if (ImGui::InputText("Tag", buf, sizeof(buf))) {
 						tagComponent->tag = str(buf);
+						}
 					}
-				}
 
 				// Transform Component
-				drawComponent<TransformComponent>("Transform", m_context->selectedEntity, [&](Entity& e, TransformComponent& c) -> void {
+				drawComponent<TransformComponent>("Transform", m_context->selectedEntity, [&](Entity &e, TransformComponent &c) -> void {
 
 					drawDragFloat3("Position", c.position);
 					if (drawDragFloat3("Rotation", c.eulerCache)) c.orientation = glm::normalize(quat(glm::radians(c.eulerCache)));
 					drawDragFloat3("Scale", c.scale, vec3(1.0f));
-				});
+					});
 
-
-				// Camera Component
-				drawComponent<CameraComponent>("Camera", m_context->selectedEntity, [&](Entity& e, CameraComponent& c) -> void {
+					// Camera Component
+				drawComponent<CameraComponent>("Camera", m_context->selectedEntity, [&](Entity &e, CameraComponent &c) -> void {
 
 					// Toggle basic settings
 					drawCheckBox("IsMovable", c.is_movable);
@@ -50,11 +51,10 @@ namespace MK {
 					drawDragFloat("Far", c.cam.far_clip, 1000.0f);
 					});
 
+					// Light Component
+				drawComponent<LightComponent>("Light", m_context->selectedEntity, [&](Entity &e, LightComponent &c) -> void {
 
-				// Light Component
-				drawComponent<LightComponent>("Light", m_context->selectedEntity, [&](Entity& e, LightComponent& c) -> void {
-
-					const char* lightTypes[] = { "DIRECTIONAL", "POINT" };
+					const char *lightTypes[] = { "DIRECTIONAL", "POINT" };
 					u64 selectedLightType = (c.lightVector.w == 0.0f) ? 0 : 1;
 
 					// Light type combo box.
@@ -63,11 +63,11 @@ namespace MK {
 							const bool isSelected = (i == selectedLightType);
 							if (ImGui::Selectable(lightTypes[i], isSelected)) c.lightVector.w = static_cast<f64>(i);	// modify the light vector if a selectable is selected.
 							if (isSelected) ImGui::SetItemDefaultFocus();												// emphasize the selected item
-						}
+							}
 						ImGui::EndCombo();
-					}
+						}
 
-					// Color pickers
+						// Color pickers
 					ImGui::ColorEdit3("Ambient", glm::value_ptr(c.ambient));
 					ImGui::ColorEdit3("Diffuse", glm::value_ptr(c.diffuse));
 					ImGui::ColorEdit3("Specular", glm::value_ptr(c.specular));
@@ -77,120 +77,108 @@ namespace MK {
 						drawDragFloat("Quadratic", c.quadratic, 0.0f);
 						drawDragFloat("Linear", c.linear, 0.0f);
 						drawDragFloat("Constant", c.constant, 1.0f);
-					}
-				});
+						}
+					});
 
-				drawComponent<ModelComponent>("Mesh", m_context->selectedEntity, [&](Entity& e, ModelComponent& c) -> void {
+				drawComponent<ModelComponent>("Mesh", m_context->selectedEntity, [&](Entity &e, ModelComponent &c) -> void {
+
+					// get the model metadata and data.
+					AssetView view = {};
+					Ref<Model> model = nullptr;
+
 					if (c.handle) {
+						view = AssetManager::getView(c.handle);
+						model = std::dynamic_pointer_cast<Model>(view.asset);
+						}
 
-						// get the model metadata and data.
-						AssetView view = AssetManager::getView(c.handle);
-						Ref<Model> model = std::dynamic_pointer_cast<Model>(view.asset);
+						// display the name of the model if it has been set.
+					str modelName = (c.handle) ? view.metadata.path.filename().string() : "Empty";
+					ImGui::Text(modelName.c_str());
 
-						ImGui::Text("Model");
-						ImGui::Text("%s", view.metadata.path.c_str());		// TODO: rewrite this such that I can still drag a different model into the thingy
+					// do some stuff if the user drags a model over the label.
+					if (ImGui::BeginDragDropTarget()) {
+						if (const ImGuiPayload *payload = ImGui::AcceptDragDropPayload(ContentBrowserItemModel)) {
+							const char *path = (const char *)payload->Data;
 
+							// get the model handle
+							c.handle = AssetManager::getHandle(path);
+							AssetView view = AssetManager::getView(c.handle);
 
-						// if the model is loaded.
-						if (model) {
-							ImGui::Text("Meshes");
+							// if the model is not loaded, load it.
+							if (!view.asset) AssetManager::loadModel(path, {});
+							}
+						ImGui::EndDragDropTarget();
+						}
 
-							i32 i = 0;
-							for (auto& [name, mesh] : model->getMeshes()) {
-
-								Ref<Material> material = AssetManager::getMaterial(mesh.material);
-
-								ImGuiTreeNodeFlags treeNodeFlags = 0;
-								treeNodeFlags |= ImGuiTreeNodeFlags_SpanAvailWidth;
-								treeNodeFlags |= ImGuiTreeNodeFlags_FramePadding;
-						
-								if (ImGui::TreeNodeEx((void*)(intptr_t)i++, treeNodeFlags, "%s", name.c_str())) {
-
-									// TODO: add more material stuff here.
-
-									f32& shininess = material->getShininess();
-									drawDragFloat("Shininess", shininess, 1.0f);
-
-									ImGui::TreePop();
-								}
+						// draw tooltip.
+					if (c.handle) {
+						if (ImGui::BeginItemTooltip()) {
+							ImGui::Text("fullpath: %s\nhandle: %d", view.metadata.path.string().c_str(), c.handle);
+							ImGui::EndTooltip();
 							}
 						}
-					}
-					else {
-						ImGui::Text("Empty");
+					});
 
-						if (ImGui::BeginDragDropTarget()) {
-							if (const ImGuiPayload* payload = ImGui::AcceptDragDropPayload(ContentBrowserItemModel)) {
-								const char* path = (const char*)payload->Data;
-
-								// get the model handle
-								c.handle = AssetManager::getHandle(path);
-								AssetView view = AssetManager::getView(c.handle);
-
-								// if the model is not loaded, load it.
-								if (!view.asset) AssetManager::loadModel(path, {});
-							}
-							ImGui::EndDragDropTarget();
-						}
-					}
-				});
-
-				// Add Component
-				if (m_context->focused == Panel::Properties && Input::IsKeyPressed(KEY_LEFT_CTRL) && Input::IsKeyJustPressed(KEY_A))
+				if (ImGui::Button("AddComponent"))
 					ImGui::OpenPopup("AddComponentMenu");
 
 				if (ImGui::BeginPopup("AddComponentMenu")) {
-					drawAddComponentPopup();
+
+					// titlebar.
+					ImGui::Text("Select a compoenent");
+					ImGui::Separator();
+
+					// list of components.
+					const char *components[] = { "Camera", "Light", "Model", "RigidBody", "Collider", "Script" }; // TODO: find a more centralized place for this.
+					bool selected = false;
+
+					// component list window.
+					if (ImGui::BeginChild("ComponentList", ImVec2(320, 240))) {
+
+							// iterate over all the presets and pick something
+						for (i32 i = 0; i < 6; i++) {
+							if (ImGui::Selectable(components[i], selected)) {
+
+								std::cout << "selected the : '" << components[i] << "'\n";
+								switch (i) {
+									case 0:
+										if (!m_context->selectedEntity.HasComponent<CameraComponent>())
+											m_context->selectedEntity.AddComponent<CameraComponent>();
+										break;
+									case 1:
+										if (!m_context->selectedEntity.HasComponent<LightComponent>())
+											m_context->selectedEntity.AddComponent<LightComponent>();
+										break;
+									case 2:
+										if (!m_context->selectedEntity.HasComponent<ModelComponent>())
+											m_context->selectedEntity.AddComponent<ModelComponent>();
+										break;
+
+										// case 3: if (!m_context->selectedEntity.HasComponent<CameraComponent>()) m_context->selectedEntity.AddComponent<CameraComponent>(); break;
+										// case 4: if (!m_context->selectedEntity.HasComponent<CameraComponent>()) m_context->selectedEntity.AddComponent<CameraComponent>(); break;
+										// case 5: if (!m_context->selectedEntity.HasComponent<CameraComponent>()) m_context->selectedEntity.AddComponent<CameraComponent>(); break;
+									}
+
+								ImGui::CloseCurrentPopup();
+								}
+							}
+
+						ImGui::EndChild();
+						}
 					ImGui::EndPopup();
-				}
-			}
-		}
-		ImGui::End();
-	}
-
-
-	void PropertiesPanel::drawAddComponentPopup() {
-
-		// titlebar.
-		ImGui::Text("Pick a compoenent");
-		ImGui::Separator();
-
-		// list of components.
-		const char* components[] = { "Camera", "Light", "Model", "RigidBody", "Collider", "Script" };	// TODO: find a more centralized place for this.
-		bool selected = false;
-
-		// component list window.
-		if (ImGui::BeginChild("ComponentList", ImVec2(320, 240))) {
-
-			// iterate over all the presets and pick something
-			for (i32 i = 0; i < 6; i++) {
-				if (ImGui::Selectable(components[i], selected)) {
-
-					std::cout << "selected the : '" << components[i] << "'\n";
-					switch (i) {
-					case 0: if (!m_context->selectedEntity.HasComponent<CameraComponent>()) m_context->selectedEntity.AddComponent<CameraComponent>(); break;
-					case 1: if (!m_context->selectedEntity.HasComponent<LightComponent>()) m_context->selectedEntity.AddComponent<LightComponent>(); break;
-					case 2: if (!m_context->selectedEntity.HasComponent<ModelComponent>()) m_context->selectedEntity.AddComponent<ModelComponent>(); break;
-
-						// case 3: if (!m_context->selectedEntity.HasComponent<CameraComponent>()) m_context->selectedEntity.AddComponent<CameraComponent>(); break;
-						// case 4: if (!m_context->selectedEntity.HasComponent<CameraComponent>()) m_context->selectedEntity.AddComponent<CameraComponent>(); break;
-						// case 5: if (!m_context->selectedEntity.HasComponent<CameraComponent>()) m_context->selectedEntity.AddComponent<CameraComponent>(); break;
 					}
-
-					ImGui::CloseCurrentPopup();
 				}
 			}
-
-			ImGui::EndChild();
+		ImGui::End();
 		}
-	}
 
+	void PropertiesPanel::drawAddComponentPopup() {}
 
-	bool PropertiesPanel::drawCheckBox(str label, bool& value) {
+	bool PropertiesPanel::drawCheckBox(str label, bool &value) {
 		bool result = false;
 
-		ImGuiIO& io = ImGui::GetIO();
-		ImGuiStyle& style = ImGui::GetStyle();
+		ImGuiIO &io = ImGui::GetIO();
+		ImGuiStyle &style = ImGui::GetStyle();
 
 		f32 lineHeight = io.Fonts->Fonts[0]->FontSize + style.FramePadding.y * 2.0f;
 		ImVec2 buttonSize = { lineHeight, lineHeight };
@@ -206,22 +194,23 @@ namespace MK {
 
 			// Column 1: The XYZ controllers
 			ImGui::TableNextColumn();
-			if (ImGui::Checkbox("##CheckBox", &value)) result = true;
+			if (ImGui::Checkbox("##CheckBox", &value))
+				result = true;
 
 			// End Table
 			ImGui::EndTable();
-		}
+			}
 
 		ImGui::PopID();
 
 		return result;
-	}
+		}
 
-	bool PropertiesPanel::drawDragFloat(str label, f32& value, f32 resetValue) {
+	bool PropertiesPanel::drawDragFloat(str label, f32 &value, f32 resetValue) {
 		bool result = false;
 
-		ImGuiIO& io = ImGui::GetIO();
-		ImGuiStyle& style = ImGui::GetStyle();
+		ImGuiIO &io = ImGui::GetIO();
+		ImGuiStyle &style = ImGui::GetStyle();
 
 		f32 lineHeight = io.Fonts->Fonts[0]->FontSize + style.FramePadding.y * 2.0f;
 		ImVec2 buttonSize = { lineHeight, lineHeight };
@@ -240,23 +229,23 @@ namespace MK {
 
 			if (ImGui::Button("##Reset", buttonSize)) {
 				value = resetValue;
-			}
+				}
 			ImGui::SameLine(0.0f, 2.0f);
 			result = result |= ImGui::DragFloat("##X", &value, 0.1f, 0.0f, 0.0f, "%.3f");
 
 			// End Table
 			ImGui::EndTable();
-		}
+			}
 
 		ImGui::PopID();
 
 		return result;
-	}
-	bool PropertiesPanel::drawDragFloat3(str label, vec3& value, vec3 resetValue) {
+		}
+	bool PropertiesPanel::drawDragFloat3(str label, vec3 &value, vec3 resetValue) {
 		bool result = false;
 
-		ImGuiIO& io = ImGui::GetIO();
-		ImGuiStyle& style = ImGui::GetStyle();
+		ImGuiIO &io = ImGui::GetIO();
+		ImGuiStyle &style = ImGui::GetStyle();
 
 		f32 lineHeight = io.Fonts->Fonts[0]->FontSize + style.FramePadding.y * 2.0f;
 		ImVec2 buttonSize = { lineHeight, lineHeight };
@@ -279,7 +268,7 @@ namespace MK {
 			ImGui::PushStyleColor(ImGuiCol_ButtonActive, ImVec4(0.729f, 0.290f, 0.290f, 1.0f));
 			if (ImGui::Button("X", buttonSize)) {
 				value.x = resetValue.x;
-			}
+				}
 			ImGui::PopStyleColor(3);
 			ImGui::SameLine(0.0f, 2.0f);
 			result |= ImGui::DragFloat("##X", &value.x, 0.1f, 0.0f, 0.0f, "%.2f");
@@ -294,7 +283,7 @@ namespace MK {
 			ImGui::PushStyleColor(ImGuiCol_ButtonActive, ImVec4(0.247f, 0.557f, 0.259f, 1.0f));
 			if (ImGui::Button("Y", buttonSize)) {
 				value.y = resetValue.y;
-			}
+				}
 			ImGui::PopStyleColor(3);
 			ImGui::SameLine(0.0f, 2.0f);
 			result |= ImGui::DragFloat("##Y", &value.y, 0.1f, 0.0f, 0.0f, "%.2f");
@@ -309,19 +298,19 @@ namespace MK {
 			ImGui::PushStyleColor(ImGuiCol_ButtonActive, ImVec4(0.243f, 0.545f, 0.600f, 1.0f));
 			if (ImGui::Button("Z", buttonSize)) {
 				value.z = resetValue.z;
-			}
+				}
 			ImGui::PopStyleColor(3);
 			ImGui::SameLine(0.0f, 2.0f);
 			result |= ImGui::DragFloat("##Z", &value.z, 0.1f, 0.0f, 0.0f, "%.2f");
 
 			// End Table
 			ImGui::EndTable();
-		}
+			}
 
 		// The end
 		ImGui::PopID();
 
 		return result;
-	}
+		}
 
-} // MK
+	} // MK

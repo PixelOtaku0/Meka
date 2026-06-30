@@ -21,6 +21,7 @@ namespace MK {
 	};
 
 	// data about the environment as well as the camera needed to render the scene.
+	// TODO: Rename this, or create an environment component like in Godot. Also, I wanna add the sundirection here.
 	struct RenderScene {
 
 		// Lights
@@ -52,6 +53,7 @@ namespace MK {
 
 		AssetHandle m_ModelShader;																	// A handle to a generic model shader.
 		AssetHandle m_SkyBoxShader;																	// A handle to the skybox shader.
+		AssetHandle m_GridShader;																	// A handle to the grid shader.
 
 		RenderScene m_sceneData;																	// Data required to render the scene.
 		std::vector<DrawCmd> m_drawCommands;														// Stores commands collected during a frame to draw models.
@@ -60,6 +62,10 @@ namespace MK {
 		VertexArray m_skyBoxVAO;
 		VertexBuffer m_skyBoxVBO;
 		IndexBuffer m_skyBoxIBO;
+		
+		VertexArray m_gridVAO;
+		VertexBuffer m_gridVBO;
+		IndexBuffer m_gridIBO;
 	};
 
 } // MK

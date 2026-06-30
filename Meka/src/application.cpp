@@ -92,8 +92,11 @@ namespace MK {
 
 					ImGui::Separator();
 					ImGui::Text("Scope Profiles:");
-					for (auto& [k, v] : Times::getProfileIDs()) {
-						ImGui::Text("%-48s: %f ms", k.c_str(), Times::getProfile(v) * 1000.0);
+					auto profileIDs = Times::getProfileIDs();
+					if (profileIDs) {
+						for (auto& [k, v] : (*profileIDs)) {
+							ImGui::Text("%-48s: %f ms", k.c_str(), Times::getProfile(v) * 1000.0);
+						}
 					}
 				}
 				ImGui::End();

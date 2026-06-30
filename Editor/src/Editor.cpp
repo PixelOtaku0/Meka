@@ -92,10 +92,11 @@ namespace MK {
 
 		// Create empty root scene
 		m_context.scene = MakeRef<Scene>();
+		m_context.scene->Init();
 
 	}
 	void Editor::OnDetach() {
-		
+		m_context.scene->Shutdown();
 	}
 	void Editor::OnEvent(Event& e) {
 		EventDispatcher dispatcher(e);

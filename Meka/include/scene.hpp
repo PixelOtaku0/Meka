@@ -16,6 +16,11 @@ namespace MK {
 		friend class Entity;
 	public:
 		Scene();
+		~Scene();
+		Scene(const Scene&) = delete;
+		Scene& operator=(const Scene&) = delete;
+		Scene(Scene&&) = delete;
+		Scene& operator=(Scene&&) = delete;
 
 		// Create a new entity.
 		Entity creatEntity();
@@ -92,7 +97,7 @@ namespace MK {
 		}
 
 		// Use explicit for the u32 to avoid accidental conversions
-		explicit operator uint32_t() const { return (uint32_t)m_id; }
+		explicit operator u32() const { return (u32)m_id; }
 		operator entt::entity() const { return m_id; }
 		operator bool() const { return m_id != entt::null && m_scene != nullptr; }
 

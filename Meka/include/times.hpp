@@ -13,7 +13,7 @@ namespace MK {
 
 	};
 
-	// TODO: I might want to adjust this programaically, IDK.
+	// TODO: I might want to adjust this?
 	static constexpr u64 profileSampleHistorySize = 8;
 
 	// The Meka Global Time Manager.
@@ -36,7 +36,7 @@ namespace MK {
 		static f64 getActiveTime();												// Returns the time since 'Times' was initialized.
 
 		static ScopeTimer makeProfile(const char* name);						// create a new profile
-		static const std::unordered_map<str, u64>& getProfileIDs();				// 
+		static const std::unordered_map<str, u64>* getProfileIDs();				// 
 		static f64 getProfile(u64 ID);
 		static void SwapBuffers();
 

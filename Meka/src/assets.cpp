@@ -169,7 +169,7 @@ namespace MK {
 
 			// check if the id is in use
 			auto it = m_instance->m_assetHandles.find(path.lexically_normal());
-			ASSERT((it == m_instance->m_assetHandles.end()), "id already exists");	// TODO: do something about this.
+			ASSERT((it == m_instance->m_assetHandles.end()), "id already exists");	// TODO: Think of all the possible scenarios this may be inappropriate.
 
 			// create asset metadata
 			AssetHandle handle = { m_instance->nextProceduralId++ };

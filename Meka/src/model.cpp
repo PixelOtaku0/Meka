@@ -6,7 +6,8 @@
 namespace MK {
 
 	// Vertex3D
-	Vertex3D::Vertex3D(std::array<f32, 3> position, std::array<f32, 3> normal, std::array<f32, 2> uv, std::array<f32, 2> bary) : position(position), normal(normal), uv(uv), bary(bary) {}
+	Vertex3D::Vertex3D(std::array<f32, 3> position, std::array<f32, 3> normal, std::array<f32, 2> uv, std::array<f32, 2> bary)
+		: position(position), normal(normal), uv(uv), bary(bary) {}
 
 	// Mesh
 	void Mesh::del() {
@@ -120,10 +121,11 @@ namespace MK {
 		if (assimp_mesh->mMaterialIndex >= 0) {
 			aiMaterial* assimp_material = assimp_scene->mMaterials[assimp_mesh->mMaterialIndex];
 
-			// TODO: figure out when materials should be created
-			mesh.material = AssetManager::getDefaultMaterial();
-			loadMaterialTextures(assimp_material, aiTextureType_DIFFUSE, assimp_scene);
-			loadMaterialTextures(assimp_material, aiTextureType_SPECULAR, assimp_scene);
+			mesh.material = AssetManager::makeMaterial(directory / "material", {});
+			Ref<Material> material = AssetManager::getMaterial(mesh.material);
+
+			material->getDiffuse() = loadMaterialTextures(assimp_material, aiTextureType_DIFFUSE, assimp_scene);
+			material->getSpecular() = loadMaterialTextures(assimp_material, aiTextureType_SPECULAR, assimp_scene);
 		};
 
 		// Setup mesh
@@ -175,7 +177,7 @@ namespace MK {
 			// Load texture from disk.
 			TextureLoadConfig loadConfig = {};
 			loadConfig.type = TextureLoadType::DISK;
-			MaterialTexture = AssetManager::loadTexture(directory / texturePath, loadConfig, settings);
+			MaterialTexture = AssetManager::loadTexture(directory.parent_path() / texturePath, loadConfig, settings);	// All the textures must be saved relative to this model's location.
 		}
 
 		// return the material texture.
