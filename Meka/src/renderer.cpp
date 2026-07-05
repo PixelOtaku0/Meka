@@ -167,8 +167,8 @@ namespace MK {
 
 		glDisable(GL_CULL_FACE);
 		m_instance->m_gridVAO.bind();
-		m_instance->m_gridVAO.bind();
-		m_instance->m_gridVAO.bind();
+		m_instance->m_gridVBO.bind();
+		m_instance->m_gridIBO.bind();
 		glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_INT, (const void*)0);
 		m_instance->m_gridVAO.unbind();
 		glEnable(GL_CULL_FACE);

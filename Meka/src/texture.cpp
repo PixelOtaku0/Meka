@@ -8,16 +8,16 @@ namespace MK {
 
 #pragma region LoadPixelData
 
-	std::vector<u8> LoadPixelData(path imagePath, i32& width, i32& height, i32& nrChannels) {
+	std::vector<u8> LoadPixelData(path imagePath, i32& width, i32& height, i32& Format) {
 
 		// load data from disk.
-		u8* raw_data = stbi_load(imagePath.string().c_str(), &width, &height, &nrChannels, 0);
+		u8* raw_data = stbi_load(imagePath.string().c_str(), &width, &height, &Format, 0);
 
 		// check if the data is valid
 		ASSERT(raw_data, "Could not load pixel data from: '" + imagePath.string() + "'\n");
 
 		// put all the data into an std::vector.
-		u64 bufferSize = width * height * nrChannels;
+		u64 bufferSize = width * height * Format;
 		std::vector<u8> data(bufferSize);
 		for (u64 i = 0; i < bufferSize; i++) data[i] = raw_data[i];
 
@@ -27,16 +27,16 @@ namespace MK {
 		// return pixel data
 		return data;
 	}
-	std::vector<u8> LoadPixelData(const u8* ptr, u64 size, i32& width, i32& height, i32& nrChannels) {
+	std::vector<u8> LoadPixelData(const u8* ptr, u64 size, i32& width, i32& height, i32& Format) {
 
 		// load data from disk.
-		u8* raw_data = stbi_load_from_memory(ptr, size, &width, &height, &nrChannels, 0);
+		u8* raw_data = stbi_load_from_memory(ptr, size, &width, &height, &Format, 0);
 
 		// check if the data is valid
 		ASSERT(raw_data, "Could not load pixel data from memory\n");
 
 		// put all the data into an std::vector.
-		u64 bufferSize = width * height * nrChannels;
+		u64 bufferSize = width * height * Format;
 		std::vector<u8> data(bufferSize);
 		for (u64 i = 0; i < bufferSize; i++) data[i] = raw_data[i];
 
@@ -153,7 +153,7 @@ namespace MK {
 		TextureCreateConfig createConfig = {};
 		createConfig.Width = w;
 		createConfig.Height = h;
-		createConfig.Channels = (TextureFormat)nrC;
+		createConfig.Format = (TextureFormat)nrC;
 
 		Ref<Texture> texture = Create(createConfig, settings);
 
@@ -178,7 +178,7 @@ namespace MK {
 		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, (GLuint)settings.MAG_FILTER);
 
 		// Set texture swizzle (for single-channel textures)
-		if (createConfig.Channels == TextureFormat::R) {
+		if (createConfig.Format == TextureFormat::R) {
 			GLint swizzle[4] = { GL_ONE, GL_ONE, GL_ONE, GL_RED };		// map r, g, and b to 1.0 then a to RED
 			glTextureParameteriv(texID, GL_TEXTURE_SWIZZLE_RGBA, swizzle);
 		}
@@ -188,7 +188,7 @@ namespace MK {
 		texture->id = texID;
 		texture->width = createConfig.Width;
 		texture->height = createConfig.Height;
-		texture->nrChannels = (i32)createConfig.Channels;
+		texture->Format = (i32)createConfig.Format;
 
 		// Return the new Texture.
 		std::cout << "\033[1;32mCreated Texture\033[0m\n";
@@ -199,10 +199,12 @@ namespace MK {
 
 		// Check if the texture has a valid OpenGL texture ID.
 		ASSERT((id != 0), "Attempting to write to an uninitialized texture!");
-		ASSERT((width * height * nrChannels == pixelData.size()), "Texture size and pixel data size mismatch!");
-
+		
 		// Get the texture format, internal format and type.
-		TextureOpts info = MapIntenal((TextureFormat)nrChannels);
+		TextureOpts info = MapIntenal((TextureFormat)Format);
+
+		// Check if the texture size and the provided data match.
+		ASSERT((width * height * info.size == pixelData.size()), "Texture size and pixel data size mismatch!");
 
 		// Set the pixel data then generate a mipmap.
 		glBindTexture(GL_TEXTURE_2D, id);
@@ -218,7 +220,7 @@ namespace MK {
 		return ivec2(width, height);
 	}
 	i32 Texture::getChannelCnt() const {
-		return nrChannels;
+		return Format;
 	}
 
 #pragma endregion Texture
@@ -251,11 +253,11 @@ namespace MK {
 			if (i == 0) {
 				createConfig.Width = w;
 				createConfig.Height = h;
-				createConfig.Channels = (TextureFormat)nrC;
+				createConfig.Format = (TextureFormat)nrC;
 			}
 			else {
 				// validation
-				ASSERT((createConfig.Width == w && createConfig.Height == h && (i32)createConfig.Channels == nrC), "All cube map images should have the same size and format!");
+				ASSERT((createConfig.Width == w && createConfig.Height == h && (i32)createConfig.Format == nrC), "All cube map images should have the same size and format!");
 			}
 		}
 
@@ -282,7 +284,7 @@ namespace MK {
 		cubeMap->id = cubeMapID;
 		cubeMap->width = createConfig.Width;
 		cubeMap->height = createConfig.Height;
-		cubeMap->nrChannels = (i32)createConfig.Channels;
+		cubeMap->Format = (i32)createConfig.Format;
 
 		// Set texture configurations.
 		glTexParameteri(GL_TEXTURE_CUBE_MAP, GL_TEXTURE_WRAP_S, (GLuint)settings.WRAP_S);
@@ -292,7 +294,7 @@ namespace MK {
 		glTexParameteri(GL_TEXTURE_CUBE_MAP, GL_TEXTURE_MAG_FILTER, (GLuint)settings.MAG_FILTER);
 
 		// Set texture swizzle (for single-channel textures)
-		if (createConfig.Channels == TextureFormat::R) {
+		if (createConfig.Format == TextureFormat::R) {
 			GLint swizzle[4] = { GL_ONE, GL_ONE, GL_ONE, GL_RED };		// map r, g, and b to 1.0 then a to RED
 			glTextureParameteriv(cubeMapID, GL_TEXTURE_SWIZZLE_RGBA, swizzle);
 		}
@@ -307,11 +309,11 @@ namespace MK {
 		// validation
 		ASSERT((0 <= index && index <= 5), "CubeMap texture indices range from 0..5 but u attempted to access index " + std::to_string(index));
 		ASSERT((id != 0), "Attempting to write to an uninitialized cubeMap!");
-		ASSERT((width * height * nrChannels == pixelData.size()), "Texture size and pixel data size mismatch!");
+		ASSERT((width * height * Format == pixelData.size()), "Texture size and pixel data size mismatch!");
 
 
 		// Get the texture format, internal format and type.
-		TextureOpts info = MapIntenal((TextureFormat)nrChannels);
+		TextureOpts info = MapIntenal((TextureFormat)Format);
 
 		// Set the pixel data then generate a mipmap. I'm expecting the cubeMap to already be bound.
 		glTexImage2D(GL_TEXTURE_CUBE_MAP_POSITIVE_X + index, 0, info.internalFormat, width, height, 0, info.generalFormat, info.dataType, pixelData.data());
@@ -325,7 +327,7 @@ namespace MK {
 		return ivec2(width, height);
 	}
 	i32 CubeMap::getChannelCnt() const {
-		return nrChannels;
+		return Format;
 	}
 
 #pragma endregion CubeMap

@@ -82,16 +82,17 @@ namespace MK {
 	struct TextureCreateConfig {
 		i32 Width = 1;																// the width of the texture.
 		i32 Height = 1;																// the height of the texture.
-		TextureFormat Channels = TextureFormat::RGBA;								// number of Channels.
+		TextureFormat Format = TextureFormat::RGBA;									// the texture format
+		u64 Swizzle = 0;															// the texture swizzle, determines what color data goes into what channels.
 	};
 
 
 
 	// load pixel data from an image on disk.
-	std::vector<u8> LoadPixelData(path imagePath, i32& width, i32& height, i32& nrChannels);
+	std::vector<u8> LoadPixelData(path imagePath, i32& width, i32& height, i32& Format);
 
 	// load pixel data from memory.
-	std::vector<u8> LoadPixelData(const u8* ptr, u64 size, i32& width, i32& height, i32& nrChannels);
+	std::vector<u8> LoadPixelData(const u8* ptr, u64 size, i32& width, i32& height, i32& Format);
 
 	// map texture format to internal
 	struct TextureOpts {
@@ -127,7 +128,7 @@ namespace MK {
 		u32 id = 0;																	// The OpenGL texture ID
 		i32 width = 1;																// The texture's width
 		i32 height = 1;																// the tetxure's height
-		i32 nrChannels = 1;															// the number of channels the texture has
+		i32 Format = 1;																// the number of channels the texture has
 	};
 
 
@@ -161,7 +162,7 @@ namespace MK {
 		u32 id = 0;																	// The OpenGL texture ID of each cubeMap texture
 		i32 width = 1;																// The width of each cubeMap texture
 		i32 height = 1;																// the height of each cubeMap texture
-		i32 nrChannels = 1;															// the number of channels of each cubeMap texture
+		i32 Format = 1;															// the number of channels of each cubeMap texture
 	};
 
 } // MK

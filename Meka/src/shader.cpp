@@ -55,23 +55,46 @@ namespace MK {
         
         // the shader asset files should NOT be empty.
         ASSERT((!sources.empty()), "The shader asset file '" + p.string() + "' is incomplete. Could not compile");
+        
+        // Variables to store the shader ids
+        u32 vertShader = SHADER_ID_NILL;
+        u32 geomShader = SHADER_ID_NILL;
+        u32 fragShader = SHADER_ID_NILL;
+        u32 compShader = SHADER_ID_NILL;
 
+        // compile the appropriate type of shader
         if (sources.size() == 1 && sources[0].stage == ShaderStage::COMPUTE) {
-            ASSERT(0, "Compute shaders not supported yet");
-
+            
+            // Set the shader type
             shader->m_type = Shader::Type::COMPUTE;
-            u32 compShader = SHADER_ID_NILL;
-            // TODO: implement the compute shader stuff once the compute shader api has been written
+            
+            // get the raw source code for the shader
+            const char* raw = sources[0].source.c_str();
+
+            // Check for COMPILE errors. TODO: probably assert or generate an error.
+            compShader = glCreateShader(GL_COMPUTE_SHADER);
+            glShaderSource(compShader, 1, &raw, NULL);
+            glCompileShader(compShader);
+
+            if (!checkCompileStatus(compShader, sources[0].stage)) goto CLEANUP;
+            
+            // Link shader program
+            shader->m_id = glCreateProgram();
+            glAttachShader(shader->m_id, compShader);
+            glLinkProgram(shader->m_id);
+
+            // Cache work group size
+            glGetProgramiv(shader->m_id, GL_COMPUTE_WORK_GROUP_SIZE, glm::value_ptr(shader->m_workGroupSize));
+
+            // Check for LINKER errors
+            if (!checkLinkStatus(shader->m_id)) goto CLEANUP;
+
+            done = true;
 
         } else {
 
             // Set the shader type
             shader->m_type = Shader::Type::STANDARD;
-            
-            // Variables to store the shader ids
-            u32 vertShader = SHADER_ID_NILL;
-            u32 geomShader = SHADER_ID_NILL;
-            u32 fragShader = SHADER_ID_NILL;
 
             // compile the shaders
             for (auto& source : sources) {
@@ -124,23 +147,25 @@ namespace MK {
             ASSERT((fragShader != SHADER_ID_NILL), "Expected a fragment shader");
 
             // Link shader program
-            shader->id = glCreateProgram();
-            glAttachShader(shader->id, vertShader);
-            glAttachShader(shader->id, fragShader);
-            if (geomShader != SHADER_ID_NILL) glAttachShader(shader->id, geomShader);
-            glLinkProgram(shader->id);
+            shader->m_id = glCreateProgram();
+            glAttachShader(shader->m_id, vertShader);
+            glAttachShader(shader->m_id, fragShader);
+            if (geomShader != SHADER_ID_NILL) glAttachShader(shader->m_id, geomShader);
+            glLinkProgram(shader->m_id);
 
             // Check for LINKER errors
-            if (!checkLinkStatus(shader->id)) goto CLEANUP;
+            if (!checkLinkStatus(shader->m_id)) goto CLEANUP;
 
             done = true;
     
-            // Cleanup.
-            CLEANUP:
-            if (vertShader != SHADER_ID_NILL) glDeleteShader(vertShader);
-            if (fragShader != SHADER_ID_NILL) glDeleteShader(fragShader);
-            if (geomShader != SHADER_ID_NILL) glDeleteShader(geomShader);
         }
+        
+        // Cleanup.
+        CLEANUP:
+        if (vertShader != SHADER_ID_NILL) glDeleteShader(vertShader);
+        if (fragShader != SHADER_ID_NILL) glDeleteShader(fragShader);
+        if (geomShader != SHADER_ID_NILL) glDeleteShader(geomShader);
+        if (compShader != SHADER_ID_NILL) glDeleteShader(compShader);
 
         // finally, return the new shader
         return done ? shader : nullptr;
@@ -153,13 +178,13 @@ namespace MK {
     }
 
 	void Shader::bind() const {
-        ASSERT((id != 0), "Attempting to bind to an invalid shader ID");
-		glUseProgram(id);
+        ASSERT((m_id != 0), "Attempting to bind to an invalid shader ID");
+		glUseProgram(m_id);
 	}
 	void Shader::reset() {
-		if (id != 0) {
-			glDeleteProgram(id);
-			id = 0;
+		if (m_id != 0) {
+			glDeleteProgram(m_id);
+			m_id = 0;
 		}
 	}
 
@@ -171,7 +196,7 @@ namespace MK {
         if (it != m_uniformLocationCache.end()) return it->second;
 
         // if the uniform location isn't in the cache, get it from the shader.
-        i32 uniformLocation = glGetUniformLocation(id, name.c_str());
+        i32 uniformLocation = glGetUniformLocation(m_id, name.c_str());
         m_uniformLocationCache[name] = uniformLocation;
         return uniformLocation;
     }
@@ -219,6 +244,25 @@ namespace MK {
         glUniformMatrix4fv(GetUniformLocation(name), 1, GL_FALSE, glm::value_ptr(value));
     }
 
+
+
+    void Shader::dispatch(u32 x, u32 y, u32 z) {
+        ASSERT((m_type == Shader::Type::COMPUTE), "'dispatch()' is only valid for COMPUTE shaders");
+        ASSERT((m_id != 0), "Attempting to dispatch invalid shader");
+        glDispatchCompute(x, y, z);
+    }
+	void Shader::barrier() {
+        glMemoryBarrier(GL_ALL_BARRIER_BITS);
+    }
+	void Shader::setImage(const str& name, u32 textureID, i32 textureUnit, u32 access, u32 format) {
+        ASSERT((m_type == Shader::Type::COMPUTE), "'setImage(...)' is only valid for COMPUTE shaders, try 'SetTexture(...)'");
+        glBindImageTexture(textureUnit, textureID, 0, GL_FALSE, 0, access, format);
+    }
+	ivec3 Shader::getWorkGroupSize() {
+        return m_workGroupSize;
+    }
+
+
     
 	bool Shader::checkCompileStatus(u32 object, ShaderStage stage) {
         i32 success = 0;
@@ -231,7 +275,7 @@ namespace MK {
         
         // Generate error message
         std::stringstream ss;
-        ss << "Failed to COMPILE ";
+        ss << "Failed to compile ";
 
         switch (stage) {
             case ShaderStage::VERTEX:   ss << "VERTEX"; break;
@@ -259,7 +303,7 @@ namespace MK {
         glGetProgramInfoLog(object, 512, NULL, infoLog);
 
         // Display error message
-        std::cout << "Failed to LINK program:\n " << infoLog << std::endl;
+        std::cout << "Failed to link PROGRAM:\n " << infoLog << std::endl;
 
         // return result
         return false;

@@ -41,6 +41,8 @@ namespace MK {
 		// create a shader using shader source code within the code.
 		static Ref<Shader> Create(path p, const ShaderCreateConfig& createConfig);
 
+		//===== STANDARD SHADER METHODS =====
+
 		void bind() const;		// bind shader.
 		void reset();			// delete shader.
 
@@ -62,14 +64,30 @@ namespace MK {
 		void SetVec4(const str& name, vec4 vector);
 		void SetMat4(const str& name, mat4 value);
 
+		//====== COMPUTE SHADER METHODS =====
+
+		void dispatch(u32 x, u32 y, u32 z);	// dispatch shader
+		void barrier();						// set memory barriers
+
+		// Set the image to be written to
+		void setImage(const str& name, u32 textureID, i32 textureUnit, u32 access, u32 format);
+		
+		// query work group size
+		ivec3 getWorkGroupSize();
+
 	private:
 		static bool checkCompileStatus(u32 object, ShaderStage stage);
 		static bool checkLinkStatus(u32 object);
 
 	private:
 		Type m_type = Type::STANDARD;
-		u32 id = 0;				// the OpenGL shader ID.
+		u32 m_id = 0;
+
+		//===== STANDARD SHADER MEMBERS =====
 		std::unordered_map<str, i32> m_uniformLocationCache;
+
+		//====== COMPUTE SHADER MEMBERS =====
+		ivec3 m_workGroupSize = { 0, 0, 0 };
 	};
 
 } // MK

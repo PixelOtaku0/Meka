@@ -27,7 +27,7 @@ namespace MK {
 			TextureCreateConfig createConfig = {};
 			createConfig.Width = 1;
 			createConfig.Height = 1;
-			createConfig.Channels = TextureFormat::RGBA;
+			createConfig.Format = TextureFormat::RGBA;
 
 			std::vector<u8> pixelData = { 0xff, 0xff, 0xff, 0xff };
 			m_instance->m_defaultTexture = makeTexture("Engine/Texture0", createConfig, settings);
@@ -79,7 +79,7 @@ namespace MK {
 		// { ".mat", AssetMetadata::AssetType::MATERIAL },
 
 		// shader types
-		// { ".mksa", AssetMetadata::AssetType::SHADER },
+		{ ".mksa", AssetMetadata::AssetType::SHADER },
 	};
 
 	void AssetManager::loadMetadata(path p) {
@@ -213,7 +213,7 @@ namespace MK {
 	}
 
 	// Shaders
-	AssetHandle AssetManager::loadShader(path path, const struct ShaderLoadConfig& loadConfig) {
+	AssetHandle AssetManager::loadShader(path path) {
 		if (!m_instance) return {};
 
 		auto it = m_instance->m_assetHandles.find(path.lexically_normal());

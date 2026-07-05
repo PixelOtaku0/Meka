@@ -44,13 +44,13 @@ namespace MK {
 			Input::Update();
 
 			//===> Configure the OpenGL State for normal rendering.
-			glEnable(GL_DEPTH_TEST);
-			glDepthFunc(GL_LEQUAL);
-			glDepthMask(GL_TRUE);
-			glEnable(GL_CULL_FACE);
-			glCullFace(GL_BACK);
-			glFrontFace(GL_CCW);
-			glDisable(GL_BLEND);
+			// glEnable(GL_DEPTH_TEST);
+			// glDepthFunc(GL_LEQUAL);
+			// glDepthMask(GL_TRUE);
+			// glEnable(GL_CULL_FACE);
+			// glCullFace(GL_BACK);
+			// glFrontFace(GL_CCW);
+			// glDisable(GL_BLEND);
 
 			// update the layers
 			for (auto& layer : m_instance->m_layerStack) layer->OnUpdate(Times::getDeltaTime());
