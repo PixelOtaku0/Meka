@@ -52,7 +52,7 @@ namespace MK {
 
 #pragma region Texture
 
-	TextureOpts MapIntenal(TextureFormat engineFormat) {
+	TextureOpts MapInternal(TextureFormat engineFormat) {
 		TextureOpts result = {};
 
 		switch (engineFormat) {
@@ -190,6 +190,11 @@ namespace MK {
 		texture->height = createConfig.Height;
 		texture->Format = (i32)createConfig.Format;
 
+		// Set default texture data (This is necessary for Compute Shaders and other thinigies that write directly to textures)
+		TextureOpts info = MapInternal(createConfig.Format);
+		std::vector<u8> data( createConfig.Width * createConfig.Height * info.size, 0 );
+		texture->SetPixelData(data);
+
 		// Return the new Texture.
 		std::cout << "\033[1;32mCreated Texture\033[0m\n";
 		return texture;
@@ -201,7 +206,7 @@ namespace MK {
 		ASSERT((id != 0), "Attempting to write to an uninitialized texture!");
 		
 		// Get the texture format, internal format and type.
-		TextureOpts info = MapIntenal((TextureFormat)Format);
+		TextureOpts info = MapInternal((TextureFormat)Format);
 
 		// Check if the texture size and the provided data match.
 		ASSERT((width * height * info.size == pixelData.size()), "Texture size and pixel data size mismatch!");
@@ -313,7 +318,7 @@ namespace MK {
 
 
 		// Get the texture format, internal format and type.
-		TextureOpts info = MapIntenal((TextureFormat)Format);
+		TextureOpts info = MapInternal((TextureFormat)Format);
 
 		// Set the pixel data then generate a mipmap. I'm expecting the cubeMap to already be bound.
 		glTexImage2D(GL_TEXTURE_CUBE_MAP_POSITIVE_X + index, 0, info.internalFormat, width, height, 0, info.generalFormat, info.dataType, pixelData.data());

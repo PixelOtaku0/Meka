@@ -3,9 +3,11 @@
 #include "core.hpp"
 #include "texture.hpp"
 
+// TODO: restructure a lot of this to make it easier to use while exposing more low-level stuff.
+
 namespace MK {
 
-	// Attribute types
+	// Attribute types. TODO: rename this, I don't like having to retype 'AttribType::...' all the time.
 	enum class AttribType : u8 {
 		FLOAT1,
 		FLOAT2,
@@ -51,7 +53,7 @@ namespace MK {
 		void setData(const void* vertices, u64 size);
 		void setData(u64 size);
 		void updData(u64 size, const void* data);
-		void setLayout(std::initializer_list<AttribType> attributes);
+		void setLayout(std::initializer_list<AttribType> attributes);		// TODO: Move this out of here so that I can use em for SSBOs.
 		void bind();
 
 	private:
@@ -72,6 +74,30 @@ namespace MK {
 		IndexBuffer& operator=(const IndexBuffer&) = delete;
 		IndexBuffer(IndexBuffer&& other) noexcept;
 		IndexBuffer& operator=(IndexBuffer&& other) noexcept;
+
+		void setData(const void* indices, u64 size);
+		void setData(u64 size);
+		void updData(u64 size, const void* data);
+		void bind() const;
+
+	private:
+		void del();
+
+	private:
+		u32 m_id = 0;
+		u32 m_size = 0;
+	};
+
+
+	// Storage Buffer
+	class StorageBuffer {
+	public:
+		StorageBuffer();
+		~StorageBuffer();
+		StorageBuffer(const StorageBuffer&) = delete;
+		StorageBuffer& operator=(const StorageBuffer&) = delete;
+		StorageBuffer(StorageBuffer&& other) noexcept;
+		StorageBuffer& operator=(StorageBuffer&& other) noexcept;
 
 		void setData(const void* indices, u64 size);
 		void setData(u64 size);

@@ -103,7 +103,7 @@ namespace MK {
 	};
 
 	// Interpret engine format to Intenal OpenGL texture format + some other info.
-	TextureOpts MapIntenal(TextureFormat engineFormat);
+	TextureOpts MapInternal(TextureFormat engineFormat);
 
 
 	class Texture : public Asset {
@@ -118,6 +118,7 @@ namespace MK {
 		static Ref<Texture> Create(const TextureCreateConfig& createConfig, const TextureSettings& settings);
 
 		// set a texture's pixel data
+
 		void SetPixelData(std::vector<u8>& pixeldata) const;
 
 		u32 getID() const;															// get the OpenGL texture ID

@@ -16,7 +16,7 @@ namespace MK {
 
 	// Renderer
 
-	// Initialize the global window instance.
+	// Initialize the global renderer instance.
 	Renderer* Renderer::m_instance = nullptr;
 
 	void Renderer::Init() {
@@ -36,7 +36,7 @@ namespace MK {
 		
 		// Load Shaders
 		m_ModelShader = AssetManager::makeShader("Engine/ModelShader", { readF("Project/shaders/model.mksa") });		// This 'readF' thingy is a for now thing. Imma keep this till I have a proper project system.
-		m_SkyBoxShader = AssetManager::makeShader("Engine/SkyBoxShader", { readF("Project/shaders/model.mksa") });
+		m_SkyBoxShader = AssetManager::makeShader("Engine/SkyBoxShader", { readF("Project/shaders/skybox.mksa") });
 		m_GridShader = AssetManager::makeShader("Engine/GridShader", { readF("Project/shaders/grid.mksa") });
 
 
@@ -132,6 +132,15 @@ namespace MK {
 	}
 	void Renderer::end() {
 		if (m_instance == nullptr) return;
+
+		glEnable(GL_DEPTH_TEST);
+		glDepthFunc(GL_LEQUAL);
+		glDepthMask(GL_TRUE);
+		glEnable(GL_CULL_FACE);
+		glCullFace(GL_BACK);
+		glFrontFace(GL_CCW);
+		glEnable(GL_BLEND);
+		glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_DST_ALPHA); 
 
 		//==================== DRAW SKYBOX ====================
 

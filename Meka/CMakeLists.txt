@@ -2,22 +2,29 @@
 # Make the 'Meka' static library
 add_library(Meka STATIC)
 
-target_compile_definitions(Meka PRIVATE YAML_CPP_STATIC_DEFINE)
-set(ASSIMP_BUILD_TESTS OFF)
+target_compile_definitions(Meka PUBLIC
+    GLM_FORCE_RADIANS
+    GLM_FORCE_CTOR_INIT
+    GLM_ENABLE_EXPERIMENTAL
+    YAML_CPP_STATIC_DEFINE
+)
 
 # If the 'CMAKE_BUILD_TYPE' is equal to "Debug", compile and link with the debug stuff enabled.
 if (CMAKE_BUILD_TYPE STREQUAL "Debug")
     target_compile_definitions(Meka PUBLIC __DEBUG__)
-    target_compile_options(Meka PRIVATE
-        -g
-    )
-    target_link_options(Meka PRIVATE
-        -g
-    )
+    target_compile_options(Meka PRIVATE -g )
+    target_link_options(Meka PRIVATE -g )
+else()
+    target_compile_options(Meka PRIVATE -s )
+    target_link_options(Meka PRIVATE -s )
 endif()
 
 # terget the source files
-file(GLOB MekaSrc CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/src/*.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/src/*.c")
+file(GLOB MekaSrc CONFIGURE_DEPENDS
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/*.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/*.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/graphics/*.cpp"
+)
 target_sources(Meka PRIVATE "${MekaSrc}")
 
 target_include_directories(Meka PUBLIC
@@ -35,8 +42,9 @@ target_include_directories(Meka PUBLIC
     "${CMAKE_CURRENT_SOURCE_DIR}/extern/fontAwesome/"
     "${CMAKE_CURRENT_SOURCE_DIR}/extern/yaml-cpp/include/yaml-cpp"
 )
-
+    
 #=============== External libraries ================
+set(ASSIMP_BUILD_TESTS OFF)
 
 # Make 'GLM' static library
 add_library(glm INTERFACE)

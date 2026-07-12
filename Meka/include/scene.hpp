@@ -37,8 +37,8 @@ namespace MK {
 		void OnUpdate(f64 dt);
 
 		// Physics
-		rp3d::PhysicsCommon physicsCommon;
-		rp3d::PhysicsWorld* physicsWorld = nullptr;
+		// rp3d::PhysicsCommon physicsCommon;
+		// rp3d::PhysicsWorld* physicsWorld = nullptr;
 
 	private:
 

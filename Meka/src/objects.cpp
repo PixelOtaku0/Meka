@@ -250,6 +250,53 @@ namespace MK {
 	}
 
 
+	StorageBuffer::StorageBuffer() {
+		glGenBuffers(1, &m_id);
+	}
+	StorageBuffer::~StorageBuffer() {
+		del();
+	}
+	StorageBuffer::StorageBuffer(StorageBuffer&& other) noexcept {
+		m_id = std::exchange(other.m_id, 0);
+	}
+	StorageBuffer& StorageBuffer::operator=(StorageBuffer&& other) noexcept {
+		if (this != &other) {
+			del();
+			m_id = std::exchange(other.m_id, 0);
+		}
+		return *this;
+	}
+
+	void StorageBuffer::setData(const void* indices, u64 size) {
+		bind();
+		glBufferData(GL_SHADER_STORAGE_BUFFER, size, indices, GL_STATIC_DRAW);
+		m_size = size;
+	}
+	void StorageBuffer::setData(u64 size) {
+		bind();
+		glBufferData(GL_ELEMENT_ARRAY_BUFFER, size, nullptr, GL_DYNAMIC_DRAW);
+		m_size = size;
+	}
+	void StorageBuffer::updData(u64 size, const void* data) {
+		if (size == 0) return;
+
+		ASSERT((m_id != 0), "cannot write to invalid SSBO");
+		bind();
+		
+		ASSERT((size <= m_size), "Failed to push index data to the GPU!");
+		glBufferSubData(GL_ELEMENT_ARRAY_BUFFER, 0, size, data);
+	}
+	void StorageBuffer::bind() const {
+		glBindBuffer(GL_SHADER_STORAGE_BUFFER, m_id);
+	}
+	void StorageBuffer::del() {
+		if (m_id != 0) {
+			glDeleteBuffers(1, &m_id);
+			m_id = 0;
+		}
+	}
+
+
 
 
 	FrameBuffer::FrameBuffer() {
@@ -324,7 +371,7 @@ namespace MK {
 
 			// Get the texture format
 			TextureFormat& colorAttachment = m_createConfig.colorAttachments[i];
-			TextureOpts info = MapIntenal(colorAttachment);
+			TextureOpts info = MapInternal(colorAttachment);
 
 			// Generate OpenGL Texture ID
 			u32 texID = 0;
@@ -358,7 +405,7 @@ namespace MK {
 		if (m_createConfig.depthAttachment != TextureFormat::NONE) {
 
 			// Map to OpenGL format
-			TextureOpts info = MapIntenal(m_createConfig.depthAttachment);
+			TextureOpts info = MapInternal(m_createConfig.depthAttachment);
 
 			// figure out type, then create
 			if (!m_createConfig.depthTexture) {
@@ -446,7 +493,7 @@ namespace MK {
 		// select read buffer.
 		glReadBuffer(GL_COLOR_ATTACHMENT0 + index);
 
-		TextureOpts opts = MapIntenal(m_createConfig.colorAttachments[index]);
+		TextureOpts opts = MapInternal(m_createConfig.colorAttachments[index]);
 		std::vector<u8> data(opts.size * w * h, 0);
 
 		glReadPixels(x, y, w, h, GL_FLOAT, GL_UNSIGNED_BYTE, data.data());

@@ -10,9 +10,11 @@ namespace MK {
 		auto e = creatEntity();
 		e.GetComponent<TagComponent>().tag = "Root";
 		m_root = e.m_id;
+
+		std::cout << "Scene::Scene() -> \033[31m" << (std::intptr_t)this << "\033[0m\n";
 	}
 	Scene::~Scene() {
-		std::cout << "Destroying scene\n";
+		std::cout << "Scene::~Scene() -> \033[31m" << (std::intptr_t)this << "\033[0m\n";
 	}
 
 	Entity Scene::creatEntity() {
@@ -36,12 +38,12 @@ namespace MK {
 
 	
 	void Scene::Init() {
-		rp3d::PhysicsWorld::WorldSettings settings = {};
-		physicsWorld = physicsCommon.createPhysicsWorld();
+		// rp3d::PhysicsWorld::WorldSettings settings = {};
+		// physicsWorld = physicsCommon.createPhysicsWorld();
 	}
 	void Scene::Shutdown() {
-		physicsCommon.destroyPhysicsWorld(physicsWorld);
-		physicsWorld = nullptr;
+		// physicsCommon.destroyPhysicsWorld(physicsWorld);
+		// physicsWorld = nullptr;
 	}
 	void Scene::OnUpdate(f64 dt) {
 
@@ -64,24 +66,24 @@ namespace MK {
 
 		// Update the physics world
 		acc += dt;
-		while (acc >= PhysicsTimeStep) {
-			physicsWorld->update(PhysicsTimeStep);
-			acc -= PhysicsTimeStep;
-		}
+		// while (acc >= PhysicsTimeStep) {
+		// 	physicsWorld->update(PhysicsTimeStep);
+		// 	acc -= PhysicsTimeStep;
+		// }
 
 		// Update the rigid bodies
-		for (auto [id, rigidBody, transform] : m_registry.view<RigidBodyComponent, TransformComponent>().each()) {
+		// for (auto [id, rigidBody, transform] : m_registry.view<RigidBodyComponent, TransformComponent>().each()) {
 
 			// get the transformations.
-			rp3d::Transform BodyTransform = rigidBody.body->getTransform();
-			rp3d::Vector3 BodyPosition = BodyTransform.getPosition();
-			rp3d::Quaternion BodyOrientation = BodyTransform.getOrientation();
+		//	rp3d::Transform BodyTransform = rigidBody.body->getTransform();
+		//	rp3d::Vector3 BodyPosition = BodyTransform.getPosition();
+		//	rp3d::Quaternion BodyOrientation = BodyTransform.getOrientation();
 
 			// update the TransformComponent.
-			transform.position = vec3(BodyPosition.x, BodyPosition.y, BodyPosition.z);
-			transform.orientation = quat(BodyOrientation.w, BodyOrientation.x, BodyOrientation.y, BodyOrientation.z);
+		//	transform.position = vec3(BodyPosition.x, BodyPosition.y, BodyPosition.z);
+		//	transform.orientation = quat(BodyOrientation.w, BodyOrientation.x, BodyOrientation.y, BodyOrientation.z);
 
-		}
+		//}
 
 	}
 
