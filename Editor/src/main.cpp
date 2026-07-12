@@ -4,9 +4,15 @@
 #include <graphics/buffer.hpp>
 #include <graphics/vertexArray.hpp>
 
+#include <random>
+
 struct vert {
 	vec2 position;
 	vec2 uv;
+};
+
+struct cols {
+	vec4 col[4];
 };
 
 
@@ -17,14 +23,14 @@ public:
 	virtual void OnAttach() {
 
 		standardShaderHandle = MK::AssetManager::loadShader("Project/shaders/test.mksa");
-		
-		f32 verts[] = {
+
+		std::vector<f32> verts = {
 			 0.5, -0.5,		0.0, 1.0,
 			-0.5, -0.5,		1.0, 1.0,
 			-0.5,  0.5,		1.0, 0.0,
 			 0.5,  0.5,		0.0, 0.0,
 		};
-		u32 indices[] = {
+		std::vector<u32> indices = {
 			0, 1, 2,
 			2, 3, 0
 		};
@@ -37,13 +43,16 @@ public:
 			{ 1, MK::AttributeType::FLOAT2, false, offsetof(vert, uv) }
 		};
 
-		vbo.create(verts, sizeof(verts));
+		vbo.create(verts.data(), verts.size() * sizeof(f32));
 		vao.setVertexBuffer(0, vbo, layout);
 
-		ibo.create(indices, sizeof(indices));
+		ibo.create(indices.data(), indices.size() * sizeof(u32));
 		vao.setIndexBuffer(ibo);
 
 		vao.unbind();
+		
+		// Reserve some GPU memory for this buffer thingy
+		sbo.create(sizeof(cols), MK::BufferUsage::DYNAMIC);
 
 	}
 	virtual void OnEvent(MK::Event& e) {
@@ -56,11 +65,31 @@ public:
 	}
 	virtual void OnUpdate(f32 dt) {
 
+		acc += dt;
+
 		glClear(GL_COLOR_BUFFER_BIT);
-		glClearColor(0.1f, 0.1f, 0.1f, 1.0f);
+		glClearColor(0.2f, 0.1f, 0.3f, 1.0f);
 
 		Ref<MK::Shader> standardShader = MK::AssetManager::getShader(standardShaderHandle);
 		standardShader->bind();
+
+		if (acc > 1.0) {
+			cols data = {};
+			std::uniform_real_distribution<f32> distrib(0.0f, 1.0f);
+
+			for (u64 i = 0; i < 4; i++) {
+				data.col[i].r = distrib(gen);
+				data.col[i].g = distrib(gen);
+				data.col[i].b = distrib(gen);
+				data.col[i].a = 1.0f;
+			}
+
+			sbo.setData(&data, sizeof(data), 0);
+
+			acc = 0.0;
+		}
+
+		sbo.bindBase(0);
 
 		vao.bind();
 		glDrawElements(GL_TRIANGLES, ibo.count(), GL_UNSIGNED_INT, (const void*)0);
@@ -74,6 +103,13 @@ private:
 	MK::_VertexArray vao;
 	MK::_VertexBuffer vbo;
 	MK::_IndexBuffer ibo;
+
+	MK::_StorageBuffer sbo;
+	
+	std::random_device rd;
+	std::mt19937 gen = std::mt19937(rd());
+
+	f64 acc = 0.0;
 
 };
 

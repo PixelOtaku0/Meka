@@ -96,17 +96,12 @@ namespace MK {
         _VertexBuffer() = default;
         ~_VertexBuffer() = default;
         
-        void create(u64 size, BufferUsage usage = BufferUsage::STATIC);
-        void create(const void* data, u64 size, BufferUsage usage = BufferUsage::STATIC);
-
         template<typename T>
         void create(std::span<const T> data, BufferUsage usage = BufferUsage::STATIC) {
-            create(
-                data.data(),
-                data.size_bytes(),
-                usage
-            );
+            create( data.data(), data.size_bytes(), usage );
         }
+        void create(u64 size, BufferUsage usage = BufferUsage::STATIC);
+        void create(const void* data, u64 size, BufferUsage usage = BufferUsage::STATIC);
     };
 
 
@@ -117,17 +112,13 @@ namespace MK {
         _IndexBuffer() = default;
         ~_IndexBuffer() = default;
         
+        template<typename T>
+        void create(std::span<const T> data, BufferUsage usage = BufferUsage::STATIC) {
+            create( data.data(), data.size_bytes(), usage );
+        }
         void create(u64 size, BufferUsage usage = BufferUsage::STATIC);
         void create(const void* data, u64 size, BufferUsage usage = BufferUsage::STATIC);
 
-        template<typename T>
-        void create(std::span<const T> data, BufferUsage usage = BufferUsage::STATIC) {
-            create(
-                data.data(),
-                data.size_bytes(),
-                usage
-            );
-        }
 
         [[nodiscard]] u32 count() const { return static_cast<u32>(m_size / sizeof(u32)); }
     };
@@ -140,17 +131,13 @@ namespace MK {
         _StorageBuffer() = default;
         ~_StorageBuffer() = default;
         
-        void create(u64 size, BufferUsage usage = BufferUsage::STATIC);
-        void create(const void* data, u64 size, BufferUsage usage = BufferUsage::STATIC);
-
         template<typename T>
         void create(std::span<const T> data, BufferUsage usage = BufferUsage::STATIC) {
-            create(
-                data.data(),
-                data.size_bytes(),
-                usage
-            );
+            create( data.data(), data.size_bytes(), usage );
         }
+        void create(u64 size, BufferUsage usage = BufferUsage::STATIC);
+        void create(const void* data, u64 size, BufferUsage usage = BufferUsage::STATIC);
+        
 
         void bindBase(u32 binding);
         void bindRange(u32 binding, i32 offset, u64 size);
