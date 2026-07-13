@@ -7,6 +7,9 @@
 #include "texture.hpp"
 #include "components.hpp"
 
+#include "graphics/vertexArray.hpp"
+#include "graphics/buffer.hpp"
+
 namespace MK {
 
 	// A structure representing a command to draw a single mesh.
@@ -59,13 +62,13 @@ namespace MK {
 		std::vector<DrawCmd> m_drawCommands;														// Stores commands collected during a frame to draw models.
 
 		// Environment stuff
-		VertexArray m_skyBoxVAO;
-		VertexBuffer m_skyBoxVBO;
-		IndexBuffer m_skyBoxIBO;
+		_VertexArray m_skyBoxVAO;
+		_VertexBuffer m_skyBoxVBO;
+		_IndexBuffer m_skyBoxIBO;
 		
-		VertexArray m_gridVAO;
-		VertexBuffer m_gridVBO;
-		IndexBuffer m_gridIBO;
+		_VertexArray m_gridVAO;
+		_VertexBuffer m_gridVBO;
+		_IndexBuffer m_gridIBO;
 	};
 
 } // MK

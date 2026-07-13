@@ -50,7 +50,6 @@ namespace MK {
 		LayerStack m_layerStack;
 
 		Ref<ImGuiLayer> m_imGuiLayer = nullptr;
-		Ref<UI::UIRenderer> m_renderer = nullptr;
 	};
 
 	// Create an application

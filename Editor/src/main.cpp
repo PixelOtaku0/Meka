@@ -1,9 +1,6 @@
 #include <Meka/Meka.hpp>
 #include <Editor.hpp>
 
-#include <graphics/buffer.hpp>
-#include <graphics/vertexArray.hpp>
-
 #include <random>
 
 struct vert {
@@ -128,7 +125,7 @@ i32 main(i32 argc, char** argv) {
 	spec.ProjectPath = path(argv[1]).lexically_normal();
 
 	MK::Application::Init(spec);
-	MK::Application::pushLayer(MakeRef<test>());
+	MK::Application::pushLayer(MakeRef<MK::Editor>());
 	MK::Application::Run();
 	MK::Application::Shutdown();
 

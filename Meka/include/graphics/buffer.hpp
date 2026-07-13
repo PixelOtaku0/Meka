@@ -4,6 +4,11 @@
 
 namespace MK {
 
+    class Buffer;
+    class _VertexBuffer;
+    class _IndexBuffer;
+    class _StorageBuffer;
+
     /*
     Gives a hint to the GPU on what to optimize a buffer for:
         - `STATIC` for buffers that aren't expected to be updated.
@@ -18,6 +23,7 @@ namespace MK {
         STREAM
     };
 
+
     /*
     Tells the GPU how a buffer will be used:
         - `READ` for when one wants to read from a buffer.
@@ -27,15 +33,14 @@ namespace MK {
         READ,
         WRITE
     };
-
-
-    class Buffer;
-    class _VertexBuffer;
-    class _IndexBuffer;
-    class _StorageBuffer;
-
-
-    // The base class for `Meka`'s abstractions of common OpenGL buffer objects.
+    
+    
+    /*
+    The base class for the `Meka`'s abstractions of common OpenGL buffer objects,
+    of which include the `VertexBuffer`, `IndexBuffer`, and `StorageBuffer`. The
+    user cannot use this directly as certain functionality is hidden behind
+    private/protected methods.
+    */
     class Buffer {
         friend class _VertexBuffer;
         friend class _IndexBuffer;
@@ -48,8 +53,8 @@ namespace MK {
         Buffer(const Buffer&) = delete;
         Buffer& operator=(const Buffer&) = delete;
 
-        Buffer(const Buffer&& other) noexcept;
-        Buffer& operator=(const Buffer&& other) noexcept;
+        Buffer(Buffer&& other) noexcept;
+        Buffer& operator=(Buffer&& other) noexcept;
 
         void destroy();
 
@@ -90,11 +95,22 @@ namespace MK {
 
 
 
-    // An abstraction/wrapper of an OpenGL vertex buffer object
+    /*
+    The `VertexBuffer` manages a raw array of unformatted memory residing directly on the GPU.
+    This buffer is specifically optimized for sending geometry information to video memory
+    once in order to avoid sending data between the CPU and GPU every frame and thus reduces
+    overhead.
+    */
     class _VertexBuffer : public Buffer {
     public:
         _VertexBuffer() = default;
         ~_VertexBuffer() = default;
+
+        _VertexBuffer(const _VertexBuffer&) = delete;
+        _VertexBuffer& operator=(const _VertexBuffer&) = delete;
+
+        _VertexBuffer(_VertexBuffer&& other) noexcept = default;
+        _VertexBuffer& operator=(_VertexBuffer&& other) noexcept = default;
         
         template<typename T>
         void create(std::span<const T> data, BufferUsage usage = BufferUsage::STATIC) {
@@ -106,11 +122,20 @@ namespace MK {
 
 
     
-    // An abstraction/wrapper of an OpenGL element array buffer object
+    /*
+    The `IndexBuffer` manages a buffer target in OpenGL used to store indices that determine the
+    order in which vertices should be rendered. This will be used along with a `VertexBuffer`.
+    */
     class _IndexBuffer : public Buffer {
     public:
         _IndexBuffer() = default;
         ~_IndexBuffer() = default;
+        
+        _IndexBuffer(const _IndexBuffer&) = delete;
+        _IndexBuffer& operator=(const _IndexBuffer&) = delete;
+
+        _IndexBuffer(_IndexBuffer&& other) noexcept = default;
+        _IndexBuffer& operator=(_IndexBuffer&& other) noexcept = default;
         
         template<typename T>
         void create(std::span<const T> data, BufferUsage usage = BufferUsage::STATIC) {
@@ -125,11 +150,21 @@ namespace MK {
 
     
     
-    // An abstraction/wrapper of an OpenGL shader storage buffer object
+    /*
+    The `StorageBuffer` manages an abitrary array of memory that resides in the GPU which can be
+    read from or written too by shader programs. This provides one flexible data access for
+    advanced rendering techniques.
+    */
     class _StorageBuffer : public Buffer {
     public:
         _StorageBuffer() = default;
         ~_StorageBuffer() = default;
+        
+        _StorageBuffer(const _StorageBuffer&) = delete;
+        _StorageBuffer& operator=(const _StorageBuffer&) = delete;
+
+        _StorageBuffer(_StorageBuffer&& other) noexcept = default;
+        _StorageBuffer& operator=(_StorageBuffer&& other) noexcept = default;
         
         template<typename T>
         void create(std::span<const T> data, BufferUsage usage = BufferUsage::STATIC) {

@@ -94,12 +94,19 @@ namespace MK {
 		};
 
 		m_skyBoxVAO.bind();
-		m_skyBoxVBO.bind();
-		m_skyBoxVBO.setData(cubeVerts, sizeof(cubeVerts));
-		m_skyBoxVBO.setLayout({ AttribType::FLOAT3 });
-		m_skyBoxIBO.bind();
-		m_skyBoxIBO.setData(cubeIndices, sizeof(cubeIndices));
-		m_skyBoxVAO.bind();
+
+		VertexLayout skyBoxLayout = {};
+		skyBoxLayout.attributes = {
+			{ 0, AttributeType::FLOAT3, false, 0 }
+		};
+
+		m_skyBoxVBO.create(cubeVerts, sizeof(cubeVerts));
+		m_skyBoxVAO.setVertexBuffer(0, m_skyBoxVBO, skyBoxLayout);
+
+		m_skyBoxIBO.create(cubeIndices, sizeof(cubeIndices));
+		m_skyBoxVAO.setIndexBuffer(m_skyBoxIBO);
+
+		m_skyBoxVAO.unbind();
 
 
 
@@ -116,12 +123,19 @@ namespace MK {
 		};
 
 		m_gridVAO.bind();
-		m_gridVBO.bind();
-		m_gridVBO.setData(planeVerts, sizeof(planeVerts));
-		m_gridVBO.setLayout({ AttribType::FLOAT3 });
-		m_gridIBO.bind();
-		m_gridIBO.setData(planeIndices, sizeof(planeIndices));
-		m_gridVAO.bind();
+
+		VertexLayout gridLayout = {};
+		gridLayout.attributes = {
+			{ 0, AttributeType::FLOAT3, false, 0 }
+		};
+
+		m_gridVBO.create(planeVerts, sizeof(planeVerts));
+		m_gridVAO.setVertexBuffer(0, m_skyBoxVBO, gridLayout);
+
+		m_gridIBO.create(planeIndices, sizeof(planeIndices));
+		m_gridVAO.setIndexBuffer(m_skyBoxIBO);
+
+		m_gridVAO.unbind();
 
 	}
 
@@ -159,8 +173,6 @@ namespace MK {
 		// Draw Skybox
 		glDepthMask(GL_FALSE);
 		m_instance->m_skyBoxVAO.bind();
-		m_instance->m_skyBoxVBO.bind();
-		m_instance->m_skyBoxIBO.bind();
 		glDrawElements(GL_TRIANGLES, 36, GL_UNSIGNED_INT, (const void*)0);
 		m_instance->m_skyBoxVAO.unbind();
 		glDepthMask(GL_TRUE);
@@ -176,8 +188,6 @@ namespace MK {
 
 		glDisable(GL_CULL_FACE);
 		m_instance->m_gridVAO.bind();
-		m_instance->m_gridVBO.bind();
-		m_instance->m_gridIBO.bind();
 		glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_INT, (const void*)0);
 		m_instance->m_gridVAO.unbind();
 		glEnable(GL_CULL_FACE);
@@ -223,7 +233,6 @@ namespace MK {
 
 				// bind OpenGL wrappers
 				mesh.vao.bind();
-				mesh.vbo.bind();
 
 				// Set the Entity ID.
 				shader->SetInt("u_entityID", drawCmd.id);			// TODO: instead of just sending the entityID, also send the model index and some other flags. I think I could do this through bit packing.

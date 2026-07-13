@@ -1,13 +1,15 @@
 #pragma once
 
 #include "core.hpp"
-#include "objects.hpp"
 #include "asset_base.hpp"
 #include "material.hpp"
 
 #include <assimp/Importer.hpp>
 #include <assimp/scene.h>
 #include <assimp/postprocess.h>
+
+#include "graphics/vertexArray.hpp"
+#include "graphics/buffer.hpp"
 
 namespace MK {
 
@@ -36,12 +38,13 @@ namespace MK {
 		friend class Renderer;
 	public:
 		Mesh() = default;
-		Mesh(const Mesh&) = delete;
-		Mesh& operator=(const Mesh&) = delete;
-		Mesh(Mesh&&) = default;
-		Mesh& operator=(Mesh&&) = default;
+		~Mesh() = default;
+        
+        Mesh(const Mesh&) = delete;
+        Mesh& operator=(const Mesh&) = delete;
 
-		void del();	// delete mesh data.
+        Mesh(Mesh&& other) noexcept = default;
+        Mesh& operator=(Mesh&& other) noexcept = default;
 
 		// The material of the mesh.
 		AssetHandle material = {};
@@ -55,9 +58,9 @@ namespace MK {
 		std::vector<AssetHandle> textures;
 
 		// OpenGL wrappers
-		VertexBuffer vbo;
-		IndexBuffer ibo;
-		VertexArray vao;
+		_VertexArray vao;
+		_VertexBuffer vbo;
+		_IndexBuffer ibo;
 	};
 
 

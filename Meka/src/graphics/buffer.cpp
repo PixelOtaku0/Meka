@@ -27,22 +27,23 @@ namespace MK {
     Buffer::~Buffer() {
         destroy();
     }
-    Buffer::Buffer(const Buffer&& other) noexcept {
-        m_handle = std::exchange(m_handle, 0);
-        m_target = std::exchange(m_target, 0);
-        m_size = std::exchange(m_size, 0);
-        m_usage = std::exchange(m_usage, BufferUsage::STATIC);
+    Buffer::Buffer(Buffer&& other) noexcept {
+
+        m_handle    = std::exchange(other.m_handle, 0);
+        m_target    = std::exchange(other.m_target, 0);
+        m_size      = std::exchange(other.m_size, 0);
+        m_usage     = std::exchange(other.m_usage, BufferUsage::STATIC);
     }
-    Buffer& Buffer::operator=(const Buffer&& other) noexcept {
-        if (this == &other) return (*this);
+    Buffer& Buffer::operator=(Buffer&& other) noexcept {
 
-        destroy();
-        
-        m_handle = std::exchange(m_handle, 0);
-        m_target = std::exchange(m_target, 0);
-        m_size = std::exchange(m_size, 0);
-        m_usage = std::exchange(m_usage, BufferUsage::STATIC);
-
+        if (this != &other) {
+            destroy();
+            
+            m_handle    = std::exchange(other.m_handle, 0);
+            m_target    = std::exchange(other.m_target, 0);
+            m_size      = std::exchange(other.m_size, 0);
+            m_usage     = std::exchange(other.m_usage, BufferUsage::STATIC);
+        }
         return (*this);
     }
 

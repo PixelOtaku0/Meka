@@ -10,41 +10,31 @@ namespace MK {
 		: position(position), normal(normal), uv(uv), bary(bary) {}
 
 	// Mesh
-	void Mesh::del() {
-		std::cout << "\033[31mDeleting mesh!\033[0m\n";
-	}
-
 	void Mesh::setupMesh() {
-
-		// bind vertex array.
+		
 		vao.bind();
 
-		// bind and setup vertex buffer.
-		vbo.bind();
-		vbo.setData(vertices.data(), vertices.size() * sizeof(Vertex3D));
-		vbo.setLayout({
-			AttribType::FLOAT3,
-			AttribType::FLOAT3,
-			AttribType::FLOAT2,
-			AttribType::FLOAT2
-		});
+		VertexLayout layout = {};
+		layout.attributes = {
+			{ 0, AttributeType::FLOAT3, false, offsetof(Vertex3D, position) },
+			{ 1, AttributeType::FLOAT3, false, offsetof(Vertex3D, normal) },
+			{ 2, AttributeType::FLOAT2, false, offsetof(Vertex3D, uv) },
+			{ 3, AttributeType::FLOAT2, false, offsetof(Vertex3D, bary) }
+		};
 
-		// bind and setup index buffer.
-		ibo.bind();
-		ibo.setData(indices.data(), indices.size() * sizeof(u32));
+		vbo.create(vertices.data(), vertices.size() * sizeof(Vertex3D));
+		vao.setVertexBuffer(0, vbo, layout);
 
-		// unbind vertex array.
-		vao.unbind();
+		ibo.create(indices.data(), indices.size() * sizeof(u32));
+		vao.setIndexBuffer(ibo);
 	}
 
 
 
 	// Model
 	Model::~Model() {
-		std::cout << "\033[1;31mDestroying model!\033[0m\n";
-		for (auto& [name, mesh] : meshes) mesh.del();
-	}
 
+	}
 	Ref<Model> Model::Load(path modelPath, const ModelLoadConfig& loadConfig) {
 
 		// Create importer
@@ -80,7 +70,7 @@ namespace MK {
 	}
 
 	void Model::processMesh(aiMesh* assimp_mesh, const aiScene* assimp_scene) {
-
+		
 		Mesh mesh = {};
 
 		// Process Geometry.

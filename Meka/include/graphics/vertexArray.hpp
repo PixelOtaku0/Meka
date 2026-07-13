@@ -57,8 +57,8 @@ namespace MK {
         _VertexArray(const _VertexArray&) = delete;
         _VertexArray& operator=(const _VertexArray&) = delete;
 
-        _VertexArray(const _VertexArray&& other) noexcept;
-        _VertexArray& operator=(const _VertexArray&& other) noexcept;
+        _VertexArray(_VertexArray&& other) noexcept;
+        _VertexArray& operator=(_VertexArray&& other) noexcept;
 
         void destroy();
 

@@ -130,13 +130,15 @@ namespace MK {
     _VertexArray::~_VertexArray() {
         destroy();
     }
-    _VertexArray::_VertexArray(const _VertexArray&& other) noexcept {
-        m_handle = std::exchange(m_handle, 0);
+    _VertexArray::_VertexArray(_VertexArray&& other) noexcept {
+        m_handle = std::exchange(other.m_handle, 0);
     }
-    _VertexArray& _VertexArray::operator=(const _VertexArray&& other) noexcept {
-        if (this == &other) return (*this);
-        destroy();
-        m_handle = std::exchange(m_handle, 0);
+    _VertexArray& _VertexArray::operator=(_VertexArray&& other) noexcept {
+        if (this != &other) {
+            destroy();
+
+            m_handle = std::exchange(other.m_handle, 0);
+        }
         return (*this);
     }
 

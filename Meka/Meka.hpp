@@ -8,9 +8,13 @@
 #include "include/event.hpp"
 #include "include/input.hpp"
 #include "include/layer.hpp"
-#include "include/objects.hpp"
 #include "include/window.hpp"
 #include "include/renderer.hpp"
+
+// Graphics
+#include "graphics/vertexArray.hpp"
+#include "graphics/buffer.hpp"
+#include "graphics/framebuffer.hpp"
 
 // Scene
 #include "include/camera.hpp"
@@ -25,8 +29,3 @@
 #include "include/font.hpp"
 #include "include/model.hpp"
 #include "include/scripts.hpp"
-
-// UI
-#include "include/ui_widgets.hpp"
-#include "include/ui_builder.hpp"
-#include "include/ui_renderer.hpp"

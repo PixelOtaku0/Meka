@@ -25,7 +25,6 @@ namespace MK {
 			m_instance->m_projectPath = spec.ProjectPath;
 			m_instance->m_imGuiLayer = MakeRef<ImGuiLayer>();
 			pushOverlay(m_instance->m_imGuiLayer);
-			m_instance->m_renderer = MakeRef<UI::UIRenderer>();
 		}
 	}
 
