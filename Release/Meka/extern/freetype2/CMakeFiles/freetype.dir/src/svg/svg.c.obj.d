@@ -1,0 +1,65 @@
+Meka/extern/freetype2/CMakeFiles/freetype.dir/src/svg/svg.c.obj: \
+ C:\Dev\Meka\Meka\extern\freetype2\src\svg\svg.c \
+ C:\Dev\Meka\Meka\extern\freetype2\src\svg\svgtypes.h \
+ C:/Dev/Meka/Meka/extern/freetype2/include/ft2build.h \
+ C:/Dev/Meka/Meka/extern/freetype2/include/freetype/config/ftheader.h \
+ C:/Dev/Meka/Meka/extern/freetype2/include/freetype/internal/ftobjs.h \
+ C:/Dev/Meka/Meka/extern/freetype2/include/freetype/ftrender.h \
+ C:/Dev/Meka/Meka/extern/freetype2/include/freetype/ftmodapi.h \
+ C:/Dev/Meka/Meka/extern/freetype2/include/freetype/freetype.h \
+ C:/Dev/Meka/Release/Meka/extern/freetype2/include/freetype/config/ftconfig.h \
+ C:/Dev/Meka/Release/Meka/extern/freetype2/include/freetype/config/ftoption.h \
+ C:/Dev/Meka/Meka/extern/freetype2/include/freetype/config/ftstdlib.h \
+ C:/msys64/mingw64/lib/gcc/x86_64-w64-mingw32/15.1.0/include/stddef.h \
+ C:/msys64/mingw64/include/stddef.h C:/msys64/mingw64/include/crtdefs.h \
+ C:/msys64/mingw64/include/corecrt.h C:/msys64/mingw64/include/_mingw.h \
+ C:/msys64/mingw64/include/_mingw_mac.h \
+ C:/msys64/mingw64/include/_mingw_secapi.h \
+ C:/msys64/mingw64/include/vadefs.h \
+ C:/msys64/mingw64/include/sdks/_mingw_ddk.h \
+ C:/msys64/mingw64/lib/gcc/x86_64-w64-mingw32/15.1.0/include/limits.h \
+ C:/msys64/mingw64/lib/gcc/x86_64-w64-mingw32/15.1.0/include/syslimits.h \
+ C:/msys64/mingw64/include/limits.h C:/msys64/mingw64/include/string.h \
+ C:/msys64/mingw64/include/sec_api/string_s.h \
+ C:/msys64/mingw64/include/stdio.h \
+ C:/msys64/mingw64/include/corecrt_stdio_config.h \
+ C:/msys64/mingw64/include/_mingw_off_t.h \
+ C:/msys64/mingw64/include/swprintf.inl \
+ C:/msys64/mingw64/include/sec_api/stdio_s.h \
+ C:/msys64/mingw64/include/stdlib.h \
+ C:/msys64/mingw64/include/corecrt_wstdlib.h \
+ C:/msys64/mingw64/include/sec_api/stdlib_s.h \
+ C:/msys64/mingw64/include/malloc.h \
+ C:/msys64/mingw64/lib/gcc/x86_64-w64-mingw32/15.1.0/include/mm_malloc.h \
+ C:/msys64/mingw64/include/errno.h C:/msys64/mingw64/include/setjmp.h \
+ C:/msys64/mingw64/lib/gcc/x86_64-w64-mingw32/15.1.0/include/stdarg.h \
+ C:/msys64/mingw64/include/stdarg.h \
+ C:/msys64/mingw64/include/_mingw_stdarg.h \
+ C:/Dev/Meka/Meka/extern/freetype2/include/freetype/config/integer-types.h \
+ C:/Dev/Meka/Meka/extern/freetype2/include/freetype/config/public-macros.h \
+ C:/Dev/Meka/Meka/extern/freetype2/include/freetype/config/mac-support.h \
+ C:/Dev/Meka/Meka/extern/freetype2/include/freetype/fttypes.h \
+ C:/Dev/Meka/Meka/extern/freetype2/include/freetype/ftsystem.h \
+ C:/Dev/Meka/Meka/extern/freetype2/include/freetype/ftimage.h \
+ C:/Dev/Meka/Meka/extern/freetype2/include/freetype/fterrors.h \
+ C:/Dev/Meka/Meka/extern/freetype2/include/freetype/ftmoderr.h \
+ C:/Dev/Meka/Meka/extern/freetype2/include/freetype/fterrdef.h \
+ C:/Dev/Meka/Meka/extern/freetype2/include/freetype/ftglyph.h \
+ C:/Dev/Meka/Meka/extern/freetype2/include/freetype/ftsizes.h \
+ C:/Dev/Meka/Meka/extern/freetype2/include/freetype/ftlcdfil.h \
+ C:/Dev/Meka/Meka/extern/freetype2/include/freetype/ftparams.h \
+ C:/Dev/Meka/Meka/extern/freetype2/include/freetype/internal/ftmemory.h \
+ C:/Dev/Meka/Meka/extern/freetype2/include/freetype/internal/compiler-macros.h \
+ C:/Dev/Meka/Meka/extern/freetype2/include/freetype/internal/ftgloadr.h \
+ C:/Dev/Meka/Meka/extern/freetype2/include/freetype/internal/ftdrv.h \
+ C:/Dev/Meka/Meka/extern/freetype2/include/freetype/internal/autohint.h \
+ C:/Dev/Meka/Meka/extern/freetype2/include/freetype/internal/ftserv.h \
+ C:/Dev/Meka/Meka/extern/freetype2/include/freetype/internal/ftcalc.h \
+ C:/Dev/Meka/Meka/extern/freetype2/include/freetype/ftincrem.h \
+ C:/Dev/Meka/Meka/extern/freetype2/include/freetype/otsvg.h \
+ C:\Dev\Meka\Meka\extern\freetype2\src\svg\ftsvg.c \
+ C:/Dev/Meka/Meka/extern/freetype2/include/freetype/internal/ftdebug.h \
+ C:/Dev/Meka/Meka/extern/freetype2/include/freetype/internal/services/svprop.h \
+ C:/Dev/Meka/Meka/extern/freetype2/include/freetype/internal/svginterface.h \
+ C:/Dev/Meka/Meka/extern/freetype2/include/freetype/ftbbox.h \
+ C:\Dev\Meka\Meka\extern\freetype2\src\svg\ftsvg.h

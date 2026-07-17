@@ -99,43 +99,43 @@ namespace MK {
 
 
     
-    void _VertexBuffer::create(u64 size, BufferUsage usage) {
+    void VertexBuffer::create(u64 size, BufferUsage usage) {
         _setup(GL_ARRAY_BUFFER, size, usage);
     }
-    void _VertexBuffer::create(const void* data, u64 size, BufferUsage usage) {
+    void VertexBuffer::create(const void* data, u64 size, BufferUsage usage) {
         _setup(GL_ARRAY_BUFFER, data, size, usage);
     }
 
 
 
     
-    void _IndexBuffer::create(u64 size, BufferUsage usage) {
+    void IndexBuffer::create(u64 size, BufferUsage usage) {
         _setup(GL_ELEMENT_ARRAY_BUFFER, size, usage);
     }
-    void _IndexBuffer::create(const void* data, u64 size, BufferUsage usage) {
+    void IndexBuffer::create(const void* data, u64 size, BufferUsage usage) {
         _setup(GL_ELEMENT_ARRAY_BUFFER, data, size, usage);
     }
 
 
     
-    void _StorageBuffer::create(u64 size, BufferUsage usage) {
+    void StorageBuffer::create(u64 size, BufferUsage usage) {
         _setup(GL_SHADER_STORAGE_BUFFER, size, usage);
     }
-    void _StorageBuffer::create(const void* data, u64 size, BufferUsage usage) {
+    void StorageBuffer::create(const void* data, u64 size, BufferUsage usage) {
         _setup(GL_SHADER_STORAGE_BUFFER, data, size, usage);
     }
     
-    void _StorageBuffer::bindBase(u32 binding) {
+    void StorageBuffer::bindBase(u32 binding) {
         glBindBufferBase(GL_SHADER_STORAGE_BUFFER, binding, m_handle);
     }
-    void _StorageBuffer::bindRange(u32 binding, i32 offset, u64 size) {
+    void StorageBuffer::bindRange(u32 binding, i32 offset, u64 size) {
         glBindBufferRange(GL_SHADER_STORAGE_BUFFER, binding, m_handle, offset, size);
     }
 
-    void _StorageBuffer::clear(u32 internalFormat, u32 format, u32 type, const void* data) {
+    void StorageBuffer::clear(u32 internalFormat, u32 format, u32 type, const void* data) {
         glClearNamedBufferData(m_handle, internalFormat, format, type, data);
     }
-    void _StorageBuffer::getData(void* data, u64 size, u64 offset) {
+    void StorageBuffer::getData(void* data, u64 size, u64 offset) {
         glGetNamedBufferSubData(m_handle, offset, size, data);
     }
 

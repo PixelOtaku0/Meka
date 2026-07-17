@@ -5,9 +5,9 @@
 namespace MK {
 
     class Buffer;
-    class _VertexBuffer;
-    class _IndexBuffer;
-    class _StorageBuffer;
+    class VertexBuffer;
+    class IndexBuffer;
+    class StorageBuffer;
 
     /*
     Gives a hint to the GPU on what to optimize a buffer for:
@@ -42,9 +42,9 @@ namespace MK {
     private/protected methods.
     */
     class Buffer {
-        friend class _VertexBuffer;
-        friend class _IndexBuffer;
-        friend class _StorageBuffer;
+        friend class VertexBuffer;
+        friend class IndexBuffer;
+        friend class StorageBuffer;
     public:
 
         Buffer() = default;
@@ -101,16 +101,16 @@ namespace MK {
     once in order to avoid sending data between the CPU and GPU every frame and thus reduces
     overhead.
     */
-    class _VertexBuffer : public Buffer {
+    class VertexBuffer : public Buffer {
     public:
-        _VertexBuffer() = default;
-        ~_VertexBuffer() = default;
+        VertexBuffer() = default;
+        ~VertexBuffer() = default;
 
-        _VertexBuffer(const _VertexBuffer&) = delete;
-        _VertexBuffer& operator=(const _VertexBuffer&) = delete;
+        VertexBuffer(const VertexBuffer&) = delete;
+        VertexBuffer& operator=(const VertexBuffer&) = delete;
 
-        _VertexBuffer(_VertexBuffer&& other) noexcept = default;
-        _VertexBuffer& operator=(_VertexBuffer&& other) noexcept = default;
+        VertexBuffer(VertexBuffer&& other) noexcept = default;
+        VertexBuffer& operator=(VertexBuffer&& other) noexcept = default;
         
         template<typename T>
         void create(std::span<const T> data, BufferUsage usage = BufferUsage::STATIC) {
@@ -126,16 +126,16 @@ namespace MK {
     The `IndexBuffer` manages a buffer target in OpenGL used to store indices that determine the
     order in which vertices should be rendered. This will be used along with a `VertexBuffer`.
     */
-    class _IndexBuffer : public Buffer {
+    class IndexBuffer : public Buffer {
     public:
-        _IndexBuffer() = default;
-        ~_IndexBuffer() = default;
+        IndexBuffer() = default;
+        ~IndexBuffer() = default;
         
-        _IndexBuffer(const _IndexBuffer&) = delete;
-        _IndexBuffer& operator=(const _IndexBuffer&) = delete;
+        IndexBuffer(const IndexBuffer&) = delete;
+        IndexBuffer& operator=(const IndexBuffer&) = delete;
 
-        _IndexBuffer(_IndexBuffer&& other) noexcept = default;
-        _IndexBuffer& operator=(_IndexBuffer&& other) noexcept = default;
+        IndexBuffer(IndexBuffer&& other) noexcept = default;
+        IndexBuffer& operator=(IndexBuffer&& other) noexcept = default;
         
         template<typename T>
         void create(std::span<const T> data, BufferUsage usage = BufferUsage::STATIC) {
@@ -155,16 +155,16 @@ namespace MK {
     read from or written too by shader programs. This provides one flexible data access for
     advanced rendering techniques.
     */
-    class _StorageBuffer : public Buffer {
+    class StorageBuffer : public Buffer {
     public:
-        _StorageBuffer() = default;
-        ~_StorageBuffer() = default;
+        StorageBuffer() = default;
+        ~StorageBuffer() = default;
         
-        _StorageBuffer(const _StorageBuffer&) = delete;
-        _StorageBuffer& operator=(const _StorageBuffer&) = delete;
+        StorageBuffer(const StorageBuffer&) = delete;
+        StorageBuffer& operator=(const StorageBuffer&) = delete;
 
-        _StorageBuffer(_StorageBuffer&& other) noexcept = default;
-        _StorageBuffer& operator=(_StorageBuffer&& other) noexcept = default;
+        StorageBuffer(StorageBuffer&& other) noexcept = default;
+        StorageBuffer& operator=(StorageBuffer&& other) noexcept = default;
         
         template<typename T>
         void create(std::span<const T> data, BufferUsage usage = BufferUsage::STATIC) {

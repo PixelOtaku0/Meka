@@ -49,24 +49,24 @@ namespace MK {
 
 
     // The OpenGL Vertex Array Object Wrapper
-    class _VertexArray {
+    class VertexArray {
     public:
-        _VertexArray();
-        virtual ~_VertexArray();
+        VertexArray();
+        virtual ~VertexArray();
         
-        _VertexArray(const _VertexArray&) = delete;
-        _VertexArray& operator=(const _VertexArray&) = delete;
+        VertexArray(const VertexArray&) = delete;
+        VertexArray& operator=(const VertexArray&) = delete;
 
-        _VertexArray(_VertexArray&& other) noexcept;
-        _VertexArray& operator=(_VertexArray&& other) noexcept;
+        VertexArray(VertexArray&& other) noexcept;
+        VertexArray& operator=(VertexArray&& other) noexcept;
 
         void destroy();
 
         void bind();
         void unbind();
 
-        void setVertexBuffer(u32 binding, const class _VertexBuffer& buffer, const VertexLayout& layout);
-        void setIndexBuffer(const class _IndexBuffer& buffer);
+        void setVertexBuffer(u32 binding, const class VertexBuffer& buffer, const VertexLayout& layout);
+        void setIndexBuffer(const class IndexBuffer& buffer);
 
         [[nodiscard]] u32 handle() const { return m_handle; }
 

@@ -123,17 +123,17 @@ namespace MK {
     }
 
     
-    _VertexArray::_VertexArray() {
+    VertexArray::VertexArray() {
         destroy();
         glCreateVertexArrays(1, &m_handle);
     }
-    _VertexArray::~_VertexArray() {
+    VertexArray::~VertexArray() {
         destroy();
     }
-    _VertexArray::_VertexArray(_VertexArray&& other) noexcept {
+    VertexArray::VertexArray(VertexArray&& other) noexcept {
         m_handle = std::exchange(other.m_handle, 0);
     }
-    _VertexArray& _VertexArray::operator=(_VertexArray&& other) noexcept {
+    VertexArray& VertexArray::operator=(VertexArray&& other) noexcept {
         if (this != &other) {
             destroy();
 
@@ -142,21 +142,21 @@ namespace MK {
         return (*this);
     }
 
-    void _VertexArray::destroy() {
+    void VertexArray::destroy() {
         if (m_handle) {
             glDeleteVertexArrays(1, &m_handle);
             m_handle = 0;
         }
     }
 
-    void _VertexArray::bind() {
+    void VertexArray::bind() {
         glBindVertexArray(m_handle);
     }
-    void _VertexArray::unbind() {
+    void VertexArray::unbind() {
         glBindVertexArray(0);
     }
     
-    void _VertexArray::setVertexBuffer(u32 binding, const _VertexBuffer& buffer, const VertexLayout& layout) {
+    void VertexArray::setVertexBuffer(u32 binding, const VertexBuffer& buffer, const VertexLayout& layout) {
 
         // Calculate the stride
 		u32 stride = 0;
@@ -207,7 +207,7 @@ namespace MK {
             );
         }
     }
-    void _VertexArray::setIndexBuffer(const _IndexBuffer& buffer) {
+    void VertexArray::setIndexBuffer(const IndexBuffer& buffer) {
         glVertexArrayElementBuffer(
             m_handle,
             buffer.handle()

@@ -62,13 +62,13 @@ namespace MK {
 		std::vector<DrawCmd> m_drawCommands;														// Stores commands collected during a frame to draw models.
 
 		// Environment stuff
-		_VertexArray m_skyBoxVAO;
-		_VertexBuffer m_skyBoxVBO;
-		_IndexBuffer m_skyBoxIBO;
+		VertexArray m_skyBoxVAO;
+		VertexBuffer m_skyBoxVBO;
+		IndexBuffer m_skyBoxIBO;
 		
-		_VertexArray m_gridVAO;
-		_VertexBuffer m_gridVBO;
-		_IndexBuffer m_gridIBO;
+		VertexArray m_gridVAO;
+		VertexBuffer m_gridVBO;
+		IndexBuffer m_gridIBO;
 	};
 
 } // MK

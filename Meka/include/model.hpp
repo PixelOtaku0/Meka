@@ -58,9 +58,9 @@ namespace MK {
 		std::vector<AssetHandle> textures;
 
 		// OpenGL wrappers
-		_VertexArray vao;
-		_VertexBuffer vbo;
-		_IndexBuffer ibo;
+		VertexArray vao;
+		VertexBuffer vbo;
+		IndexBuffer ibo;
 	};
 
 
