@@ -210,7 +210,7 @@ namespace MK {
 		Window::setViewport(size.x, size.y);
 
 		// Clear viewport framebuffer.
-		glClearColor(0.0f, 0.0f, 0.0f, 1.0f);
+		glClearColor(0.2f, 0.1f, 0.3f, 1.0f);
 		glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 
 		// Clear entity ID buffer.
@@ -218,10 +218,10 @@ namespace MK {
 		glClearTexImage(m_viewport.getFrameBuffer().getColorAttachmentID(1), 0, GL_RED_INTEGER, GL_UNSIGNED_INT, &v);
 
 		// draw stuff
-		RenderScene env = {};
-		env.viewPos = m_camController.getPos();
-		env.view = m_camController.getView();
-		env.proj = m_camController.getProj();
+		RenderData data = {};
+		data.viewPos = m_camController.getPos();
+		data.view = m_camController.getView();
+		data.proj = m_camController.getProj();
 
 		for (auto [id, transformComponent, lightComponent] : m_context.scene->get().view<TransformComponent, LightComponent>().each()) {
 
@@ -229,14 +229,14 @@ namespace MK {
 			lightComponent.lightVector = (lightComponent.lightVector.w == 0.0f) ?
 				vec4(vec3(0.0f, 1.0f, 0.0f) * transformComponent.orientation, 0.0f) :
 				vec4(transformComponent.position, 1.0f);
-			env.lights.push_back(lightComponent);
+			data.lights.push_back(lightComponent);
 		}
 
-		Renderer::begin(env);
+		Renderer::begin();
 		for (auto [id, transformComponent, modelComponent] : m_context.scene->get().view<TransformComponent, ModelComponent>().each()) {
 			Renderer::submit(static_cast<u32>(id), modelComponent.handle, transformComponent, Entity(id, m_context.scene.get()) == m_context.selectedEntity);
 		}
-		Renderer::end();
+		Renderer::end(data);
 
 		// Unbind frame buffer.
 		m_viewport.unbind();

@@ -103,6 +103,9 @@ Scoped<_T> MakeScoped(Args... args) {
 #define KiB(n) n * (1 << 10)  // returns the number of bytes in 'n' KiBs.
 #define MiB(n) n * (1 << 20)  // returns the number of bytes in 'n' MiBs.
 #define GiB(n) n * (1 << 30)  // returns the number of bytes in 'n' GiBs.
+#define TiB(n) n * (1 << 40)  // returns the number of bytes in 'n' TiBs.
+#define PiB(n) n * (1 << 50)  // returns the number of bytes in 'n' PiBs.
+#define EiB(n) n * (1 << 60)  // returns the number of bytes in 'n' EiBs.
 
 // get a typename as a string.
 template<typename T> const char* __getTypeName();

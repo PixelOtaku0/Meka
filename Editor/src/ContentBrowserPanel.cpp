@@ -84,6 +84,7 @@ namespace MK {
 
 					}
 
+					str formattedSize = formatBytes(size);
 					if (handle) {
 
 						// drag and drop items.
@@ -106,7 +107,7 @@ namespace MK {
 
 						// draw tooltip.
 						if (ImGui::BeginItemTooltip()) {
-							ImGui::Text("name: %s\nsize: %d\nhandle: %d", name.c_str(), size, handle.id);
+							ImGui::Text("name: %s\nsize: %s\nhandle: %d", name.c_str(), formattedSize.c_str(), handle.id);
 							ImGui::EndTooltip();
 						}
 					}
@@ -114,7 +115,7 @@ namespace MK {
 
 						// draw tooltip.
 						if (ImGui::BeginItemTooltip()) {
-							ImGui::Text("name: %s\nsize: %d", name.c_str(), size);
+							ImGui::Text("name: %s\nsize: %s", name.c_str(), formattedSize.c_str());
 							ImGui::EndTooltip();
 						}
 					}

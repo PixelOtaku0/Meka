@@ -12,29 +12,31 @@
 
 namespace MK {
 
+	constexpr u32 maxLights = 1024;		// 1024 lights should take about 64MiB of GPU memory.
+
 	// A structure representing a command to draw a single mesh.
 	struct DrawCmd {
 		u32 id = 0;
 		bool selected = false;
-		AssetHandle handle = {};													// The asset handle of the model.
+		Ref<Model> model = nullptr;													// The model to be rendered.
 		TransformComponent transform = {};											// The object's transform.
 
 		DrawCmd() = default;
-		DrawCmd(u32 id, AssetHandle handle, const TransformComponent& transform, bool outline);
+		DrawCmd(u32 id, Ref<Model> model, const TransformComponent& transform, bool selected);
 	};
 
-	// data about the environment as well as the camera needed to render the scene.
-	// TODO: Rename this, or create an environment component like in Godot. Also, I wanna add the sundirection here.
-	struct RenderScene {
+	/*
+	Contains all the data required to render stuff
+	*/
+	struct RenderData {
 
-		// Lights
+		// The lights in the scene
 		std::vector<LightComponent> lights;
 
-		// Camera
+		// The camera data
 		mat4 proj = mat4(1.0f);
 		mat4 view = mat4(1.0f);
 		vec3 viewPos = vec3(0.0f);
-
 	};
 
 
@@ -44,8 +46,8 @@ namespace MK {
 		static void Init();
 		static void Shutdown();
 
-		static void begin(const RenderScene& sceneData);																// begin render data collection for the frame.
-		static void end();																								// end renderer data collection and draw.
+		static void begin();																							// begin render data collection for the frame.
+		static void end(const RenderData& data);																		// end renderer data collection and draw.
 		static void submit(u32 id, AssetHandle handle, const TransformComponent& transform, bool selected = false);		// submit a handle model for rendering.
 
 		static void clear();
@@ -54,21 +56,9 @@ namespace MK {
 		Renderer();
 		static Renderer* m_instance;
 
-		AssetHandle m_ModelShader;																	// A handle to a generic model shader.
-		AssetHandle m_SkyBoxShader;																	// A handle to the skybox shader.
-		AssetHandle m_GridShader;																	// A handle to the grid shader.
-
-		RenderScene m_sceneData;																	// Data required to render the scene.
+		AssetHandle m_modelShader;																	// A handle to a generic model shader.
 		std::vector<DrawCmd> m_drawCommands;														// Stores commands collected during a frame to draw models.
-
-		// Environment stuff
-		VertexArray m_skyBoxVAO;
-		VertexBuffer m_skyBoxVBO;
-		IndexBuffer m_skyBoxIBO;
-		
-		VertexArray m_gridVAO;
-		VertexBuffer m_gridVBO;
-		IndexBuffer m_gridIBO;
+		StorageBuffer m_lightSBO;																	// Used for sending the light data to the GPU more efficiently.
 	};
 
 } // MK

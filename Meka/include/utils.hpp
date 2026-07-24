@@ -29,6 +29,8 @@ namespace MK {
     str CharMul(char _char, u32 count);
     str StringMul(str _str, u32 count);
 
+    str formatBytes(u64 bytes);
+
     // read from a file then return a string from the file comntents.
     str readF(path p);
 

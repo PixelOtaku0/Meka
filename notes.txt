@@ -1,17 +1,16 @@
-Alright, I want to put considerable thought and care toward the renderer improvement. currently, in my editor's
-update method, I do the following:
+Alright, so here's how my editor's 'OnUpdate(...)' method:
 
 ```
 void Editor::OnUpdate(f32 dt) {
 
-	// Update. TODO: also add a scene update thingy here.
+	// Update 
 	m_camController.update(m_context.scene, dt);
 
 	// Clear default frame buffer attachments.
 	glClearColor(0.0f, 0.0f, 0.0f, 1.0f);
 	glClear(GL_COLOR_BUFFER_BIT);
 
-	// Bind viewport frame buffer.
+	// Bind frame buffer.
 	m_viewport.bind();
 	ivec2 size = m_viewport.getSize();
 	Window::setViewport(size.x, size.y);
@@ -22,16 +21,17 @@ void Editor::OnUpdate(f32 dt) {
 
 	// Clear entity ID buffer.
 	GLuint v = UINT32_MAX;
-	glClearTexImage(m_viewport.getFrameBuffer().getColorAttachmentID(1), 0, GL_RED_INTEGER, GL_UNSIGNED_INT, &v);   // TODO: add a method to the `FrameBuffer` which allows one to clear a specific buffer, or add it to the renderer so that it can apply to the default framebuffer as well 
+	glClearTexImage(m_viewport.getFrameBuffer().getColorAttachmentID(1), 0, GL_RED_INTEGER, GL_UNSIGNED_INT, &v);
 
 	// draw stuff
-	RenderScene env = {};   // TODO: rename this `RenderScene` thingy, or add something similar to a `WorldEnvironmentComponent` kinda like in Godot.
+	RenderScene env = {};
 	env.viewPos = m_camController.getPos();
 	env.view = m_camController.getView();
 	env.proj = m_camController.getProj();
 
 	for (auto [id, transformComponent, lightComponent] : m_context.scene->get().view<TransformComponent, LightComponent>().each()) {
-		// update light vector based on it's type (POINT or DIRECTIONAL). TODO: later this should be written to a `StorageBuffer`
+
+		// update light vector based on it's type (POINT or DIRECTIONAL).
 		lightComponent.lightVector = (lightComponent.lightVector.w == 0.0f) ?
 			vec4(vec3(0.0f, 1.0f, 0.0f) * transformComponent.orientation, 0.0f) :
 			vec4(transformComponent.position, 1.0f);
@@ -40,22 +40,18 @@ void Editor::OnUpdate(f32 dt) {
 
 	Renderer::begin(env);
 	for (auto [id, transformComponent, modelComponent] : m_context.scene->get().view<TransformComponent, ModelComponent>().each()) {
-        // TODO: in addition to the selected flag, the renderer should also add some flags to the id (e.g. mesh handle) for selectable meshes, etc.
 		Renderer::submit(static_cast<u32>(id), modelComponent.handle, transformComponent, Entity(id, m_context.scene.get()) == m_context.selectedEntity);
 	}
-
 	Renderer::end();
 
 	// Unbind frame buffer.
 	m_viewport.unbind();
 	Window::resetViewport();
+
 }
 ```
 
-This all works but there's too much raw OpenGL everywhere. I'll need to decide how exactly the `Renderer` is to be used for other applications as well because
-currently it seems as though it's being written specifically for the Editor but it's a singleton subsystem within the engine. Another thing I need help with is
-the actuall `Renderer::end()` thingy where stuff gets flushed. Here's the code:
-
+Then here's my renderer Implementation
 
 renderer.cpp
 ```
@@ -155,12 +151,19 @@ namespace MK {
 		};
 
 		m_skyBoxVAO.bind();
-		m_skyBoxVBO.bind();
-		m_skyBoxVBO.setData(cubeVerts, sizeof(cubeVerts));
-		m_skyBoxVBO.setLayout({ AttribType::FLOAT3 });
-		m_skyBoxIBO.bind();
-		m_skyBoxIBO.setData(cubeIndices, sizeof(cubeIndices));
-		m_skyBoxVAO.bind();
+
+		VertexLayout skyBoxLayout = {};
+		skyBoxLayout.attributes = {
+			{ 0, AttributeType::FLOAT3, false, 0 }
+		};
+
+		m_skyBoxVBO.create(cubeVerts, sizeof(cubeVerts));
+		m_skyBoxVAO.setVertexBuffer(0, m_skyBoxVBO, skyBoxLayout);
+
+		m_skyBoxIBO.create(cubeIndices, sizeof(cubeIndices));
+		m_skyBoxVAO.setIndexBuffer(m_skyBoxIBO);
+
+		m_skyBoxVAO.unbind();
 
 
 
@@ -177,12 +180,19 @@ namespace MK {
 		};
 
 		m_gridVAO.bind();
-		m_gridVBO.bind();
-		m_gridVBO.setData(planeVerts, sizeof(planeVerts));
-		m_gridVBO.setLayout({ AttribType::FLOAT3 });
-		m_gridIBO.bind();
-		m_gridIBO.setData(planeIndices, sizeof(planeIndices));
-		m_gridVAO.bind();
+
+		VertexLayout gridLayout = {};
+		gridLayout.attributes = {
+			{ 0, AttributeType::FLOAT3, false, 0 }
+		};
+
+		m_gridVBO.create(planeVerts, sizeof(planeVerts));
+		m_gridVAO.setVertexBuffer(0, m_skyBoxVBO, gridLayout);
+
+		m_gridIBO.create(planeIndices, sizeof(planeIndices));
+		m_gridVAO.setIndexBuffer(m_skyBoxIBO);
+
+		m_gridVAO.unbind();
 
 	}
 
@@ -205,9 +215,6 @@ namespace MK {
 
 		//==================== DRAW SKYBOX ====================
 
-        // TODO: I wanna get all the DIRECTIONAL lights and renderer a light disk for em in the skybox
-        // TODO: Since the compute shaders are now working, I would like to create an octMap thingy for skybox, and shadow textures.
-
 		Ref<Shader> shader = AssetManager::getShader(m_instance->m_SkyBoxShader);
 
 		shader->bind();
@@ -223,8 +230,6 @@ namespace MK {
 		// Draw Skybox
 		glDepthMask(GL_FALSE);
 		m_instance->m_skyBoxVAO.bind();
-		m_instance->m_skyBoxVBO.bind();
-		m_instance->m_skyBoxIBO.bind();
 		glDrawElements(GL_TRIANGLES, 36, GL_UNSIGNED_INT, (const void*)0);
 		m_instance->m_skyBoxVAO.unbind();
 		glDepthMask(GL_TRUE);
@@ -240,8 +245,6 @@ namespace MK {
 
 		glDisable(GL_CULL_FACE);
 		m_instance->m_gridVAO.bind();
-		m_instance->m_gridVBO.bind();
-		m_instance->m_gridIBO.bind();
 		glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_INT, (const void*)0);
 		m_instance->m_gridVAO.unbind();
 		glEnable(GL_CULL_FACE);
@@ -287,7 +290,6 @@ namespace MK {
 
 				// bind OpenGL wrappers
 				mesh.vao.bind();
-				mesh.vbo.bind();
 
 				// Set the Entity ID.
 				shader->SetInt("u_entityID", drawCmd.id);			// TODO: instead of just sending the entityID, also send the model index and some other flags. I think I could do this through bit packing.
@@ -304,8 +306,8 @@ namespace MK {
 				shader->SetFloat("u_shininess", material->getShininess());
 
 				// Draw Stuff
-				glDrawArrays(GL_TRIANGLES, 0, static_cast<u32>(mesh.vertices.size()));		// TODO: go back to using 'glDrawElements' or even 'glDrawElementsInstanced' for the same model.
-				// glDrawElements(GL_TRIANGLES, static_cast<u32>(mesh.indices.size()), GL_UNSIGNED_INT, (const void*)0);
+				// glDrawArrays(GL_TRIANGLES, 0, static_cast<u32>(mesh.vertices.size()));		// TODO: go back to using 'glDrawElements' or even 'glDrawElementsInstanced' for the same model.
+				glDrawElements(GL_TRIANGLES, static_cast<u32>(mesh.indices.size()), GL_UNSIGNED_INT, (const void*)0);
 
 				// unbind OpenGL wrapers
 				mesh.vao.unbind();
@@ -328,3 +330,6 @@ namespace MK {
 
 } // MK
 ```
+
+could u please go through this and suggest what I could change and stuff. Also, I wanna make a super simple forward+ / tiled forward renderer for the renderer.
+I've already gotten Compute shaders and SSBOs working with my OpenGL abstractions.

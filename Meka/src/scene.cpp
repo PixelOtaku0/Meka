@@ -10,12 +10,8 @@ namespace MK {
 		auto e = creatEntity();
 		e.GetComponent<TagComponent>().tag = "Root";
 		m_root = e.m_id;
-
-		std::cout << "Scene::Scene() -> \033[31m" << (std::intptr_t)this << "\033[0m\n";
 	}
-	Scene::~Scene() {
-		std::cout << "Scene::~Scene() -> \033[31m" << (std::intptr_t)this << "\033[0m\n";
-	}
+	Scene::~Scene() {}
 
 	Entity Scene::creatEntity() {
 		Entity e = { m_registry.create(), this };
@@ -53,8 +49,11 @@ namespace MK {
 			// if the script isn't bound to a script object, just ignore it.
 			if (!script.script) continue;
 
-			// The script object needs a reference to entity to work.
-			// If the entity reference is null, save entity handle then call script's 'OnCreate()' method
+			/*
+			The script object needs a reference to the entity in order to have access to it's members
+			and manipulate it. If the entity reference is null, store the entity reference in the script
+			object then call the `OnCreate()` method.
+			*/
 			if (!script.script->m_entity) {
 				script.script->m_entity = { id, this };
 				script.script->OnCreate();

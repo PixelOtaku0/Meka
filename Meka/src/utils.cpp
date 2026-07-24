@@ -26,6 +26,16 @@ namespace MK {
         return result;
     }
 
+    str formatBytes(u64 bytes) {
+        constexpr std::array units { "B", "KiB", "MiB", "GiB", "TiB", "PiB", "EiB" };
+        f64 size = static_cast<f64>(bytes);
+
+        u64 i = std::min(static_cast<u64>(std::floor(std::log2(size) / 10)), 6ULL);     // min( floor( log(size, 1024)), 6 )
+        u64 b = static_cast<u64>(size / std::pow(2.0, i * 10));                         // size / pow(1024, i)
+
+        return (i == 0) ? std::format("{}{}", b, units[i]) : std::format("{:.2f}{}", b, units[i]);
+    }
+
     str readF(path p) {
         ASSERT(std::filesystem::exists(p), "The given filepath does not exist");
 

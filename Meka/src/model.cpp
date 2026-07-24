@@ -6,8 +6,8 @@
 namespace MK {
 
 	// Vertex3D
-	Vertex3D::Vertex3D(std::array<f32, 3> position, std::array<f32, 3> normal, std::array<f32, 2> uv, std::array<f32, 2> bary)
-		: position(position), normal(normal), uv(uv), bary(bary) {}
+	Vertex3D::Vertex3D(std::array<f32, 3> position, std::array<f32, 3> normal, std::array<f32, 2> uv)
+		: position(position), normal(normal), uv(uv) {}
 
 	// Mesh
 	void Mesh::setupMesh() {
@@ -18,8 +18,7 @@ namespace MK {
 		layout.attributes = {
 			{ 0, AttributeType::FLOAT3, false, offsetof(Vertex3D, position) },
 			{ 1, AttributeType::FLOAT3, false, offsetof(Vertex3D, normal) },
-			{ 2, AttributeType::FLOAT2, false, offsetof(Vertex3D, uv) },
-			{ 3, AttributeType::FLOAT2, false, offsetof(Vertex3D, bary) }
+			{ 2, AttributeType::FLOAT2, false, offsetof(Vertex3D, uv) }
 		};
 
 		vbo.create(vertices.data(), vertices.size() * sizeof(Vertex3D));
@@ -70,44 +69,44 @@ namespace MK {
 	}
 
 	void Model::processMesh(aiMesh* assimp_mesh, const aiScene* assimp_scene) {
-		
+
 		Mesh mesh = {};
 
-		// Process Geometry.
-		for (u64 i = 0; i < assimp_mesh->mNumFaces; i++) {
-			aiFace face = assimp_mesh->mFaces[i];
+		// Get Vertices.
+		for (u64 i = 0; i < assimp_mesh->mNumVertices; i++) {
+			
+			Vertex3D vertex = {};
 
-			for (u64 j = 0; j < face.mNumIndices; j++) {
-				u64 index = face.mIndices[j];
+			// Position
+			vertex.position[0] = assimp_mesh->mVertices[i].x;
+			vertex.position[1] = assimp_mesh->mVertices[i].y;
+			vertex.position[2] = assimp_mesh->mVertices[i].z;
 
-				// Create Vertex
-				Vertex3D vertex = {};
+			// Normal
+			vertex.normal[0] = assimp_mesh->mNormals[i].x;
+			vertex.normal[1] = assimp_mesh->mNormals[i].y;
+			vertex.normal[2] = assimp_mesh->mNormals[i].z;
 
-				// Position
-				vertex.position[0] = assimp_mesh->mVertices[index].x;
-				vertex.position[1] = assimp_mesh->mVertices[index].y;
-				vertex.position[2] = assimp_mesh->mVertices[index].z;
-
-				// Normal
-				vertex.normal[0] = assimp_mesh->mNormals[index].x;
-				vertex.normal[1] = assimp_mesh->mNormals[index].y;
-				vertex.normal[2] = assimp_mesh->mNormals[index].z;
-
-				// UV
-				if (assimp_mesh->mTextureCoords[0]) {
-					vertex.uv[0] = assimp_mesh->mTextureCoords[0][index].x;
-					vertex.uv[1] = assimp_mesh->mTextureCoords[0][index].y;
-				}
-
-				// Barycentric Index
-				vertex.bary = { static_cast<f32>(j), 0.0f };
-
-				// Add vertex to mesh
-				mesh.vertices.push_back(vertex);
+			// UV
+			if (assimp_mesh->mTextureCoords[0]) {
+				vertex.uv[0] = assimp_mesh->mTextureCoords[0][i].x;
+				vertex.uv[1] = assimp_mesh->mTextureCoords[0][i].y;
 			}
+			
+			// Add vertex to mesh
+			mesh.vertices.push_back(vertex);
 		}
 
-		// Process Materials
+		// Get Indices
+    	for ( unsigned int i = 0; i < assimp_mesh->mNumFaces; i++ ) {
+        	aiFace face = assimp_mesh->mFaces[i];
+
+        	for ( unsigned int j = 0; j < face.mNumIndices; j++ ) {
+            	mesh.indices.push_back( face.mIndices[j] );
+        	};
+    	};
+
+		// Get Materials
 		if (assimp_mesh->mMaterialIndex >= 0) {
 			aiMaterial* assimp_material = assimp_scene->mMaterials[assimp_mesh->mMaterialIndex];
 
