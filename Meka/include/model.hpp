@@ -24,11 +24,12 @@ namespace MK {
 	// A point in space with an X, Y, and Z coordinate plus some extra information.
 	struct Vertex3D {
 		std::array<f32, 3> position = { 0.0f, 0.0f, 0.0f };
+		std::array<f32, 3> tangent = { 0.0f, 0.0f, 0.0f };
+		std::array<f32, 3> bitangent = { 0.0f, 0.0f, 0.0f };
 		std::array<f32, 3> normal = { 0.0f, 0.0f, 0.0f };
 		std::array<f32, 2> uv = { 0.0f, 0.0f };
 
 		Vertex3D() = default;
-		Vertex3D(std::array<f32, 3> position, std::array<f32, 3> normal, std::array<f32, 2> uv);
 	};
 
 	// Contains all the information needed to draw a mesh, this includes the vertices, indicies, textures, etc.
@@ -75,13 +76,12 @@ namespace MK {
 		std::unordered_map<str, Mesh>& getMeshes() { return meshes; }
 
 	private:
-		void processNode(aiNode* assimp_node, const aiScene* assimp_scene);													// Process a node from the scene heirachy
-		void processMesh(aiMesh* assimp_mesh, const aiScene* assimp_scene);													// Process a mesh
-		AssetHandle loadMaterialTextures(aiMaterial* assimp_material, aiTextureType type, const aiScene* assimp_scene);		// Load textures.
+		void processNode(path directory, aiNode* assimp_node, const aiScene* assimp_scene);													// Process a node from the scene heirachy
+		void processMesh(path directory, aiMesh* assimp_mesh, const aiScene* assimp_scene);													// Process a mesh
+		AssetHandle loadMaterialTextures(path directory, aiMaterial* assimp_material, aiTextureType type, const aiScene* assimp_scene);		// Load textures.
 		
 	private:
 		std::unordered_map<str, Mesh> meshes;
-		path directory = "";
 	};
 
 } // MK

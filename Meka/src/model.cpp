@@ -5,10 +5,6 @@
 
 namespace MK {
 
-	// Vertex3D
-	Vertex3D::Vertex3D(std::array<f32, 3> position, std::array<f32, 3> normal, std::array<f32, 2> uv)
-		: position(position), normal(normal), uv(uv) {}
-
 	// Mesh
 	void Mesh::setupMesh() {
 		
@@ -17,8 +13,10 @@ namespace MK {
 		VertexLayout layout = {};
 		layout.attributes = {
 			{ 0, AttributeType::FLOAT3, false, offsetof(Vertex3D, position) },
-			{ 1, AttributeType::FLOAT3, false, offsetof(Vertex3D, normal) },
-			{ 2, AttributeType::FLOAT2, false, offsetof(Vertex3D, uv) }
+			{ 1, AttributeType::FLOAT3, false, offsetof(Vertex3D, tangent) },
+			{ 2, AttributeType::FLOAT3, false, offsetof(Vertex3D, bitangent) },
+			{ 3, AttributeType::FLOAT3, false, offsetof(Vertex3D, normal) },
+			{ 4, AttributeType::FLOAT2, false, offsetof(Vertex3D, uv) }
 		};
 
 		vbo.create(vertices.data(), vertices.size() * sizeof(Vertex3D));
@@ -38,37 +36,34 @@ namespace MK {
 
 		// Create importer
 		Scoped<Assimp::Importer> importer = MakeScoped<Assimp::Importer>();
-		const aiScene* scene = importer->ReadFile(modelPath.string(), aiProcess_Triangulate);
+		const aiScene* scene = importer->ReadFile(modelPath.string(), aiProcess_Triangulate | aiProcess_CalcTangentSpace | aiProcess_JoinIdenticalVertices);
 
 		// Check if the model was loaded successfully.
 		if (!scene || scene->mFlags & AI_SCENE_FLAGS_INCOMPLETE || !scene->mRootNode)
 			ASSERT(0, "Failed to load scene from the file: '" + modelPath.string() + "'\n[Assimp] " + importer->GetErrorString());
 
 		// Process root node and recursively process children.
-		std::cout << "\nLoading mesh from '" << modelPath << "'\n";
 		Ref<Model> model = MakeRef<Model>();
-		model->directory = modelPath;
-		model->processNode(scene->mRootNode, scene);
-		std::cout << "Successfully loaded mesh: \033[32m'" << modelPath << "'\033[0m\n";
+		model->processNode(modelPath, scene->mRootNode, scene);
 
 		// return model
 		return model;
 	}
 
-	void Model::processNode(aiNode* assimp_node, const aiScene* assimp_scene) {
+	void Model::processNode(path directory, aiNode* assimp_node, const aiScene* assimp_scene) {
 
 		// if the current node has any meshes, process then add them.
 		for (unsigned int i = 0; i < assimp_node->mNumMeshes; i++) {
-			processMesh(assimp_scene->mMeshes[assimp_node->mMeshes[i]], assimp_scene);
+			processMesh(directory, assimp_scene->mMeshes[assimp_node->mMeshes[i]], assimp_scene);
 		};
 
 		// Process children of Meshes
 		for (unsigned int i = 0; i < assimp_node->mNumChildren; i++) {
-			processNode(assimp_node->mChildren[i], assimp_scene);
+			processNode(directory, assimp_node->mChildren[i], assimp_scene);
 		};
 	}
 
-	void Model::processMesh(aiMesh* assimp_mesh, const aiScene* assimp_scene) {
+	void Model::processMesh(path directory, aiMesh* assimp_mesh, const aiScene* assimp_scene) {
 
 		Mesh mesh = {};
 
@@ -81,6 +76,16 @@ namespace MK {
 			vertex.position[0] = assimp_mesh->mVertices[i].x;
 			vertex.position[1] = assimp_mesh->mVertices[i].y;
 			vertex.position[2] = assimp_mesh->mVertices[i].z;
+			
+			// Tangent
+			vertex.tangent[0] = assimp_mesh->mTangents[i].x;
+			vertex.tangent[1] = assimp_mesh->mTangents[i].y;
+			vertex.tangent[2] = assimp_mesh->mTangents[i].z;
+			
+			// Bitangent
+			vertex.bitangent[0] = assimp_mesh->mBitangents[i].x;
+			vertex.bitangent[1] = assimp_mesh->mBitangents[i].y;
+			vertex.bitangent[2] = assimp_mesh->mBitangents[i].z;
 
 			// Normal
 			vertex.normal[0] = assimp_mesh->mNormals[i].x;
@@ -88,10 +93,8 @@ namespace MK {
 			vertex.normal[2] = assimp_mesh->mNormals[i].z;
 
 			// UV
-			if (assimp_mesh->mTextureCoords[0]) {
-				vertex.uv[0] = assimp_mesh->mTextureCoords[0][i].x;
-				vertex.uv[1] = assimp_mesh->mTextureCoords[0][i].y;
-			}
+			vertex.uv[0] = (assimp_mesh->mTextureCoords[0]) ? assimp_mesh->mTextureCoords[0][i].x : 0.0f;
+			vertex.uv[1] = (assimp_mesh->mTextureCoords[0]) ? assimp_mesh->mTextureCoords[0][i].y : 0.0f;
 			
 			// Add vertex to mesh
 			mesh.vertices.push_back(vertex);
@@ -113,15 +116,15 @@ namespace MK {
 			mesh.material = AssetManager::makeMaterial(directory / "material", {});
 			Ref<Material> material = AssetManager::getMaterial(mesh.material);
 
-			material->getDiffuse() = loadMaterialTextures(assimp_material, aiTextureType_DIFFUSE, assimp_scene);
-			material->getSpecular() = loadMaterialTextures(assimp_material, aiTextureType_SPECULAR, assimp_scene);
+			material->getDiffuse() = loadMaterialTextures(directory, assimp_material, aiTextureType_DIFFUSE, assimp_scene);
+			material->getSpecular() = loadMaterialTextures(directory, assimp_material, aiTextureType_SPECULAR, assimp_scene);
 		};
 
 		// Setup mesh
 		mesh.setupMesh();
 		meshes[assimp_mesh->mName.C_Str()] = std::move(mesh);
 	}
-	AssetHandle Model::loadMaterialTextures(aiMaterial* assimp_material, aiTextureType type, const aiScene* assimp_scene) {
+	AssetHandle Model::loadMaterialTextures(path directory, aiMaterial* assimp_material, aiTextureType type, const aiScene* assimp_scene) {
 
 		// Just return the default white texture handle if there is no material texture of this type.
 		if (assimp_material->GetTextureCount(type) < 1) return AssetManager::getDefaultTexture();

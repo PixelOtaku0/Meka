@@ -22,7 +22,6 @@ namespace MK {
 	// Information related to an Asset. May be used when reloading assets.
 	struct AssetMetadata {
 
-		// The asset's type. The asset could either be loaded from disk or generated proceedurally.
 		enum class AssetSource : u8 {
 			PROCEDURAL,		// created within the engine but can appear in the content browser.
 			PROJECT,		// to be view within the content browser.
@@ -57,7 +56,7 @@ namespace MK {
 		virtual ~Asset() = default;
 
 		// return the handle to be used to reference this Asset
-		const AssetHandle getHandle() const;
+		AssetHandle getHandle() { return m_handle; };
 
 	private:
 		AssetHandle m_handle = {};
