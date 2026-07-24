@@ -2,7 +2,6 @@
 
 #include "core.hpp"
 #include "assets.hpp"
-#include "camera.hpp"
 #include "scripts.hpp"
 #include <reactphysics3d/reactphysics3d.h>
 
@@ -10,13 +9,26 @@ namespace MK {
 
 	// These act like a your 'eyes' in the game world. It contains the FOV, clipping info, projection, etc. all required for the renderer to know what to draw and from what vantage point.
 	struct CameraComponent {
-		Cam cam = {};
-		
+
+		bool delta = false;
 		bool is_primary = false;
 		bool is_movable = false;
 		bool is_rotatable = false;
 
-		CameraComponent(const Cam& camera = {});
+		f32 asp = 1.0f;
+		f32 fov = 1.0f;
+		f32 near_clip = 1.0f;
+		f32 far_clip = 1.0f;
+		
+		CameraComponent() = default;
+		
+		mat4 GetProj();
+		
+	private:
+		void Recalculate();
+
+	private:
+		mat4 m_projection = { 1.0f };
 	};
 
 

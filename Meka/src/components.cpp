@@ -1,9 +1,16 @@
 #include <components.hpp>
 
 namespace MK {
+	
+	void CameraComponent::Recalculate() {
+		m_projection = glm::perspective(fov, asp, near_clip, far_clip);
+		delta = false;
+	}
+	mat4 CameraComponent::GetProj() {
+		if (delta) Recalculate();
+		return m_projection;
+	}
 
-	CameraComponent::CameraComponent(const Cam& camera)
-		: cam(camera) {}
 
 	TagComponent::TagComponent(const str& tag)
 		: tag(tag) {}

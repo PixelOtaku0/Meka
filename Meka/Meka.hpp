@@ -17,7 +17,6 @@
 #include "graphics/framebuffer.hpp"
 
 // Scene
-#include "include/camera.hpp"
 #include "include/scene.hpp"
 #include "include/components.hpp"
 

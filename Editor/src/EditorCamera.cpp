@@ -5,11 +5,11 @@ namespace MK {
 	EditorCamController::EditorCamController() {
 
 		// initialize the default camera.
-		m_camera.cam.asp = 1.0f;
-		m_camera.cam.fov = PI / 3;
-		m_camera.cam.near_clip = 0.1f;
-		m_camera.cam.far_clip = 1000.0f;
-		m_camera.cam.delta = true;
+		m_camera.asp = 1.0f;
+		m_camera.fov = PI / 3;
+		m_camera.near_clip = 0.1f;
+		m_camera.far_clip = 1000.0f;
+		m_camera.delta = true;
 
 		// initialize settings
 		m_camera.is_primary = true;
@@ -72,16 +72,16 @@ namespace MK {
 		}
 
 		// update the view and projection matrices
-		m_proj = activeCamera->cam.GetProj();
+		m_proj = activeCamera->GetProj();
 		m_view = glm::lookAt(activeTransform->position, activeTransform->position + m_forward, m_up);
 	}
 	void EditorCamController::updateAspect(Ref<Scene> scene, f32 asp) {
-		m_camera.cam.asp = asp;
-		m_camera.cam.delta = true;
+		m_camera.asp = asp;
+		m_camera.delta = true;
 
 		for (auto [entity, cam] : scene->get().view<CameraComponent>().each()) {
-			cam.cam.asp = asp;
-			cam.cam.delta = true;
+			cam.asp = asp;
+			cam.delta = true;
 		}
 	}
 

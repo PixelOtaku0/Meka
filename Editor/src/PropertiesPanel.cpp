@@ -45,10 +45,10 @@ namespace MK {
 					drawCheckBox("Primary", c.is_primary);
 
 					// Camera settings
-					drawDragFloat("Aspect", c.cam.asp, 1.0f);               // TODO: Add a toggle for the aspect ratio changing thingy.
-					drawDragFloat("FOV", c.cam.fov, 60.0f);
-					drawDragFloat("Near", c.cam.near_clip, 0.001f);
-					drawDragFloat("Far", c.cam.far_clip, 1000.0f);
+					drawDragFloat("Aspect", c.asp, 1.0f);               // TODO: Add a toggle for the aspect ratio changing thingy.
+					drawDragFloat("FOV", c.fov, 60.0f);
+					drawDragFloat("Near", c.near_clip, 0.001f);
+					drawDragFloat("Far", c.far_clip, 1000.0f);
 					});
 
 					// Light Component

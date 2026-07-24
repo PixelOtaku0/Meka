@@ -1,7 +1,6 @@
 #pragma once
 
 #include "core.hpp"
-#include "camera.hpp"
 #include "assets.hpp"
 #include "model.hpp"
 #include "texture.hpp"
