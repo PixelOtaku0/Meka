@@ -47,7 +47,6 @@ namespace MK {
 		// Default
 		static AssetView getView(AssetHandle handle);
 		static AssetHandle getDefaultTexture();
-		static AssetHandle getDefaultMaterial();
 
 	private:
 		void loadMetadata(path p);

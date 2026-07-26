@@ -12,6 +12,8 @@ namespace MK {
 
 			if (ImGui::IsWindowHovered()) m_context->focused = Panel::SceneHeirarchy;
 
+			ImGui::Text("Current Selected Entity: %d", (u32)m_context->selectedEntity);
+
 			// deselect selected entity.
 			if (ImGui::IsMouseClicked(0) && ImGui::IsWindowHovered())
 				m_context->selectedEntity = {};
@@ -34,6 +36,8 @@ namespace MK {
 		auto& tag = e.GetComponent<TagComponent>().tag;
 		auto& node = e.GetComponent<NodeComponent>();
 
+		str name = tag + " (" + std::to_string((u32)e) + ")";
+
 		ImGuiTreeNodeFlags treeNodeFlags = 0;
 		treeNodeFlags |= ImGuiTreeNodeFlags_SpanAvailWidth;																// Should fill up all available horizontal space instead of being limited to the size of the text.
 		treeNodeFlags |= ImGuiTreeNodeFlags_DrawLinesToNodes;															// Should draw heirarchy lines from parent to child nodes.
@@ -41,7 +45,7 @@ namespace MK {
 		treeNodeFlags |= (node.children.empty() ? ImGuiTreeNodeFlags_Leaf | ImGuiTreeNodeFlags_NoTreePushOnOpen : 0);	// Should have a tree if the entity has children.
 
 		// The node can only be expanded if this is not empty.
-		bool treeOpened = ImGui::TreeNodeEx((void*)(u64)(u32)e, treeNodeFlags, "%s", tag.c_str()) && !node.children.empty();
+		bool treeOpened = ImGui::TreeNodeEx((void*)(u64)(u32)e, treeNodeFlags, "%s", name.c_str()) && !node.children.empty();
 
 		// select the entity on right click.
 		if (ImGui::IsItemClicked(ImGuiMouseButton_Left)) m_context->selectedEntity = e;

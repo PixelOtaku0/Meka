@@ -6,28 +6,68 @@
 namespace MK {
 
 	struct MaterialCreateConfig {
-		AssetHandle diffuse;
-		AssetHandle specular;
+		f32 reflectance = 0.0f;
+		f32 opacity = 0.0f;
+		f32 specularPower = 0.0f;
+		f32 IQR = 1.0f;
+
+		f32 bumpIntensity = 0.0f;
+		f32 specularScale = 0.0f;
+		f32 alphaThreshold = 0.0f;
+
+		AssetHandle ambientTexture = {};
+		AssetHandle emissiveTexture = {};
+		AssetHandle diffuseTexture = {};
+		AssetHandle specularTexture = {};
+		AssetHandle specularPowerTexture = {};
+
+		AssetHandle normalTexture = {};
+		AssetHandle bumpTexture = {};
+		AssetHandle opacityTexture = {};
+		
 		AssetHandle shader;
-		f32 shininess = 1.0f;
+
+		vec4 ambientColor = vec4(0.0f);
+		vec4 emissiveColor = vec4(0.0f);
+		vec4 diffuseColor = vec4(0.0f);
+		vec4 specularColor = vec4(0.0f);
 	};
 
-	// describes how a model should be renderer.
+	/*
+	This contains settings for how a mesh should be drawn
+	*/
 	class Material : public Asset {
 	public:
+		
+		f32 reflectance = 0.0f;
+		f32 opacity = 0.0f;
+		f32 specularPower = 0.0f;
+		f32 IQR = 1.0f;
+
+		f32 bumpIntensity = 0.0f;
+		f32 specularScale = 0.0f;
+		f32 alphaThreshold = 0.0f;
+
+		AssetHandle ambientTexture = {};
+		AssetHandle emissiveTexture = {};
+		AssetHandle diffuseTexture = {};
+		AssetHandle specularTexture = {};
+		AssetHandle specularPowerTexture = {};
+
+		AssetHandle normalTexture = {};
+		AssetHandle bumpTexture = {};
+		AssetHandle opacityTexture = {};
+		
+		AssetHandle shader;
+
+		vec4 ambientColor = vec4(0.0f);
+		vec4 emissiveColor = vec4(0.0f);
+		vec4 diffuseColor = vec4(0.0f);
+		vec4 specularColor = vec4(0.0f);
+		
 		Material() = default;
 		static Ref<Material> Create(const MaterialCreateConfig& createConfig);
 
-		AssetHandle& getDiffuse();
-		AssetHandle& getSpecular();
-		AssetHandle& getShader();
-		f32& getShininess();
-
-	private:
-		AssetHandle diffuse;
-		AssetHandle specular;
-		AssetHandle shader;
-		f32 shininess = 0.0f;
 	};
 
 } // MK

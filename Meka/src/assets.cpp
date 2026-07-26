@@ -29,18 +29,10 @@ namespace MK {
 			createConfig.Height = 1;
 			createConfig.Format = TextureFormat::RGBA;
 
-			std::vector<u8> pixelData = { 0xff, 0xff, 0xff, 0xff };
+			std::vector<u8> pixelData = { 0x00, 0x00, 0x00, 0xff };
 			m_instance->m_defaultTexture = makeTexture("Engine/Texture0", createConfig, settings);
 			getTexture(m_instance->m_defaultTexture)->SetPixelData(pixelData);
-
-
-			//==================== DEFAULT MATERIAL ====================
-			MaterialCreateConfig materialCreateConfig = {};
-			materialCreateConfig.diffuse = getDefaultTexture();
-			materialCreateConfig.specular = getDefaultTexture();
-			m_instance->m_defaultMaterial = makeMaterial("Engine/Material0", materialCreateConfig);
-
-			getMaterial(m_instance->m_defaultMaterial);
+			
 		}
 	}
 	void AssetManager::Scan(path projectPath) {
@@ -327,10 +319,6 @@ namespace MK {
 	}
 	AssetHandle AssetManager::getDefaultTexture() {
 		if (m_instance) return m_instance->m_defaultTexture;
-		return {};
-	}
-	AssetHandle AssetManager::getDefaultMaterial() {
-		if (m_instance) return m_instance->m_defaultMaterial;
 		return {};
 	}
 

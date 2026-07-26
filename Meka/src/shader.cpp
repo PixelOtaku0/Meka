@@ -203,7 +203,7 @@ namespace MK {
 
 
     void Shader::SetTexture(const str& name, u32 texture_ID, u8 texture_unit) {
-        SetInt(name, texture_unit);
+        SetUInt(name, texture_unit);
         glActiveTexture(GL_TEXTURE0 + texture_unit);
         glBindTexture(GL_TEXTURE_2D, texture_ID);
     };
@@ -216,7 +216,7 @@ namespace MK {
     void Shader::SetInt(const str& name, i32 value) {
         glUniform1i(GetUniformLocation(name), value);
     };
-    void Shader::SetInt(const str& name, u32 value) {
+    void Shader::SetUInt(const str& name, u32 value) {
         glUniform1ui(GetUniformLocation(name), value);
     };
     void Shader::SetFloat(const str& name, f32 value) {

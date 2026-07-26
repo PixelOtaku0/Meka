@@ -53,7 +53,7 @@ namespace MK {
 		void SetTexture(const str& name, u32 texture_ID, u8 texture_unit);
 		void SetCubeMap(const str& name, u32 texture_ID);
 		void SetBool(const str& name, bool value);
-		void SetInt(const str& name, u32 value);
+		void SetUInt(const str& name, u32 value);
 		void SetInt(const str& name, i32 value);
 		void SetFloat(const str& name, f32 value);
 		void SetVec2(const str& name, f32 x, f32 y);

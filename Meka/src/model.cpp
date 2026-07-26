@@ -116,8 +116,14 @@ namespace MK {
 			mesh.material = AssetManager::makeMaterial(directory / "material", {});
 			Ref<Material> material = AssetManager::getMaterial(mesh.material);
 
-			material->getDiffuse() = loadMaterialTextures(directory, assimp_material, aiTextureType_DIFFUSE, assimp_scene);
-			material->getSpecular() = loadMaterialTextures(directory, assimp_material, aiTextureType_SPECULAR, assimp_scene);
+			material->ambientTexture		= loadMaterialTextures(directory, assimp_material, aiTextureType_AMBIENT, assimp_scene);
+			material->emissiveTexture		= loadMaterialTextures(directory, assimp_material, aiTextureType_EMISSIVE, assimp_scene);
+			material->diffuseTexture		= loadMaterialTextures(directory, assimp_material, aiTextureType_DIFFUSE, assimp_scene);
+			material->specularTexture		= loadMaterialTextures(directory, assimp_material, aiTextureType_SPECULAR, assimp_scene);
+			material->specularPowerTexture	= loadMaterialTextures(directory, assimp_material, aiTextureType_SHININESS, assimp_scene);
+			material->normalTexture			= loadMaterialTextures(directory, assimp_material, aiTextureType_NORMALS, assimp_scene);
+			material->bumpTexture			= loadMaterialTextures(directory, assimp_material, aiTextureType_HEIGHT, assimp_scene);
+			material->opacityTexture		= loadMaterialTextures(directory, assimp_material, aiTextureType_OPACITY, assimp_scene);
 		};
 
 		// Setup mesh

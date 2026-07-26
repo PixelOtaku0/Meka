@@ -54,31 +54,28 @@ namespace MK {
 					// Light Component
 				drawComponent<LightComponent>("Light", m_context->selectedEntity, [&](Entity &e, LightComponent &c) -> void {
 
-					const char *lightTypes[] = { "DIRECTIONAL", "POINT" };
-					u64 selectedLightType = (c.lightVector.w == 0.0f) ? 0 : 1;
-
 					// Light type combo box.
+					const char *lightTypes[] = { "DIRECTIONAL", "POINT", "SPOT" };
+					u64 selectedLightType = c.type;
+
 					if (ImGui::BeginCombo("Type", lightTypes[selectedLightType])) {
-						for (u64 i = 0; i < 2; i++) {
+						for (u64 i = 0; i < 3; i++) {
 							const bool isSelected = (i == selectedLightType);
-							if (ImGui::Selectable(lightTypes[i], isSelected)) c.lightVector.w = static_cast<f64>(i);	// modify the light vector if a selectable is selected.
-							if (isSelected) ImGui::SetItemDefaultFocus();												// emphasize the selected item
-							}
+							if (ImGui::Selectable(lightTypes[i], isSelected)) c.type = i;	// modify the light vector if a selectable is selected.
+							if (isSelected) ImGui::SetItemDefaultFocus();					// emphasize the selected item
+						}
 						ImGui::EndCombo();
-						}
+					}
+					
+					drawCheckBox("Enabled", c.enabled);
+					drawDragFloat("Intensity", c.intensity);
 
-						// Color pickers
-					ImGui::ColorEdit3("Ambient", glm::value_ptr(c.ambient));
-					ImGui::ColorEdit3("Diffuse", glm::value_ptr(c.diffuse));
-					ImGui::ColorEdit3("Specular", glm::value_ptr(c.specular));
+					if (c.type == 2) drawDragFloat("Angle", c.spotLightAngle);
+					if (c.type == 1) drawDragFloat("Range", c.range);
 
-					// Point light settings
-					if (selectedLightType == 1) {
-						drawDragFloat("Quadratic", c.quadratic, 0.0f);
-						drawDragFloat("Linear", c.linear, 0.0f);
-						drawDragFloat("Constant", c.constant, 1.0f);
-						}
-					});
+					ImGui::ColorEdit3("Color", glm::value_ptr(c.color));
+					
+				});
 
 				drawComponent<ModelComponent>("Mesh", m_context->selectedEntity, [&](Entity &e, ModelComponent &c) -> void {
 

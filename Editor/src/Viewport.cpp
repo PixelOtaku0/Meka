@@ -122,6 +122,8 @@ namespace MK {
 				glReadPixels(readX, readY, 1, 1, GL_RED_INTEGER, GL_INT, &pixelVal);
 				m_frameBuffer.unbind();
 
+				std::cout << "Pixel Value: " << pixelVal << std::endl;
+
 				// select entity if the 'pixelVal' is a valid entity ID, deselect otherwise.
 				m_context->selectedEntity = (pixelVal == UINT32_MAX) ? Entity() : Entity((entt::entity)pixelVal, m_context->scene.get());
 			}

@@ -65,15 +65,15 @@ namespace MK {
 
 	// Serves as a form of lighting for the scene
 	struct LightComponent {
-		vec4 lightVector = vec4(0.0f);			// if w == 0.0f this is going to be used as a point light where xyz is the light's position. if w != 0.0f this is going to be used as a direct light where xyz is the light's direction.
+		
+		u8 type = 0;				// 0 = DIRECTIONAL_LIGHT, 1 = POINT_LIGHT, 2 = SPOT_LIGHT
+		bool enabled = true;
+		float intensity = 0.0f;
 
-		vec3 ambient = vec3(0.0f);				// ambient lighting
-		vec3 diffuse = vec3(0.0f);				// diffuse lighting
-		vec3 specular = vec3(0.0f);				// specular lighting
+		float spotLightAngle = 0.0f;
+		float range = 0.0f;
 
-		float constant = 1.0f;					// attentuity constant component (POINT LIGHT)
-		float linear = 0.0f;					// attentuity linear component (POINT LIGHT)
-		float quadratic = 0.0f;					// attentuity quadratic component (POINT LIGHT)
+		vec4 color = vec4(0.0f);
 
 		LightComponent() = default;
 	};

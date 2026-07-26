@@ -8,7 +8,8 @@ namespace MK {
 
 		// create the root component. so the scene is guaranteed to have a root.
 		auto e = creatEntity();
-		e.GetComponent<TagComponent>().tag = "Root";
+		std::cout << "created entity: " << (u32)e << std::endl;
+ 		e.GetComponent<TagComponent>().tag = "Root";
 		m_root = e.m_id;
 	}
 	Scene::~Scene() {}
