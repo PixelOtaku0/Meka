@@ -8,6 +8,7 @@
 
 #include "graphics/vertexArray.hpp"
 #include "graphics/buffer.hpp"
+#include "graphics/framebuffer.hpp"
 
 namespace MK {
 
@@ -45,16 +46,28 @@ namespace MK {
 	};
 
 
+	struct FrameData {
+		vec3 eye = vec3(0.0f);
+		mat4 proj = mat4(1.0f);
+		mat4 view = mat4(1.0f);
+		
+		ivec2 minBound = { 0, 0 };
+		ivec2 maxBound = { 0, 0 };
+	};
+
+
 	// A renderer for 3D models and meshes.
 	class Renderer {
 		friend class Application;
 	public:
 	
-		static void begin(mat4 proj, mat4 view, vec3 eye);										// begin render data collection for the frame.
+		static void begin(const FrameData& data);												// begin render data collection for the frame.
 		static void end();																		// end renderer data collection and draw.
 
 		static void submitLight(Entity e);
 		static void submitModel(Entity e, bool selected);
+
+		static FrameBuffer* getFrameBuffer();
 	
 	private:
 		static void Init();
@@ -69,6 +82,10 @@ namespace MK {
 		mat4 proj = mat4(1.0f);
 		mat4 view = mat4(1.0f);
 
+		ivec2 minBound = { 0, 0 };
+		ivec2 maxBound = { 0, 0 };
+		ivec2 resetSize = { 0, 0 };
+
 		u64 lightCount = 0;
 		std::array<GPULight, maxLightCount> lights;
 
@@ -76,6 +93,9 @@ namespace MK {
 		AssetHandle modelShader;																// A handle to a generic model shader.
 		std::vector<DrawCmd> drawCommands;														// Stores commands collected during a frame to draw models.
 		StorageBuffer lightSBO;																	// Used for sending the light data to the GPU more efficiently.
+
+		// FrameBuffer stuff
+		FrameBuffer frameBuffer = {};
 	};
 
 } // MK

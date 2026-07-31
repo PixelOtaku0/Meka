@@ -13,7 +13,6 @@ namespace MK {
     };
 
     Shader::~Shader() {
-        std::cout << "Deleting shader\n";
         reset();
     }
 
@@ -203,9 +202,9 @@ namespace MK {
 
 
     void Shader::SetTexture(const str& name, u32 texture_ID, u8 texture_unit) {
-        SetUInt(name, texture_unit);
         glActiveTexture(GL_TEXTURE0 + texture_unit);
         glBindTexture(GL_TEXTURE_2D, texture_ID);
+        SetInt(name, texture_unit);
     };
     void Shader::SetCubeMap(const str& name, u32 texture_ID) {
         glBindTexture(GL_TEXTURE_CUBE_MAP, texture_ID);
@@ -274,21 +273,18 @@ namespace MK {
         glGetShaderInfoLog(object, 512, NULL, infoLog);
         
         // Generate error message
-        std::stringstream ss;
-        ss << "Failed to compile ";
+        str s;
 
         switch (stage) {
-            case ShaderStage::VERTEX:   ss << "VERTEX"; break;
-            case ShaderStage::GEOMETRY: ss << "GEOMETRY"; break;
-            case ShaderStage::FRAGMENT: ss << "FRAGMENT"; break;
-            case ShaderStage::COMPUTE:  ss << "COMPUTE"; break;
+            case ShaderStage::VERTEX:   s = "VERTEX"; break;
+            case ShaderStage::GEOMETRY: s = "GEOMETRY"; break;
+            case ShaderStage::FRAGMENT: s = "FRAGMENT"; break;
+            case ShaderStage::COMPUTE:  s = "COMPUTE"; break;
             default: break;
         }
 
-        ss << " shader:\n" << infoLog << std::endl;
-
         // Display error message
-        std::cout << ss.str() << std::endl;
+        println("Failed to compile {} shader:\n{}", s, infoLog);
 
         // return result;
         return false;
@@ -303,7 +299,7 @@ namespace MK {
         glGetProgramInfoLog(object, 512, NULL, infoLog);
 
         // Display error message
-        std::cout << "Failed to link PROGRAM:\n " << infoLog << std::endl;
+        println("Failed to link PROGRAM:\n{}", infoLog);
 
         // return result
         return false;

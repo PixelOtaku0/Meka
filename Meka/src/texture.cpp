@@ -123,10 +123,7 @@ namespace MK {
 
 
 	Texture::~Texture() {
-		if (id != 0) {
-			glDeleteTextures(1, &id);
-			std::cout << "\033[1;31mDestroyed Texture\033[0m\n";
-		}
+		if (id != 0) glDeleteTextures(1, &id);
 	}
 
 	Ref<Texture> Texture::Load(path imagePath, const TextureLoadConfig& loadConfig, const TextureSettings& settings) {
@@ -196,7 +193,6 @@ namespace MK {
 		texture->SetPixelData(data);
 
 		// Return the new Texture.
-		std::cout << "\033[1;32mCreated Texture\033[0m\n";
 		return texture;
 	}
 

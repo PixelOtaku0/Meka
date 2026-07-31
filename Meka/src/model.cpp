@@ -142,7 +142,6 @@ namespace MK {
 
 		// Get the texturePath / reference
 		const char* texturePath = tex.C_Str();
-		std::cout << "found the texture: " << texturePath << std::endl;
 
 		// Texture create settings. TODO: find a way to get these options from the model.
 		TextureSettings  settings = {};

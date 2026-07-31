@@ -13,8 +13,6 @@ namespace MK {
 
 	private:
 
-		void drawAddComponentPopup();
-
 		template<typename T>
 		void drawComponent(const char* name, Entity& e, std::function<void(Entity&, T&)> func = nullptr) {
 
@@ -35,6 +33,9 @@ namespace MK {
 			}
 		}
 
+		bool drawColorPicker(str label, vec4& value);
+		bool drawDropDown(str label, std::span<str> list, u64& selection, std::function<void()> func = nullptr);
+		bool drawTextEdit(str label, str& value);
 		bool drawCheckBox(str label, bool& value);
 		bool drawDragFloat(str label, f32& value, f32 resetValue = 0.0f);
 		bool drawDragFloat3(str label, vec3& value, vec3 resetValue = vec3(0.0f, 0.0f, 0.0f));

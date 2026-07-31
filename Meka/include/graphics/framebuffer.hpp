@@ -7,9 +7,9 @@ namespace MK {
 
 	// Create information for a Frame Buffer.
 	struct FrameBufferCreateConfig {
+		bool depthTexture = false;									// Depth Buffer type. if 'true' Depth will render to a readable texture, else Depth will render to a non-readable render buffer
 		u32 width = 0;												// FrameBuffer Width
 		u32 height = 0;												// FrameBuffer Height
-		bool depthTexture = false;									// Depth Buffer type. if 'true' Depth will render to a readable texture, else Depth will render to a non-readable render buffer
 		TextureFormat depthAttachment = TextureFormat::NONE;		// Depth Attachment Format
 		std::vector<TextureFormat> colorAttachments;				// Color Attachment Formats
 	};
@@ -40,14 +40,17 @@ namespace MK {
 	private:
 
 		// FBO specific info
-		u32 m_id = 0;
+		bool m_hasDepthTexture = false;									// If true, depth will be rendered onto a normal texture, otherwise, depth will be rendered to a render buffer.
+		u32 m_handle = 0;												// The OpenGL ID/Handle given to this specific framebuffer
+		
+		u32 m_width = 0;												// The width of all the attachments
+		u32 m_height = 0;												// The height of all the attachments
+		
+		TextureFormat m_depthAttachmentFormat = TextureFormat::NONE;	// The format of the depth attachement
+		std::vector<TextureFormat> m_colorAttachmentFormats;			// The formats of all the color attachments
 
-		// Config
-		FrameBufferCreateConfig m_createConfig = {};
-
-		// Render targets
-		u32 m_depthAttachment = 0;
-		std::vector<u32> m_colorAttachments;
+		u32 m_depthAttachment = 0;										// The OpenGL ID/Handle given to the depth attachment
+		std::vector<u32> m_colorAttachments;							// The OpenGL ID's/Handle's given to each of the color attachements
 
 	};
 

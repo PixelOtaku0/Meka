@@ -19,6 +19,19 @@ namespace MK {
         return false;
     }
 
+    // Print text to the console
+    template<typename... Args>
+    void print(std::format_string<Args...> fmt, Args&&... args) {
+        std::cout << std::format(fmt, std::forward<Args>(args)...);
+    }
+    
+    template<typename... Args>
+    void println(std::format_string<Args...> fmt, Args&&... args) {
+        print(fmt, std::forward<Args>(args)...);
+        std::cout << '\n';
+    }
+
+
     // Check if a character is an alphabet
     bool IsAlpha(char _char);
 

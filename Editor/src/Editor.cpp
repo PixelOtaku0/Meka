@@ -204,25 +204,15 @@ namespace MK {
 		glClearColor(0.0f, 0.0f, 0.0f, 1.0f);
 		glClear(GL_COLOR_BUFFER_BIT);
 
-		// Bind frame buffer.
-		m_viewport.bind();
-		ivec2 size = m_viewport.getSize();
-		Window::setViewport(size.x, size.y);
-
-		// Clear viewport framebuffer.
-		glClearColor(0.2f, 0.1f, 0.3f, 1.0f);
-		glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
-
-		// Clear entity ID buffer.
-		u32 v = UINT32_MAX;
-		glClearTexImage(m_viewport.getFrameBuffer().getColorAttachmentID(1), 0, GL_RED_INTEGER, GL_UNSIGNED_INT, &v);
+		FrameData data = {};
+		data.eye = m_camController.getPos();
+		data.proj = m_camController.getProj();
+		data.view = m_camController.getView();
+		data.minBound = m_viewport.getMinBound();
+		data.maxBound = m_viewport.getMaxBound();
 
 		// draw stuff
-		Renderer::begin(
-			m_camController.getProj(),
-			m_camController.getView(),
-			m_camController.getPos()
-		);
+		Renderer::begin(data);
 
 		for (auto [id, transformComponent, lightComponent] : m_context.scene->get().view<TransformComponent, LightComponent>().each()) {
 			Entity e = {id, m_context.scene.get()};
@@ -235,10 +225,6 @@ namespace MK {
 		}
 		
 		Renderer::end();
-
-		// Unbind frame buffer.
-		m_viewport.unbind();
-		Window::resetViewport();
 
 	}
 	void Editor::OnUIRender() {

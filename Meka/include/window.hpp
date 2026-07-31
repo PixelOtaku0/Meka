@@ -21,6 +21,7 @@ namespace MK {
 		static void resetViewport();
 
 		static ivec2 getSize();
+		static ivec2 getViewportSize();
 
 		static GLFWwindow* GetNative();											// Get the GLFWwindow*
 
@@ -33,7 +34,8 @@ namespace MK {
 		GLFWwindow* m_window = nullptr;
 
 		// Other
-		ivec2 m_size = { 1, 1 };
+		ivec2 m_windowSize = { 1, 1 };
+		ivec2 m_viewportSize = { 1, 1 };
 	};
 
 } // MK

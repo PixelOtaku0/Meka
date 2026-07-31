@@ -26,7 +26,7 @@ namespace MK {
 
 	// The error display callback.
 	static void APIENTRY glDebugOutput(GLenum source, GLenum type, u32 id, GLenum severity, GLsizei length, const char* msg, const void* userParam) {
-		std::cout << "[\033[31merr " << id << "\033[0m]: " << msg << std::endl;
+		println("[\033[31merr {}\033[0m]: {}", id, msg);
 	}
 
 	bool Window::Setup(i32 width, i32 height, const char* title) {
@@ -44,7 +44,7 @@ namespace MK {
 			// Create GLFW window
 			m_instance->m_window = glfwCreateWindow(width, height, title, NULL, NULL);
 			if (!m_instance->m_window) {
-				std::cout << "Failed to create GLFW window" << std::endl;
+				println("Failed to create GLFW window");
 				glfwTerminate();
 				return false;
 			}
@@ -54,7 +54,7 @@ namespace MK {
 
 			// Initialize the GLAD GL loader
 			if (!gladLoadGLLoader((GLADloadproc)glfwGetProcAddress)) {
-				std::cout << "Failed to initialize GLAD" << std::endl;
+				println("Failed to initialize GLAD");
 				return false;
 			}
 
@@ -67,7 +67,7 @@ namespace MK {
 #endif
 
 			// Set viewport
-			m_instance->m_size = { width, height };
+			m_instance->m_windowSize = { width, height };
 			glViewport(0, 0, width, height);
 			glfwSwapInterval(0);
 
@@ -85,8 +85,8 @@ namespace MK {
 			glfwSetWindowSizeCallback(m_instance->m_window, [](GLFWwindow* window, i32 width, i32 height) {
 				Window& data = *(Window*)glfwGetWindowUserPointer(window);
 
-				data.m_size.x = width;
-				data.m_size.y = height;
+				data.m_windowSize.x = width;
+				data.m_windowSize.y = height;
 				glViewport(0, 0, width, height);
 
 				Event e = Event::create<WindowResizeEvent>(width, height);
@@ -161,32 +161,33 @@ namespace MK {
 
 
 	void Window::SetEventCallback(std::function<void(Event&)> eventCallback) {
-		if (m_instance) {
-			m_instance->m_eventCallback = eventCallback;
-		}
+		if (!m_instance) return;
+		m_instance->m_eventCallback = eventCallback;
 	}
 
 	void Window::setViewport(i32 width, i32 height) {
 		if (!m_instance) return;
-		glViewport(0, 0, width, height);
+		m_instance->m_viewportSize = { width, height };
+		glViewport(0, 0, m_instance->m_viewportSize.x, m_instance->m_viewportSize.y);
 	}
 	void Window::resetViewport() {
 		if (!m_instance) return;
-		glViewport(0, 0, m_instance->m_size.x, m_instance->m_size.y);
+		m_instance->m_viewportSize = m_instance->m_windowSize;
+		glViewport(0, 0, m_instance->m_viewportSize.x, m_instance->m_viewportSize.y);
 	}
 
 	ivec2 Window::getSize() {
-		if (m_instance) {
-			return m_instance->m_size;
-		}
-		return {};
+		if (!m_instance) return {};
+		return m_instance->m_windowSize;
+	}
+	ivec2 Window::getViewportSize() {
+		if (!m_instance) return {};
+		return m_instance->m_viewportSize;
 	}
 
 	GLFWwindow* Window::GetNative() {
-		if (m_instance) {
-			return m_instance->m_window;
-		}
-		return nullptr;
+		if (!m_instance) return nullptr;
+		return m_instance->m_window;
 	}
 
 } // MK

@@ -2,6 +2,8 @@
 #include <shader.hpp>
 #include <texture.hpp>
 #include <glad/glad.h>
+#include <input.hpp>
+#include <window.hpp>
 
 // TODO: Start working on a simple forward+ renderer.
 // TODO: Start sorting the stuff based on their material, texture, and shader.
@@ -12,8 +14,6 @@ namespace MK {
 
 	// DrawCmd
 	DrawCmd::DrawCmd(u32 id, Ref<Model> model, const TransformComponent& transform, bool selected) : id(id), selected(selected), model(model), transform(transform) {}
-
-	// Renderer
 
 	// Initialize the global renderer instance.
 	Renderer* Renderer::m_instance = nullptr;
@@ -38,15 +38,37 @@ namespace MK {
 
 		// Initialize the 'StorageBuffer' and allocate enough space for the maximum number of lights.
 		lightSBO.create(maxLightCount * sizeof(LightComponent), BufferUsage::DYNAMIC);
-		
+
+		// Setup framebuffer
+		FrameBufferCreateConfig frameBufferCreateConfig = {};
+		frameBufferCreateConfig.width = 1;
+		frameBufferCreateConfig.height = 1;
+		frameBufferCreateConfig.depthAttachment = TextureFormat::D24S8;
+		frameBufferCreateConfig.colorAttachments = { TextureFormat::RGBA, TextureFormat::R32UI };		// [Color], [EntityID]
+		frameBuffer.setData(frameBufferCreateConfig);
 	}
 
-	void Renderer::begin(mat4 proj, mat4 view, vec3 eye) {
+	void Renderer::begin(const FrameData& data) {
 		if (m_instance == nullptr) return;
 
-		m_instance->eye = eye;
-		m_instance->proj = proj;
-		m_instance->view = view;
+		m_instance->eye			= data.eye;
+		m_instance->proj		= data.proj;
+		m_instance->view		= data.view;
+		m_instance->minBound	= data.minBound;
+		m_instance->maxBound	= data.maxBound;
+
+		// Bind FrameBuffer
+		m_instance->frameBuffer.bind();
+		m_instance->resetSize = Window::getViewportSize();
+		Window::setViewport(data.maxBound.x - data.minBound.x, data.maxBound.y - data.minBound.y);
+
+		// Clear FrameBuffer
+
+		glClearColor(0.2f, 0.1f, 0.3f, 1.0f);
+		glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+
+		u32 v = UINT32_MAX;
+		glClearTexImage(m_instance->frameBuffer.getColorAttachmentID(1), 0, GL_RED_INTEGER, GL_UNSIGNED_INT, &v);
 	}
 	void Renderer::end() {
 		if (m_instance == nullptr) return;
@@ -81,7 +103,7 @@ namespace MK {
 			for (auto& [name, mesh] : drawCmd.model->meshes) {
 
 				// Discard incomplete geometry
-				if (mesh.vertices.size() < 3) continue;
+				if (mesh.indices.size() < 3) continue;
 				
 				// Set the Entity ID.
 				shader->SetUInt("u_entityID", drawCmd.id);
@@ -93,15 +115,40 @@ namespace MK {
 
 				// Set Material
 				Ref<Material> material = AssetManager::getMaterial(mesh.material);
+
+				shader->SetFloat("mat.reflectance",				material->reflectance);
+				shader->SetFloat("mat.opacity",					material->opacity);
+				shader->SetFloat("mat.specularPower",			material->specularPower);
+				shader->SetFloat("mat.IQR",						material->IQR);
 				
-				shader->SetTexture("u_ambient",			AssetManager::getTexture(material->ambientTexture)->getID(),		0);
-				shader->SetTexture("u_emissive",		AssetManager::getTexture(material->emissiveTexture)->getID(),		1);
-				shader->SetTexture("u_diffuse",			AssetManager::getTexture(material->diffuseTexture)->getID(),		2);
-				shader->SetTexture("u_specular",		AssetManager::getTexture(material->specularTexture)->getID(),		3);
-				shader->SetTexture("u_specularPower",	AssetManager::getTexture(material->specularPowerTexture)->getID(),	4);
-				shader->SetTexture("u_normal",			AssetManager::getTexture(material->normalTexture)->getID(),			5);
-				shader->SetTexture("u_bump",			AssetManager::getTexture(material->bumpTexture)->getID(),			6);
-				shader->SetTexture("u_opacity",			AssetManager::getTexture(material->opacityTexture)->getID(),		7);
+				shader->SetFloat("mat.bumpIntensity",			material->bumpIntensity);
+				shader->SetFloat("mat.specularScale",			material->specularScale);
+				shader->SetFloat("mat.alphaThreshold",			material->alphaThreshold);
+
+				shader->SetBool("mat.hasAmbientTexture",		(bool)material->ambientTexture);
+				shader->SetBool("mat.hasEmissiveTexture",		(bool)material->emissiveTexture);
+				shader->SetBool("mat.hasDiffuseTexture",		(bool)material->diffuseTexture);
+				shader->SetBool("mat.hasSpecularTexture",		(bool)material->specularTexture);
+				shader->SetBool("mat.hasSpecularPowerTexture",	(bool)material->specularPowerTexture);
+
+				shader->SetBool("mat.hasNormalTexture",			(bool)material->normalTexture);
+				shader->SetBool("mat.hasBumpTexture",			(bool)material->bumpTexture);
+				shader->SetBool("mat.hasOpacityTexture",		(bool)material->opacityTexture);
+				
+				shader->SetTexture("mat.ambientTexture",		AssetManager::getTexture(material->ambientTexture)->getID(),		0);
+				shader->SetTexture("mat.emissiveTexture",		AssetManager::getTexture(material->emissiveTexture)->getID(),		1);
+				shader->SetTexture("mat.diffuseTexture",		AssetManager::getTexture(material->diffuseTexture)->getID(),		2);
+				shader->SetTexture("mat.specularTexture",		AssetManager::getTexture(material->specularTexture)->getID(),		3);
+				shader->SetTexture("mat.specularPowerTexture",	AssetManager::getTexture(material->specularPowerTexture)->getID(),	4);
+
+				shader->SetTexture("mat.normalTexture",			AssetManager::getTexture(material->normalTexture)->getID(),			5);
+				shader->SetTexture("mat.bumpTexture",			AssetManager::getTexture(material->bumpTexture)->getID(),			6);
+				shader->SetTexture("mat.opacityTexture",		AssetManager::getTexture(material->opacityTexture)->getID(),		7);
+
+				shader->SetVec4("mat.ambientColor",				material->ambientColor);
+				shader->SetVec4("mat.emissiveColor",			material->emissiveColor);
+				shader->SetVec4("mat.diffuseColor",				material->diffuseColor);
+				shader->SetVec4("mat.specularColor",			material->specularColor);
 				
 				// Draw the mesh
 				mesh.vao.bind();
@@ -112,6 +159,9 @@ namespace MK {
 
 		// Clear Command Vector
 		m_instance->drawCommands.clear();
+		
+		m_instance->frameBuffer.unbind();
+		Window::setViewport(m_instance->resetSize.x, m_instance->resetSize.y);
 	}
 	void Renderer::submitLight(Entity e) {
 		if (!m_instance || (m_instance->lightCount >= maxLightCount) || !e.HasComponent<LightComponent>()) return;
@@ -122,6 +172,7 @@ namespace MK {
 
 		// Create a new GPULight
 		GPULight gpuLight = {};
+
 		gpuLight.type				= light.type;
 		gpuLight.enabled			= light.enabled;
 		gpuLight.spotLightAngle		= light.spotLightAngle;
@@ -134,7 +185,7 @@ namespace MK {
 		gpuLight.positionVS			= m_instance->proj * m_instance->view * vec4(vec3(gpuLight.positionWS), 1.0f);
 		gpuLight.directionVS		= m_instance->proj * m_instance->view * vec4(vec3(gpuLight.directionWS), 1.0f);
 
-		// Push it into the lights array
+		// Push the new GPULight into the lights array
 		m_instance->lights[m_instance->lightCount++] = gpuLight;
 	}
 	void Renderer::submitModel(Entity e, bool selected) {
@@ -148,12 +199,18 @@ namespace MK {
 		if (!refModel) return;
 		
 		DrawCmd cmd = {};
+
 		cmd.id = (u32)e;
 		cmd.model = refModel;
 		cmd.transform = transform;
 		cmd.selected = selected;
 
 		m_instance->drawCommands.push_back(cmd);
+	}
+
+	FrameBuffer* Renderer::getFrameBuffer() {
+		if (!m_instance) return nullptr;
+		return &(m_instance->frameBuffer);
 	}
 
 } // MK

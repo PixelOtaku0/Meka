@@ -6,15 +6,7 @@
 namespace MK {
 
 	Viewport::Viewport(EditorContext* context) : EditorPanel(context) {
-
-		// setup framebuffer
-		FrameBufferCreateConfig frameBufferCreateConfig = {};
-		frameBufferCreateConfig.width = 1;
-		frameBufferCreateConfig.height = 1;
-		frameBufferCreateConfig.depthAttachment = TextureFormat::D24S8;
-		frameBufferCreateConfig.colorAttachments = { TextureFormat::RGBA, TextureFormat::R32UI };		// [Color], [EntityID]
-
-		m_frameBuffer.setData(frameBufferCreateConfig);
+		
 	}
 
 	void Viewport::draw(EditorCamController& camController) {
@@ -23,6 +15,8 @@ namespace MK {
 		if (ImGui::Begin("Viewport")) {
 			ImVec2 tabBarOffset = ImGui::GetCursorPos();
 
+			FrameBuffer* frameBuffer = Renderer::getFrameBuffer();
+
 			// update state.
 			if (ImGui::IsWindowHovered()) m_context->focused = Panel::Viewport;
 
@@ -30,13 +24,13 @@ namespace MK {
 			auto windowSize = ImGui::GetContentRegionAvail();
 			auto viewportSize = getSize();
 			if ((viewportSize.x != windowSize.x || viewportSize.y != windowSize.y) && windowSize.x > 0.0f && windowSize.y > 0.0f) {
-				m_frameBuffer.resize(windowSize.x, windowSize.y);
+				frameBuffer->resize(windowSize.x, windowSize.y);
 				camController.updateAspect(m_context->scene, (f32)windowSize.x / (f32)windowSize.y);
 			}
 
 			// draw framebuuffer image onto the viewport.
 			ImGui::Image(
-				m_frameBuffer.getColorAttachmentID(0),
+				frameBuffer->getColorAttachmentID(0),
 				ImVec2(windowSize.x, windowSize.y),
 				ImVec2(0, 1),
 				ImVec2(1, 0)
@@ -117,12 +111,10 @@ namespace MK {
 
 				// read pixel from entity ID buffer.
 				u32 pixelVal;
-				m_frameBuffer.bind();
+				frameBuffer->bind();
 				glReadBuffer(GL_COLOR_ATTACHMENT1);
 				glReadPixels(readX, readY, 1, 1, GL_RED_INTEGER, GL_INT, &pixelVal);
-				m_frameBuffer.unbind();
-
-				std::cout << "Pixel Value: " << pixelVal << std::endl;
+				frameBuffer->unbind();
 
 				// select entity if the 'pixelVal' is a valid entity ID, deselect otherwise.
 				m_context->selectedEntity = (pixelVal == UINT32_MAX) ? Entity() : Entity((entt::entity)pixelVal, m_context->scene.get());
@@ -130,13 +122,6 @@ namespace MK {
 		}
 		ImGui::PopStyleVar();
 		ImGui::End();
-	}
-
-	void Viewport::bind() {
-		m_frameBuffer.bind();
-	}
-	void Viewport::unbind() {
-		m_frameBuffer.unbind();
 	}
 
 	ivec2 Viewport::getSize() {
@@ -147,10 +132,6 @@ namespace MK {
 	}
 	ivec2 Viewport::getMaxBound() {
 		return m_maxBound;
-	}
-
-	FrameBuffer& Viewport::getFrameBuffer() {
-		return m_frameBuffer;
 	}
 
 } // MK

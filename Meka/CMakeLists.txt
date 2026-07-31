@@ -37,7 +37,7 @@ target_include_directories(Meka PUBLIC
     # external includes
     "${CMAKE_CURRENT_SOURCE_DIR}/extern/cgltf/"
     "${CMAKE_CURRENT_SOURCE_DIR}/extern/freetype2/include/"
-    "${CMAKE_CURRENT_SOURCE_DIR}/extern/ReactPhysics3D/include/"
+    # "${CMAKE_CURRENT_SOURCE_DIR}/extern/ReactPhysics3D/include/"
     "${CMAKE_CURRENT_SOURCE_DIR}/extern/assimp/include/"
     "${CMAKE_CURRENT_SOURCE_DIR}/extern/fontAwesome/"
     "${CMAKE_CURRENT_SOURCE_DIR}/extern/yaml-cpp/include/yaml-cpp"
@@ -66,7 +66,7 @@ target_include_directories(ImGui PUBLIC
 add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/extern/glfw")                 # Add 'GLFW' as a subdirectory
 add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/extern/assimp")               # Add 'Assimp' as a subdirectory
 add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/extern/freetype2")            # Add 'FreeType' as a subdirectory
-add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/extern/reactphysics3d")       # Add 'reactphysics3D' as a subdirectory
+# add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/extern/reactphysics3d")       # Add 'reactphysics3D' as a subdirectory
 add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/extern/yaml-cpp")             # Add 'yaml-cpp' as a subdirectory
 
 # Link external libraries.
@@ -77,7 +77,7 @@ target_link_libraries(Meka PUBLIC
     glfw
     assimp
     freetype
-    reactphysics3d
+    # reactphysics3d
     yaml-cpp
 )
 

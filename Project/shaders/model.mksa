@@ -85,14 +85,42 @@ layout (location = 1) out uint entityId;
 
 
 // Material properties
-layout(binding = 0) uniform sampler2D u_ambient;
-layout(binding = 1) uniform sampler2D u_emissive;
-layout(binding = 2) uniform sampler2D u_diffuse;
-layout(binding = 3) uniform sampler2D u_specular;
-layout(binding = 4) uniform sampler2D u_specularPower;
-layout(binding = 5) uniform sampler2D u_normal;
-layout(binding = 6) uniform sampler2D u_bump;
-layout(binding = 7) uniform sampler2D u_opacity;
+struct Material {
+
+	float reflectance;
+	float opacity;
+	float specularPower;
+	float IQR;
+
+	float bumpIntensity;
+	float specularScale;
+	float alphaThreshold;
+
+	bool hasAmbientTexture;
+	bool hasEmissiveTexture;
+	bool hasDiffuseTexture;
+	bool hasSpecularTexture;
+	bool hasSpecularPowerTexture;
+	bool hasNormalTexture;
+	bool hasBumpTexture;
+	bool hasOpacityTexture;
+
+	sampler2D ambientTexture;
+	sampler2D emissiveTexture;
+	sampler2D diffuseTexture;
+	sampler2D specularTexture;
+	sampler2D specularPowerTexture;
+	sampler2D normalTexture;
+	sampler2D bumpTexture;
+	sampler2D opacityTexture;
+	
+	vec4 ambientColor;
+	vec4 emissiveColor;
+	vec4 diffuseColor;
+	vec4 specularColor;
+
+};
+uniform Material mat;
 
 
 // Lights
@@ -120,15 +148,8 @@ uniform int u_lightCnt;
 uniform uint u_entityID;
 uniform bool u_selected;
 
-vec3 cols[3] = vec3[](
-	vec3(0.4, 0.0, 0.0),
-	vec3(0.0, 0.4, 0.0),
-	vec3(0.0, 0.0, 0.4)
-);
-
-
 void main() {
-	vec3 outColor = vec3(0.6);
+	vec3 outColor = texture(mat.diffuseTexture, UV).rgb;
 
 	// outline
 	float edgeWidth = 1.5 * int(u_selected);

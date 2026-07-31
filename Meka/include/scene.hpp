@@ -2,7 +2,6 @@
 
 #include "core.hpp"
 #include <entt/entt.hpp>
-#include <reactphysics3d/reactphysics3d.h>
 
 namespace MK {
 
@@ -35,10 +34,6 @@ namespace MK {
 		void Init();
 		void Shutdown();
 		void OnUpdate(f64 dt);
-
-		// Physics
-		// rp3d::PhysicsCommon physicsCommon;
-		// rp3d::PhysicsWorld* physicsWorld = nullptr;
 
 	private:
 

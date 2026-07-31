@@ -3,7 +3,6 @@
 #include "core.hpp"
 #include "assets.hpp"
 #include "scripts.hpp"
-#include <reactphysics3d/reactphysics3d.h>
 
 namespace MK {
 
@@ -85,22 +84,6 @@ namespace MK {
 
 		ModelComponent() = default;
 		ModelComponent(const AssetHandle& handle);
-	};
-
-
-	// This contains infomation which directly affects how the entity will interact with the physics world.
-	struct RigidBodyComponent {
-		rp3d::RigidBody* body = nullptr;
-
-		RigidBodyComponent() = default;
-	};
-
-
-	// Defines a simplified shape used to detect and resolve collisions with other objects in the physics world.
-	struct ColliderComponent {
-		rp3d::CollisionShape* collider = nullptr;
-
-		ColliderComponent() = default;
 	};
 
 	// Used for creating custom entity logic

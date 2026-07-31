@@ -162,7 +162,7 @@ namespace MK {
 
 		// Handle application termination events
 		dispatcher.dispatch<AppTerminateEvent>([&](AppTerminateEvent& e) -> bool {
-			std::cout << "Application terminating\n";
+			println("Application terminating");
 			m_instance->m_running = false;
 			return true;
 		});
