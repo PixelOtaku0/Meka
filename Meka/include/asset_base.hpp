@@ -6,15 +6,22 @@ namespace MK {
 
 	static u64 nextHandle = 1;
 
-	// A disopable object used to reference an Asset in the AssetManager.
+	// A non-owning, disposable reference to an Asset in the `Project`
 	struct AssetHandle {
 		u64 id = 0;
 
 		explicit operator bool() const {
 			return (id == 0) ? false : true;
 		}
+		explicit operator u64() const {
+			return id;
+		}
+
 		bool operator==(const AssetHandle& other) const {
 			return (id == other.id);
+		}
+		bool operator!=(const AssetHandle& other) const {
+			return (id != other.id);
 		}
 	};
 
@@ -63,6 +70,8 @@ namespace MK {
 	};
 
 
+	/*
+	*/
 	struct AssetView {
 		AssetMetadata metadata = {};
 		Ref<Asset> asset = nullptr;

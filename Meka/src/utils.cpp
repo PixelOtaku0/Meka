@@ -30,8 +30,8 @@ namespace MK {
         constexpr std::array units { "B", "KiB", "MiB", "GiB", "TiB", "PiB", "EiB" };
         f64 size = static_cast<f64>(bytes);
 
-        u64 i = std::min(static_cast<u64>(std::floor(std::log2(size) / 10)), 6ULL);     // min( floor( log(size, 1024)), 6 )
-        f64 b = size / std::pow(2.0, i * 10);                                           // size / pow(1024, i)
+        u64 i = std::min(static_cast<u64>(std::floor(std::log2(size) / 10)), 6ULL);
+        f64 b = size / std::pow(2.0, i * 10);
 
         return (i == 0) ? std::format("{}{}", b, units[i]) : std::format("{:.2f}{}", b, units[i]);
     }

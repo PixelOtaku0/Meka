@@ -5,6 +5,8 @@
 
 namespace MK {
 
+	class Application;
+
 	// Asset Handle Hash function
 	struct AssetHandleHash {
 		std::size_t operator()(const AssetHandle& handle) const {
@@ -14,10 +16,8 @@ namespace MK {
 
 	// The Global Asset manager
 	class AssetManager {
+		friend class Application;
 	public:
-		static void Init();
-		static void Scan(path projectPath);
-		static void Shutdown();
 
 		// get asset handle using the debug id
 		static AssetHandle getHandle(path path);
@@ -49,6 +49,11 @@ namespace MK {
 		static AssetHandle getDefaultTexture();
 
 	private:
+		
+		static void Init();
+		static void Scan(path projectPath);
+		static void Shutdown();
+		
 		void loadMetadata(path p);
 
 	private:

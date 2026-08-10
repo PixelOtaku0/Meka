@@ -16,12 +16,12 @@ namespace MK {
 			if (m_context->selectedEntity) {
 
 				// Tag Component
-				TagComponent tagComponent = m_context->selectedEntity.GetComponent<TagComponent>();
+				TagComponent& tagComponent = m_context->selectedEntity.GetComponent<TagComponent>();
 				drawTextEdit("Tag", tagComponent.tag);
 				ImGui::Spacing();
 
 				// Transform Component
-				TransformComponent transformComponent = m_context->selectedEntity.GetComponent<TransformComponent>();
+				TransformComponent& transformComponent = m_context->selectedEntity.GetComponent<TransformComponent>();
 				drawDragFloat3("Position", transformComponent.position);
 				if (drawDragFloat3("Rotation", transformComponent.eulerCache)) transformComponent.orientation = glm::normalize(quat(glm::radians(transformComponent.eulerCache)));
 				drawDragFloat3("Scale", transformComponent.scale, vec3(1.0f));
@@ -37,7 +37,7 @@ namespace MK {
 					drawCheckBox("Primary", c.is_primary);
 
 					// Camera settings
-					drawDragFloat("Aspect", c.asp, 1.0f);               // TODO: Add a toggle for the aspect ratio changing thingy.
+					drawDragFloat("Aspect", c.asp, 1.0f);
 					drawDragFloat("FOV", c.fov, 60.0f);
 					drawDragFloat("Near", c.near_clip, 0.001f);
 					drawDragFloat("Far", c.far_clip, 1000.0f);

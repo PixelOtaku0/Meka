@@ -2,6 +2,7 @@
 
 #include <Meka/Meka.hpp>
 #include "EditorPanel.hpp"
+#include <IconsFontAwesome7.h>
 #include <imgui.h>
 
 namespace MK {
@@ -31,6 +32,8 @@ namespace MK {
 					ImGui::TreePop();
 				}
 			}
+
+			ImGui::Spacing();
 		}
 
 		bool drawColorPicker(str label, vec4& value);

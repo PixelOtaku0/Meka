@@ -12,27 +12,30 @@
 
 namespace MK {
 
-	constexpr u32 maxLightCount = 1024;		// 1024 lights should take about 64MiB of GPU memory.
+	constexpr u32 maxLightCount = 256;		// 1024 lights should take about 64MiB of GPU memory.
 
 	/*
 	This struct is used to define how light data should be stored in the lightSBO (light Storage Buffer Object) of which will be sent to the GPU.
 	It follows the `std430` packing rules.
 	*/
-	struct GPULight {
+	struct alignas(16) GPULight {
+		
+		vec4 position			= vec4(0.0f);		// View Space position of the light
+		vec4 direction			= vec4(0.0f);		// View Space direction of the light
+		vec4 color				= vec4(1.0f);		// the color of the light
+
+		f32 spotLightAngle		= 0.0f;				// The half angle of the spot light cone
+		f32 range				= 0.0f;				// The radius of the light volume of the light
+		f32 intensity			= 0.0f;				// the intensity of the light
 
 		u32 type				= 0;				// The type of the light (i.e. Directional, Point, or Spot)
-		bool enabled			= false;			// Should the light have any influence on the world?
+		u32 enabled				= 0;				// Should the light have any influence on the world?
 
-		float spotLightAngle	= 0.0f;				// The half angle of the spot light cone
-		float range				= 0.0f;				// The radius of the light volume of the light
-		float intensity			= 0.0f;				// the intensity of the light
-		vec4 color				= vec4(0.0f);		// the color of the light
+		u32 pad[3];									// end padding.
 
-		vec4 positionWS			= vec4(0.0f);		// World Space position of the light
-		vec4 directionWS		= vec4(0.0f);		// World Space direction of the light
-		vec4 positionVS			= vec4(0.0f);		// View Space position of the light
-		vec4 directionVS		= vec4(0.0f);		// View Space direction of the light
 	};
+	
+	static_assert(sizeof(GPULight) == 80, "Unexpected padding in the `GPULight` struct !!!");
 
 	// A structure representing a command to draw a single mesh.
 	struct DrawCmd {

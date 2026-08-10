@@ -3,27 +3,31 @@
 
 #type vertex
 
-layout (location = 0) in vec3 aPos;
-layout (location = 1) in vec3 aTan;
-layout (location = 2) in vec3 aBitan;
-layout (location = 3) in vec3 aNorm;
-layout (location = 4) in vec2 aUV;
+layout (location = 0) in vec3 inPosition;
+layout (location = 1) in vec3 inTangent;
+layout (location = 2) in vec3 inBitangent;
+layout (location = 3) in vec3 inNormal;
+layout (location = 4) in vec2 inUV;
 
-layout (location = 0) out vec3 FragPos;
-layout (location = 1) out vec3 Norm;
-layout (location = 2) out vec2 UV;
-layout (location = 3) out vec3 Bary;
+layout (location = 0) out vec3 outPositionVS;
+layout (location = 1) out vec3 outTangentVS;
+layout (location = 2) out vec3 outBitangentVS;
+layout (location = 3) out vec3 outNormalVS;
+layout (location = 4) out vec3 outBary;
+layout (location = 5) out vec2 outUV;
 
 uniform mat4 V;
 uniform mat4 P;
 uniform mat4 M;
 
 void main() {
-	gl_Position = P * V * M * vec4(aPos, 1.0);
-	FragPos = vec3(M * vec4(aPos, 1.0));
-	Norm = mat3(transpose(inverse(M))) * aNorm;
-	UV = aUV;
-	Bary = vec3(0.0);
+	gl_Position		= P * V * M * vec4(inPosition, 1.0);
+	outPositionVS	= vec3(P * V * vec4(inPosition, 1.0));
+	outTangentVS	= mat3(P * V) * inTangent;
+	outBitangentVS	= mat3(P * V) * inBitangent;
+	outNormalVS		= mat3(P * V) * inNormal;
+	outBary			= vec3(0.0);
+	outUV			= inUV;
 }
 
 
@@ -36,15 +40,19 @@ void main() {
 layout (triangles) in;
 layout (triangle_strip, max_vertices = 3) out;
 
-layout (location = 0) in vec3 aFragPos[];
-layout (location = 1) in vec3 aNorm[];
-layout (location = 2) in vec2 aUV[];
-layout (location = 3) in vec3 aBary[];
+layout (location = 0) in vec3 inPositionVS[];
+layout (location = 1) in vec3 inTangentVS[];
+layout (location = 2) in vec3 inBitangentVS[];
+layout (location = 3) in vec3 inNormalVS[];
+layout (location = 4) in vec3 inBary[];
+layout (location = 5) in vec2 inUV[];
 
-layout (location = 0) out vec3 FragPos;
-layout (location = 1) out vec3 Norm;
-layout (location = 2) out vec2 UV;
-layout (location = 3) out vec3 Bary;
+layout (location = 0) out vec3 outPositionVS;
+layout (location = 1) out vec3 outTangentVS;
+layout (location = 2) out vec3 outBitangentVS;
+layout (location = 3) out vec3 outNormalVS;
+layout (location = 4) out vec3 outBary;
+layout (location = 5) out vec2 outUV;
 
 vec3 Barys[3] = vec3[](
 	vec3(1.0, 0.0, 0.0),
@@ -55,11 +63,14 @@ vec3 Barys[3] = vec3[](
 void main() {
 
 	for (int i = 0; i < 3; i++) {
-		gl_Position = gl_in[i].gl_Position;
-		FragPos = aFragPos[i];
-		Norm = aNorm[i];
-		UV = aUV[i];
-		Bary = Barys[i];
+
+		gl_Position		= gl_in[i].gl_Position;
+		outPositionVS	= inPositionVS[i];
+		outTangentVS	= inTangentVS[i];
+		outBitangentVS	= inBitangentVS[i];
+		outNormalVS		= inNormalVS[i];
+		outBary			= Barys[i];
+		outUV			= inUV[i];
 
 		EmitVertex();
 	}
@@ -75,10 +86,12 @@ void main() {
 
 #define MAX_LIGHT_CNT 1024
 
-layout (location = 0) in vec3 FragPos;
-layout (location = 1) in vec3 Norm;
-layout (location = 2) in vec2 UV;
-layout (location = 3) in vec3 Bary;
+layout (location = 0) in vec3 inPositionVS;
+layout (location = 1) in vec3 inTangentVS;
+layout (location = 2) in vec3 inBitangentVS;
+layout (location = 3) in vec3 inNormalVS;
+layout (location = 4) in vec3 inBary;
+layout (location = 5) in vec2 inUV;
 
 layout (location = 0) out vec4 fragCol;
 layout (location = 1) out uint entityId;
@@ -125,20 +138,18 @@ uniform Material mat;
 
 // Lights
 struct GPULight {
-
-	uint type;
-	bool enabled;
+	vec4 position;
+	vec4 direction;
+	vec4 color;
 
 	float spotLightAngle;
 	float range;
 	float intensity;
-	vec4 color;
 
-	vec4 positionWS;
-	vec4 directionWS;
-	vec4 positionVS;
-	vec4 directionVS;
+	uint type;
+	bool enabled;
 };
+
 layout (std430, binding = 0) readonly buffer lightSBO {
 	GPULight lights[];
 };
@@ -148,13 +159,22 @@ uniform int u_lightCnt;
 uniform uint u_entityID;
 uniform bool u_selected;
 
+vec3 Cols[3] = vec3[](
+	vec3(1.0, 0.0, 0.0),
+	vec3(0.0, 1.0, 0.0),
+	vec3(0.0, 0.0, 1.0)
+);
+
 void main() {
-	vec3 outColor = texture(mat.diffuseTexture, UV).rgb;
+
+	vec3 outColor = vec3(0.0);
+
+	if (u_lightCnt >= 1) outColor = lights[0].color.rgb;
 
 	// outline
 	float edgeWidth = 1.5 * int(u_selected);
-	vec3 d = fwidth(Bary);
-	vec3 a3 = smoothstep(vec3(0.0), d * edgeWidth, Bary);
+	vec3 d = fwidth(inBary);
+	vec3 a3 = smoothstep(vec3(0.0), d * edgeWidth, inBary);
 	float edgeFactor = min(min(a3.x, a3.y), a3.z);
 	vec3 edgeColor = vec3(0.0, 1.0, 1.0);
 

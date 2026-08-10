@@ -4,6 +4,7 @@
 #include <glad/glad.h>
 #include <input.hpp>
 #include <window.hpp>
+#include <utils.hpp>
 
 // TODO: Start working on a simple forward+ renderer.
 // TODO: Start sorting the stuff based on their material, texture, and shader.
@@ -37,7 +38,7 @@ namespace MK {
 		modelShader = AssetManager::makeShader("Engine/ModelShader", { readF("Project/shaders/model.mksa") });		// This 'readF' thingy is a for now thing. Imma keep this till I have a proper project system.
 
 		// Initialize the 'StorageBuffer' and allocate enough space for the maximum number of lights.
-		lightSBO.create(maxLightCount * sizeof(LightComponent), BufferUsage::DYNAMIC);
+		lightSBO.create(maxLightCount * sizeof(GPULight), BufferUsage::DYNAMIC);
 
 		// Setup framebuffer
 		FrameBufferCreateConfig frameBufferCreateConfig = {};
@@ -93,7 +94,7 @@ namespace MK {
 		
 		// Set the lights and stuff
 		shader->SetInt("u_lightCnt", m_instance->lightCount);
-		m_instance->lightSBO.setData(m_instance->lights.data(), m_instance->lightCount * sizeof(LightComponent));
+		m_instance->lightSBO.setData(m_instance->lights.data(), m_instance->lightCount * sizeof(GPULight));
 		m_instance->lightSBO.bindBase(0);
 		
 		// Dispatch all the draw commands
@@ -115,6 +116,7 @@ namespace MK {
 
 				// Set Material
 				Ref<Material> material = AssetManager::getMaterial(mesh.material);
+				AssetHandle defaultTexture = AssetManager::getDefaultTexture();
 
 				shader->SetFloat("mat.reflectance",				material->reflectance);
 				shader->SetFloat("mat.opacity",					material->opacity);
@@ -125,15 +127,14 @@ namespace MK {
 				shader->SetFloat("mat.specularScale",			material->specularScale);
 				shader->SetFloat("mat.alphaThreshold",			material->alphaThreshold);
 
-				shader->SetBool("mat.hasAmbientTexture",		(bool)material->ambientTexture);
-				shader->SetBool("mat.hasEmissiveTexture",		(bool)material->emissiveTexture);
-				shader->SetBool("mat.hasDiffuseTexture",		(bool)material->diffuseTexture);
-				shader->SetBool("mat.hasSpecularTexture",		(bool)material->specularTexture);
-				shader->SetBool("mat.hasSpecularPowerTexture",	(bool)material->specularPowerTexture);
-
-				shader->SetBool("mat.hasNormalTexture",			(bool)material->normalTexture);
-				shader->SetBool("mat.hasBumpTexture",			(bool)material->bumpTexture);
-				shader->SetBool("mat.hasOpacityTexture",		(bool)material->opacityTexture);
+				shader->SetBool("mat.hasAmbientTexture",		static_cast<bool>(defaultTexture != material->ambientTexture));
+				shader->SetBool("mat.hasEmissiveTexture",		static_cast<bool>(defaultTexture != material->emissiveTexture));
+				shader->SetBool("mat.hasDiffuseTexture",		static_cast<bool>(defaultTexture != material->diffuseTexture));
+				shader->SetBool("mat.hasSpecularTexture",		static_cast<bool>(defaultTexture != material->specularTexture));
+				shader->SetBool("mat.hasSpecularPowerTexture",	static_cast<bool>(defaultTexture != material->specularPowerTexture));
+				shader->SetBool("mat.hasNormalTexture",			static_cast<bool>(defaultTexture != material->normalTexture));
+				shader->SetBool("mat.hasBumpTexture",			static_cast<bool>(defaultTexture != material->bumpTexture));
+				shader->SetBool("mat.hasOpacityTexture",		static_cast<bool>(defaultTexture != material->opacityTexture));
 				
 				shader->SetTexture("mat.ambientTexture",		AssetManager::getTexture(material->ambientTexture)->getID(),		0);
 				shader->SetTexture("mat.emissiveTexture",		AssetManager::getTexture(material->emissiveTexture)->getID(),		1);
@@ -159,6 +160,7 @@ namespace MK {
 
 		// Clear Command Vector
 		m_instance->drawCommands.clear();
+		m_instance->lightCount = 0;
 		
 		m_instance->frameBuffer.unbind();
 		Window::setViewport(m_instance->resetSize.x, m_instance->resetSize.y);
@@ -170,20 +172,22 @@ namespace MK {
 		auto& light					= e.GetComponent<LightComponent>();
 		auto& transform				= e.GetComponent<TransformComponent>();
 
+		vec4 positionWS				= vec4(transform.position, 1.0f);
+		vec4 directionWS			= vec4(glm::normalize(transform.orientation * vec3(0.0f, 0.0f, -1.0f)), 0.0f);
+
 		// Create a new GPULight
 		GPULight gpuLight = {};
-
-		gpuLight.type				= light.type;
-		gpuLight.enabled			= light.enabled;
-		gpuLight.spotLightAngle		= light.spotLightAngle;
-		gpuLight.range				= light.range;
-		gpuLight.intensity			= light.intensity;	
+		
+		gpuLight.position			= m_instance->proj * m_instance->view * positionWS;
+		gpuLight.direction			= m_instance->proj * m_instance->view * directionWS;
 		gpuLight.color				= light.color;
 
-		gpuLight.positionWS			= vec4(transform.position, 1.0f);
-		gpuLight.directionWS		= vec4(glm::normalize(transform.orientation * vec3(0.0f, 0.0f, -1.0f)), 0.0f);
-		gpuLight.positionVS			= m_instance->proj * m_instance->view * vec4(vec3(gpuLight.positionWS), 1.0f);
-		gpuLight.directionVS		= m_instance->proj * m_instance->view * vec4(vec3(gpuLight.directionWS), 1.0f);
+		gpuLight.spotLightAngle		= light.spotLightAngle;
+		gpuLight.range				= light.range;
+		gpuLight.intensity			= light.intensity;
+
+		gpuLight.type				= static_cast<u32>(light.type);
+		gpuLight.enabled			= static_cast<u32>(light.enabled ? 1 : 0);
 
 		// Push the new GPULight into the lights array
 		m_instance->lights[m_instance->lightCount++] = gpuLight;

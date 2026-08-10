@@ -27,8 +27,7 @@ namespace MK {
     
     template<typename... Args>
     void println(std::format_string<Args...> fmt, Args&&... args) {
-        print(fmt, std::forward<Args>(args)...);
-        std::cout << '\n';
+        std::cout << std::format(fmt, std::forward<Args>(args)...) << '\n';
     }
 
 
