@@ -8,8 +8,8 @@ namespace MK {
 	// Create information for a Frame Buffer.
 	struct FrameBufferCreateConfig {
 		bool depthTexture = false;									// Depth Buffer type. if 'true' Depth will render to a readable texture, else Depth will render to a non-readable render buffer
-		u32 width = 0;												// FrameBuffer Width
-		u32 height = 0;												// FrameBuffer Height
+		u32 width = 1;												// FrameBuffer Width
+		u32 height = 1;												// FrameBuffer Height
 		TextureFormat depthAttachment = TextureFormat::NONE;		// Depth Attachment Format
 		std::vector<TextureFormat> colorAttachments;				// Color Attachment Formats
 	};

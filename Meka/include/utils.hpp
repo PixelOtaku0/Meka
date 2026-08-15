@@ -30,6 +30,51 @@ namespace MK {
         std::cout << std::format(fmt, std::forward<Args>(args)...) << '\n';
     }
 
+    // Dump struct
+    namespace Dump {
+
+        struct FieldColor {
+            u64 size            = 0;
+            u64 offset          = 0;
+            const char* name    = "";
+            const char* color   = "";
+        };
+
+        template<typename T>
+        void dump(const T& obj, const char* name, std::vector<FieldColor> fields) {
+
+            const u8* bytes = (const u8*)&obj;
+            u64 size = sizeof(T);
+
+            println("{}========== {} | {} bytes =========={}", CYAN, name, size, RESET);
+
+            for (u64 i = 0; i < size; ++i) {
+                if (i % 4 == 0) print(" ");
+
+                const char* color = GRAY;
+                for (auto& f : fields) {
+                    if (i >= f.offset && i < f.offset + f.size) {
+                        color = f.color;
+                        break;
+                    }
+                }
+
+                print("{}{:08b}{}", color, bytes[i], RESET);
+                if ((i + 1) % 16 == 0) println("");
+
+            }
+            if (size % 16 != 0) println("");
+
+            println("\nLegend:");
+            for (auto& f : fields) {
+                println("{}@{} {} [{}..{}]", f.color, RESET, f.name, f.offset, f.offset + f.size - 1);
+            }
+            println("{}@{} Padding\n", GRAY, RESET);
+
+        }
+
+    }
+
 
     // Check if a character is an alphabet
     bool IsAlpha(char _char);

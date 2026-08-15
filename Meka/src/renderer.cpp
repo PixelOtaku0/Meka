@@ -42,8 +42,7 @@ namespace MK {
 
 		// Setup framebuffer
 		FrameBufferCreateConfig frameBufferCreateConfig = {};
-		frameBufferCreateConfig.width = 1;
-		frameBufferCreateConfig.height = 1;
+		frameBufferCreateConfig.depthTexture = false;
 		frameBufferCreateConfig.depthAttachment = TextureFormat::D24S8;
 		frameBufferCreateConfig.colorAttachments = { TextureFormat::RGBA, TextureFormat::R32UI };		// [Color], [EntityID]
 		frameBuffer.setData(frameBufferCreateConfig);
@@ -52,6 +51,7 @@ namespace MK {
 	void Renderer::begin(const FrameData& data) {
 		if (m_instance == nullptr) return;
 
+		// Store FrameData
 		m_instance->eye			= data.eye;
 		m_instance->proj		= data.proj;
 		m_instance->view		= data.view;
@@ -63,7 +63,7 @@ namespace MK {
 		m_instance->resetSize = Window::getViewportSize();
 		Window::setViewport(data.maxBound.x - data.minBound.x, data.maxBound.y - data.minBound.y);
 
-		// Clear FrameBuffer
+		// Clear FrameBuffer Attachments
 
 		glClearColor(0.2f, 0.1f, 0.3f, 1.0f);
 		glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
@@ -90,7 +90,6 @@ namespace MK {
 		// Camera stuff
 		shader->SetMat4("P", m_instance->proj);					// The Camera's Projection Matrix
 		shader->SetMat4("V", m_instance->view);					// The Camera's View Matrix
-		shader->SetVec3("u_eye", m_instance->eye);				// The Camera's Position in world space
 		
 		// Set the lights and stuff
 		shader->SetInt("u_lightCnt", m_instance->lightCount);
@@ -172,22 +171,35 @@ namespace MK {
 		auto& light					= e.GetComponent<LightComponent>();
 		auto& transform				= e.GetComponent<TransformComponent>();
 
-		vec4 positionWS				= vec4(transform.position, 1.0f);
-		vec4 directionWS			= vec4(glm::normalize(transform.orientation * vec3(0.0f, 0.0f, -1.0f)), 0.0f);
-
 		// Create a new GPULight
 		GPULight gpuLight = {};
 		
-		gpuLight.position			= m_instance->proj * m_instance->view * positionWS;
-		gpuLight.direction			= m_instance->proj * m_instance->view * directionWS;
-		gpuLight.color				= light.color;
+		gpuLight.position			= vec4(vec3(m_instance->view * vec4(transform.position, 1.0f)), 0.0f);
+		gpuLight.direction			= vec4(glm::normalize(mat3(m_instance->view) * glm::normalize(transform.orientation * vec3(0.0f, 0.0f, -1.0f))), 0.0f);
+		gpuLight.color				= vec4(light.color, 0.0f);
 
-		gpuLight.spotLightAngle		= light.spotLightAngle;
+		gpuLight.halfAngle			= light.halfAngle;
 		gpuLight.range				= light.range;
 		gpuLight.intensity			= light.intensity;
 
 		gpuLight.type				= static_cast<u32>(light.type);
-		gpuLight.enabled			= static_cast<u32>(light.enabled ? 1 : 0);
+		gpuLight.enabled			= static_cast<u32>(light.enabled ? 1U : 0U);
+
+		// debug the stuff
+		if (Input::IsKeyJustPressed(KEY_P) && m_instance->lightCount == 0) {
+			Dump::dump(gpuLight, "gpuLight", {
+				{ sizeof(vec4),	offsetof(GPULight, position),	"position",		RED },
+				{ sizeof(vec4), offsetof(GPULight, direction),	"direction",	GREEN },
+				{ sizeof(vec4), offsetof(GPULight, color),		"color",		CYAN },
+
+				{ sizeof(f32),	offsetof(GPULight, halfAngle),	"halfAngle",	RED },
+				{ sizeof(f32),	offsetof(GPULight, range),		"range",		GREEN },
+				{ sizeof(f32),	offsetof(GPULight, intensity),	"intensity",	CYAN },
+
+				{ sizeof(u32),	offsetof(GPULight, type),		"type",			MAGENTA },
+				{ sizeof(u32),	offsetof(GPULight, enabled),	"enabled",		YELLOW }
+			});
+		}
 
 		// Push the new GPULight into the lights array
 		m_instance->lights[m_instance->lightCount++] = gpuLight;
@@ -199,16 +211,18 @@ namespace MK {
 		auto& model					= e.GetComponent<ModelComponent>();
 		auto& transform				= e.GetComponent<TransformComponent>();
 
-		Ref<Model> refModel = AssetManager::getModel(model.handle);
-		if (!refModel) return;
+		Ref<Model> modelRef = AssetManager::getModel(model.handle);
+		if (!modelRef) return;
 		
+		// Create a new DrawCmd
 		DrawCmd cmd = {};
 
 		cmd.id = (u32)e;
-		cmd.model = refModel;
+		cmd.model = modelRef;
 		cmd.transform = transform;
 		cmd.selected = selected;
 
+		// Push the new GPULight into the lights array
 		m_instance->drawCommands.push_back(cmd);
 	}
 

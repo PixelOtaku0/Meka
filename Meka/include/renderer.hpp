@@ -5,6 +5,7 @@
 #include "model.hpp"
 #include "texture.hpp"
 #include "components.hpp"
+#include "utils.hpp"
 
 #include "graphics/vertexArray.hpp"
 #include "graphics/buffer.hpp"
@@ -12,30 +13,41 @@
 
 namespace MK {
 
-	constexpr u32 maxLightCount = 256;		// 1024 lights should take about 64MiB of GPU memory.
+	// The maximum number of lights to be sent to the GPU via the lightSBO (Storage Buffer Object)
+	constexpr u32 maxLightCount = 1024;
 
 	/*
 	This struct is used to define how light data should be stored in the lightSBO (light Storage Buffer Object) of which will be sent to the GPU.
 	It follows the `std430` packing rules.
 	*/
 	struct alignas(16) GPULight {
-		
-		vec4 position			= vec4(0.0f);		// View Space position of the light
-		vec4 direction			= vec4(0.0f);		// View Space direction of the light
-		vec4 color				= vec4(1.0f);		// the color of the light
+		vec4 position			= vec4(0.0f);		// view-space position of the light + 4 byte padding
+		vec4 direction			= vec4(0.0f);		// view-space direction of the light + 4 byte padding
+		vec4 color				= vec4(1.0f);		// the color of the light + 4 byte padding
 
-		f32 spotLightAngle		= 0.0f;				// The half angle of the spot light cone
+		f32 halfAngle			= 0.0f;				// The half angle of the spot light cone
 		f32 range				= 0.0f;				// The radius of the light volume of the light
 		f32 intensity			= 0.0f;				// the intensity of the light
 
 		u32 type				= 0;				// The type of the light (i.e. Directional, Point, or Spot)
 		u32 enabled				= 0;				// Should the light have any influence on the world?
 
-		u32 pad[3];									// end padding.
+		u32 _pad0				= 0;				// 4-byte padding
+		u32 _pad1				= 0;				// 4-byte padding
+		u32 _pad2				= 0;				// 4-byte padding
 
 	};
 	
 	static_assert(sizeof(GPULight) == 80, "Unexpected padding in the `GPULight` struct !!!");
+	static_assert(offsetof(GPULight, position)	== 0,	"member 'position' of the GPULights struct is in the incorrect offset");
+	static_assert(offsetof(GPULight, direction) == 16,	"member 'direction' of the GPULights struct is in the incorrect offset");
+	static_assert(offsetof(GPULight, color)		== 32,	"member 'color' of the GPULights struct is in the incorrect offset");
+	static_assert(offsetof(GPULight, halfAngle) == 48,	"member 'halfAngle' of the GPULights struct is in the incorrect offset");
+	static_assert(offsetof(GPULight, range)		== 52,	"member 'range' of the GPULights struct is in the incorrect offset");
+	static_assert(offsetof(GPULight, intensity) == 56,	"member 'intensity' of the GPULights struct is in the incorrect offset");
+	static_assert(offsetof(GPULight, type)		== 60,	"member 'type' of the GPULights struct is in the incorrect offset");
+	static_assert(offsetof(GPULight, enabled)	== 64,	"member 'enabled' of the GPULights struct is in the incorrect offset");
+
 
 	// A structure representing a command to draw a single mesh.
 	struct DrawCmd {
@@ -49,6 +61,7 @@ namespace MK {
 	};
 
 
+	// The data required to render a single frame
 	struct FrameData {
 		vec3 eye = vec3(0.0f);
 		mat4 proj = mat4(1.0f);
@@ -80,7 +93,7 @@ namespace MK {
 		Renderer();
 		static Renderer* m_instance;
 
-		// `RenderData` to be used and resetted every frame
+		// `FrameData` to be used and resetted every frame
 		vec3 eye = vec3(0.0f);
 		mat4 proj = mat4(1.0f);
 		mat4 view = mat4(1.0f);

@@ -36,7 +36,9 @@ namespace MK {
 			ImGui::Spacing();
 		}
 
-		bool drawColorPicker(str label, vec4& value);
+		bool drawColorPicker3(str label, vec3& value);
+		bool drawColorPicker4(str label, vec4& value);
+
 		bool drawDropDown(str label, std::span<str> list, u64& selection, std::function<void()> func = nullptr);
 		bool drawTextEdit(str label, str& value);
 		bool drawCheckBox(str label, bool& value);

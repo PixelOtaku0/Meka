@@ -54,10 +54,10 @@ namespace MK {
 					drawCheckBox("Enabled", c.enabled);
 					drawDragFloat("Intensity", c.intensity);
 
-					if (c.type == 2) drawDragFloat("Angle", c.spotLightAngle);
-					if (c.type == 1) drawDragFloat("Range", c.range);
+					if (c.type != 0) drawDragFloat("Range", c.range);
+					if (c.type == 2) drawDragFloat("Angle", c.halfAngle);
 
-					drawColorPicker("Color", c.color);
+					drawColorPicker3("Color", c.color);
 					
 				});
 
@@ -72,7 +72,7 @@ namespace MK {
 						model = std::dynamic_pointer_cast<Model>(view.asset);
 					}
 
-						// display the name of the model if it has been set.
+					// display the name of the model if it has been set, otherwise display empty
 					str modelName = (c.handle) ? view.metadata.path.filename().string() : "Empty";
 					ImGui::Text(modelName.c_str());
 
@@ -91,33 +91,34 @@ namespace MK {
 						ImGui::EndDragDropTarget();
 					}
 
-						// draw tooltip.
+					// draw tooltip.
 					if (c.handle) {
 						if (ImGui::BeginItemTooltip()) {
 							ImGui::Text("fullpath: %s\nhandle: %d", view.metadata.path.string().c_str(), c.handle);
 							ImGui::EndTooltip();
-							}
 						}
-					});
+					}
+				});
 
 
 				// Add Component
 				ImGui::Spacing();
 				ImGui::Separator();
 
-				const char* label = "AddComponentPopup";
+				const char* label = "Add Component";
+				const char* popupId = "AddComponentPopup";
 				ImVec2 labelSize = ImGui::CalcTextSize(label);
 
 				ImVec2 contentRegion = ImGui::GetContentRegionAvail();
-				ImVec2 buttonSize = { contentRegion.x * 0.80f, labelSize.y * 1.40f };
+				ImVec2 buttonSize = { contentRegion.x * 0.80f, labelSize.y * 1.60f };
 
             	f32 buttonWidth = (buttonSize.x != 0.0f) ? buttonSize.x : ImGui::CalcTextSize(label).x;
             	f32 buttonX = (contentRegion.x - buttonWidth) / 2.0f;
 
             	ImGui::SetCursorPosX(buttonX);
 
-				if (ImGui::Button(label, buttonSize)) ImGui::OpenPopup(label);
-				if (ImGui::BeginPopup(label)) {
+				if (ImGui::Button(label, buttonSize)) ImGui::OpenPopup(popupId);
+				if (ImGui::BeginPopup(popupId)) {
 
 					// titlebar.
 					ImGui::Text("Select a compoenent");
@@ -132,43 +133,61 @@ namespace MK {
 							// iterate over all the presets and pick something
 						for (i32 i = 0; i < 6; i++) {
 							if (ImGui::Selectable(components[i], selected)) {
+
 								switch (i) {
-									case 0:
-										if (!m_context->selectedEntity.HasComponent<CameraComponent>())
-											m_context->selectedEntity.AddComponent<CameraComponent>();
-										break;
-									case 1:
-										if (!m_context->selectedEntity.HasComponent<LightComponent>())
-											m_context->selectedEntity.AddComponent<LightComponent>();
-										break;
-									case 2:
-										if (!m_context->selectedEntity.HasComponent<ModelComponent>())
-											m_context->selectedEntity.AddComponent<ModelComponent>();
-										break;
-
-										// case 3: if (!m_context->selectedEntity.HasComponent<CameraComponent>()) m_context->selectedEntity.AddComponent<CameraComponent>(); break;
-										// case 4: if (!m_context->selectedEntity.HasComponent<CameraComponent>()) m_context->selectedEntity.AddComponent<CameraComponent>(); break;
-										// case 5: if (!m_context->selectedEntity.HasComponent<CameraComponent>()) m_context->selectedEntity.AddComponent<CameraComponent>(); break;
-									}
-
-								ImGui::CloseCurrentPopup();
+								case 0: if (!m_context->selectedEntity.HasComponent<CameraComponent>())		m_context->selectedEntity.AddComponent<CameraComponent>();	break;
+								case 1: if (!m_context->selectedEntity.HasComponent<LightComponent>())		m_context->selectedEntity.AddComponent<LightComponent>();	break;
+								case 2: if (!m_context->selectedEntity.HasComponent<ModelComponent>())		m_context->selectedEntity.AddComponent<ModelComponent>();	break;
+								default: break;
 								}
-							}
 
-						ImGui::EndChild();
+							ImGui::CloseCurrentPopup();
+							}
 						}
 
-					ImGui::EndPopup();
+					ImGui::EndChild();
 					}
 
+				ImGui::EndPopup();
 				}
 			}
+		}
+
+		// End the `Properties` panel window
 		ImGui::End();	
 	}
-
-
 	
-	bool PropertiesPanel::drawColorPicker(str label, vec4& value) {
+
+
+	bool PropertiesPanel::drawColorPicker3(str label, vec3& value) {
+		bool result = false;
+
+		ImGuiIO &io = ImGui::GetIO();
+		ImGuiStyle &style = ImGui::GetStyle();
+
+		f32 lineHeight = io.Fonts->Fonts[0]->FontSize + style.FramePadding.y * 2.0f;
+		ImVec2 buttonSize = { lineHeight, lineHeight };
+
+		ImGui::PushID(label.c_str());
+		if (ImGui::BeginTable("DropDownTable", 2)) {
+
+			// Column 0: The Label
+			ImGui::TableNextColumn();
+			ImGui::AlignTextToFramePadding();
+			ImGui::TextUnformatted(label.c_str());
+
+			// Column 1: The DropDown
+			ImGui::TableNextColumn();
+			result = ImGui::ColorEdit3("###ColorPicker", glm::value_ptr(value));
+
+			// End Table
+			ImGui::EndTable();
+		}
+		ImGui::PopID();
+
+		return result;
+	}
+	bool PropertiesPanel::drawColorPicker4(str label, vec4& value) {
 		bool result = false;
 
 		ImGuiIO &io = ImGui::GetIO();

@@ -40,7 +40,7 @@ namespace MK {
 			}
 		}
 
-		// if scene has no camera, use the default camera.
+		// if the scene has an active camera and an active camera transform use those instead of the defaults
 		if (TempCam && TempTrans) {
 			activeCamera = TempCam;
 			activeTransform = TempTrans;
@@ -124,8 +124,10 @@ namespace MK {
 	}
 
 	void EditorCamController::updateDirVectors() {
-		vec3 rotation = glm::eulerAngles(activeTransform->orientation);
-		m_forward = glm::normalize(vec3(cos(rotation.x) * cos(rotation.y), sin(rotation.x), cos(rotation.x) * sin(rotation.y)));
+		// vec3 rotation = glm::eulerAngles(activeTransform->orientation);
+		// m_forward = glm::normalize(vec3(cos(rotation.x) * cos(rotation.y), sin(rotation.x), cos(rotation.x) * sin(rotation.y)));
+
+		m_forward = glm::normalize(activeTransform->orientation * vec3(0.0f, 0.0f, -1.0f));
 		m_up = vec3(0.0f, 1.0f, 0.0f);
 		m_right = glm::normalize(glm::cross(m_forward, m_up));
 	}

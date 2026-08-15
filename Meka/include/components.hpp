@@ -9,20 +9,20 @@ namespace MK {
 	// These act like a your 'eyes' in the game world. It contains the FOV, clipping info, projection, etc. all required for the renderer to know what to draw and from what vantage point.
 	struct CameraComponent {
 
-		bool delta = false;
-		bool is_primary = false;
-		bool is_movable = false;
-		bool is_rotatable = false;
+		bool delta			= false;
+		bool is_primary		= false;
+		bool is_movable		= false;
+		bool is_rotatable	= false;
 
-		f32 asp = 1.0f;
-		f32 fov = 1.0f;
-		f32 near_clip = 1.0f;
-		f32 far_clip = 1.0f;
-		
-		CameraComponent() = default;
+		f32 asp				= 1.0f;
+		f32 fov				= 60.0f;
+		f32 near_clip		= 0.1f;
+		f32 far_clip		= 1000.0f;
 		
 		mat4 GetProj();
 		
+		CameraComponent() = default;
+
 	private:
 		void Recalculate();
 
@@ -65,16 +65,21 @@ namespace MK {
 	// Serves as a form of lighting for the scene
 	struct LightComponent {
 		
-		u8 type = 0;				// 0 = DIRECTIONAL_LIGHT, 1 = POINT_LIGHT, 2 = SPOT_LIGHT
-		bool enabled = true;
-		float intensity = 0.0f;
+		u8 type				= 0;				// { 0: DIRECTIONAL_LIGHT, 1: POINT_LIGHT, 2: SPOT_LIGHT }
+		bool enabled		= true;
 
-		float spotLightAngle = 0.0f;
-		float range = 0.0f;
+		float intensity		= 0.0f;
+		float halfAngle		= 0.0f;
+		float range			= 0.0f;
 
-		vec4 color = vec4(0.0f);
+		vec3 color			= vec3(0.0f);
 
 		LightComponent() = default;
+	};
+
+	// TODO
+	struct MeshComponent {
+		MeshComponent() = default;
 	};
 
 
@@ -94,7 +99,7 @@ namespace MK {
 
 		template<typename T>
 		void bind() {
-			ASSERT((std::is_base_of_v<Script, T>), "Attempting to bind object that does not inherit from the 'Script' class");
+			static_assert((std::is_base_of_v<Script, T>), "Attempting to bind object that does not inherit from the 'Script' class");
 			script = MakeRef<T>();
 		}
 	};

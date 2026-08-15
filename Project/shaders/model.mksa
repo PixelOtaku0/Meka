@@ -9,10 +9,10 @@ layout (location = 2) in vec3 inBitangent;
 layout (location = 3) in vec3 inNormal;
 layout (location = 4) in vec2 inUV;
 
-layout (location = 0) out vec3 outPositionVS;
-layout (location = 1) out vec3 outTangentVS;
-layout (location = 2) out vec3 outBitangentVS;
-layout (location = 3) out vec3 outNormalVS;
+layout (location = 0) out vec3 outPosition;
+layout (location = 1) out vec3 outTangent;
+layout (location = 2) out vec3 outBitangent;
+layout (location = 3) out vec3 outNormal;
 layout (location = 4) out vec3 outBary;
 layout (location = 5) out vec2 outUV;
 
@@ -21,11 +21,16 @@ uniform mat4 P;
 uniform mat4 M;
 
 void main() {
-	gl_Position		= P * V * M * vec4(inPosition, 1.0);
-	outPositionVS	= vec3(P * V * vec4(inPosition, 1.0));
-	outTangentVS	= mat3(P * V) * inTangent;
-	outBitangentVS	= mat3(P * V) * inBitangent;
-	outNormalVS		= mat3(P * V) * inNormal;
+
+	mat4 MV			= V * M;
+	gl_Position		= P * MV * vec4(inPosition, 1.0);
+	outPosition		= vec3(MV * vec4(inPosition, 1.0));
+
+	mat3 nM			= inverse(transpose(mat3(V * M)));
+	outTangent		= nM * inTangent;
+	outBitangent	= nM * inBitangent;
+	outNormal		= nM * inNormal;
+
 	outBary			= vec3(0.0);
 	outUV			= inUV;
 }
@@ -40,17 +45,17 @@ void main() {
 layout (triangles) in;
 layout (triangle_strip, max_vertices = 3) out;
 
-layout (location = 0) in vec3 inPositionVS[];
-layout (location = 1) in vec3 inTangentVS[];
-layout (location = 2) in vec3 inBitangentVS[];
-layout (location = 3) in vec3 inNormalVS[];
+layout (location = 0) in vec3 inPosition[];
+layout (location = 1) in vec3 inTangent[];
+layout (location = 2) in vec3 inBitangent[];
+layout (location = 3) in vec3 inNormal[];
 layout (location = 4) in vec3 inBary[];
 layout (location = 5) in vec2 inUV[];
 
-layout (location = 0) out vec3 outPositionVS;
-layout (location = 1) out vec3 outTangentVS;
-layout (location = 2) out vec3 outBitangentVS;
-layout (location = 3) out vec3 outNormalVS;
+layout (location = 0) out vec3 outPosition;
+layout (location = 1) out vec3 outTangent;
+layout (location = 2) out vec3 outBitangent;
+layout (location = 3) out vec3 outNormal;
 layout (location = 4) out vec3 outBary;
 layout (location = 5) out vec2 outUV;
 
@@ -65,10 +70,10 @@ void main() {
 	for (int i = 0; i < 3; i++) {
 
 		gl_Position		= gl_in[i].gl_Position;
-		outPositionVS	= inPositionVS[i];
-		outTangentVS	= inTangentVS[i];
-		outBitangentVS	= inBitangentVS[i];
-		outNormalVS		= inNormalVS[i];
+		outPosition		= inPosition[i];
+		outTangent		= inTangent[i];
+		outBitangent	= inBitangent[i];
+		outNormal		= inNormal[i];
 		outBary			= Barys[i];
 		outUV			= inUV[i];
 
@@ -84,12 +89,17 @@ void main() {
 
 #type fragment
 
-#define MAX_LIGHT_CNT 1024
+#define MAX_LIGHT_CNT	1024
+#define DIRECT_LIGHT	0
+#define POINT_LIGHT		1
+#define SPOT_LIGHT		2
 
-layout (location = 0) in vec3 inPositionVS;
-layout (location = 1) in vec3 inTangentVS;
-layout (location = 2) in vec3 inBitangentVS;
-layout (location = 3) in vec3 inNormalVS;
+#define ATTENUATION_SMOOTHNESS 0.75
+
+layout (location = 0) in vec3 inPosition;
+layout (location = 1) in vec3 inTangent;
+layout (location = 2) in vec3 inBitangent;
+layout (location = 3) in vec3 inNormal;
 layout (location = 4) in vec3 inBary;
 layout (location = 5) in vec2 inUV;
 
@@ -142,43 +152,218 @@ struct GPULight {
 	vec4 direction;
 	vec4 color;
 
-	float spotLightAngle;
+	float halfAngle;
 	float range;
 	float intensity;
 
 	uint type;
-	bool enabled;
+	uint enabled;
 };
 
 layout (std430, binding = 0) readonly buffer lightSBO {
 	GPULight lights[];
 };
 
-uniform vec3 u_eye;
 uniform int u_lightCnt;
 uniform uint u_entityID;
 uniform bool u_selected;
 
-vec3 Cols[3] = vec3[](
-	vec3(1.0, 0.0, 0.0),
-	vec3(0.0, 1.0, 0.0),
-	vec3(0.0, 0.0, 1.0)
-);
+float specularPower = 0.0;		// non-const global variable which will be resetted per-pixel.
+
+
+
+struct LightingResult {
+	vec3 diffuse;
+	vec3 specular;
+};
+
+
+vec3 doDiffuse(GPULight light, vec3 L, vec3 N) {
+	float NdotL = max(dot(N, L), 0.0);
+	return light.color.rgb * NdotL;
+}
+vec3 doSpecular(GPULight light, vec3 V, vec3 L, vec3 N) {
+	vec3 R = normalize(reflect(-L, N));
+	float RdotV = max(dot(R, V), 0.0);
+	return light.color.rgb * pow(RdotV, specularPower);
+}
+float doAttenuation(GPULight light, float d) {
+	return 1.0 - smoothstep(light.range * ATTENUATION_SMOOTHNESS, light.range, d);
+}
+float doSpotCone(GPULight light, vec3 L) {
+	float minCos = cos(radians(light.halfAngle));
+	float maxCos = mix(minCos, 1.0, 0.5);
+	float cosAng = dot(light.direction.xyz, -L);
+	return smoothstep(minCos, maxCos, cosAng);
+}
+
+
+LightingResult doDirectLighting(GPULight light, vec3 V, vec3 P, vec3 N) {
+	LightingResult result;
+
+	vec3 L = normalize(-light.direction.xyz);
+	result.diffuse = doDiffuse(light, L, N) * light.intensity;
+	result.specular = doSpecular(light, V, L, N) * light.intensity;
+
+	return result;
+}
+LightingResult doPointLighting(GPULight light, vec3 V, vec3 P, vec3 N) {
+	LightingResult result;
+
+	vec3 L = light.position.xyz - P;
+	float distance = length(L);
+	L /= distance;
+
+	float attenuation = doAttenuation(light, distance);
+
+	result.diffuse = doDiffuse(light, L, N) * attenuation * light.intensity;
+	result.specular = doSpecular(light, V, L, N) * attenuation * light.intensity;
+
+	return result;
+}
+LightingResult doSpotLighting(GPULight light, vec3 V, vec3 P, vec3 N) {
+	LightingResult result;
+
+	vec3 L = light.position.xyz - P;
+	float distance = length(L);
+	L /= distance;
+
+	float attenuation = doAttenuation(light, distance);
+	float spotIntensity = doSpotCone(light, L);
+
+	result.diffuse = doDiffuse(light, L, N) * attenuation * light.intensity * spotIntensity;
+	result.specular = doSpecular(light, V, L, N) * attenuation * light.intensity * spotIntensity;
+
+	return result;
+}
+
 
 void main() {
+	
+	vec4 diffuse = mat.diffuseColor;
+	if (mat.hasDiffuseTexture) {
+		vec4 diffuseTex = texture(mat.diffuseTexture, inUV);
+		diffuse = (diffuse != vec4(0.0)) ? diffuse * diffuseTex : diffuseTex;
+	}
 
-	vec3 outColor = vec3(0.0);
+	float alpha = diffuse.a;
+	if (mat.hasOpacityTexture) {
+		alpha = texture(mat.opacityTexture, inUV).r;
+	}
+	if (mat.alphaThreshold > 0.0 && alpha < mat.alphaThreshold) discard;
 
-	if (u_lightCnt >= 1) outColor = lights[0].color.rgb;
+	vec4 ambient = mat.ambientColor;
+	if (mat.hasAmbientTexture) {
+		vec4 ambientTex = texture(mat.ambientTexture, inUV);
+		ambient = (ambient != vec4(0.0)) ? ambient * ambientTex : ambientTex;
+	}
 
-	// outline
-	float edgeWidth = 1.5 * int(u_selected);
-	vec3 d = fwidth(inBary);
-	vec3 a3 = smoothstep(vec3(0.0), d * edgeWidth, inBary);
-	float edgeFactor = min(min(a3.x, a3.y), a3.z);
-	vec3 edgeColor = vec3(0.0, 1.0, 1.0);
+	vec4 emissive = mat.emissiveColor;
+	if (mat.hasEmissiveTexture) {
+		vec4 emissiveTex = texture(mat.emissiveTexture, inUV);
+		emissive = (emissive != vec4(0.0)) ? emissive * emissiveTex : emissiveTex;
+	}
 
-	// output
-	fragCol = vec4(mix(edgeColor, outColor, edgeFactor), 1.0);
+	specularPower = mat.specularPower;
+	if (mat.hasSpecularPowerTexture) {
+		specularPower = texture(mat.specularPowerTexture, inUV).r * mat.specularScale;
+	}
+
+
+	// compute the normal
+	vec3 N = normalize(inNormal);
+
+	// Do Normal Mapping
+	if (mat.hasNormalTexture) {
+		mat3 TBN = mat3(normalize(inTangent), normalize(inBitangent), normalize(inNormal));
+
+		vec3 n = texture(mat.normalTexture, inUV).xyz;										// get the normal at the current UV
+		n = n * 2.0 - 1.0;																	// expand the normal
+		n = TBN * n;																		// transform from TBN space to ViewSpace
+		N = normalize(n);																	// update the normal
+	}
+	// Do Bump Mapping
+	else if (mat.hasBumpTexture) {
+		mat3 TBN = mat3(normalize(inTangent), normalize(-inBitangent), normalize(inNormal));
+
+		float hC = texture(mat.bumpTexture, inUV).r * mat.bumpIntensity;					// sample bumMap at the current UV to get the height
+		float hU = textureOffset(mat.bumpTexture, inUV, ivec2(1, 0)).r * mat.bumpIntensity;	// sample bumMap at the current UV int the U direction to get the height
+		float hV = textureOffset(mat.bumpTexture, inUV, ivec2(0, 1)).r * mat.bumpIntensity;	// sample bumMap at the current UV int the V direction to get the height
+
+		vec3 pC = vec3(0.0, 0.0, hC);
+		vec3 pU = vec3(1.0, 0.0, hU);
+		vec3 pV = vec3(0.0, 1.0, hV);
+
+		vec3 n = cross(normalize(pU - pC), normalize(pV - pC));								// normal = tangent x bitangent
+		n = TBN * n;																		// transform from TBN space to ViewSpace
+		N = normalize(n);																	// update the normal
+	}
+
+	
+
+	// Compute Lighting
+	vec3 eye = vec3(0.0);
+	vec3 P = vec3(inPosition);
+	vec3 V = normalize(eye - P);
+
+	LightingResult lighting;
+	lighting.diffuse = vec3(0.0);
+	lighting.specular = vec3(0.0);
+
+	for (int i = 0; i < u_lightCnt; i++) {
+
+		// if the light is not enabled or if it's out of range, just skip the calculations
+		if ((lights[i].enabled == 0) || (lights[i].type != DIRECT_LIGHT && length(lights[i].position.xyz - P) > lights[i].range)) continue;
+
+		// do the appropriate calculations based on the type of the light
+		LightingResult result;
+		result.diffuse = vec3(0.0);
+		result.specular = vec3(0.0);
+
+		switch (lights[i].type) {
+			case DIRECT_LIGHT	: result = doDirectLighting(lights[i], V, P, N); break;
+			case POINT_LIGHT	: result = doPointLighting(lights[i], V, P, N); break;
+			case SPOT_LIGHT		: result = doSpotLighting(lights[i], V, P, N); break;
+			default: break;
+		};
+
+		// add results to the total
+		lighting.diffuse += result.diffuse;
+		lighting.specular += result.specular;
+
+	}
+
+	// Final shading
+	diffuse *= vec4(lighting.diffuse, 1.0);
+
+	vec4 specular = vec4(0.0);
+	if (specularPower > 1.0) {
+
+		specular = mat.specularColor;
+		if (mat.hasSpecularTexture) {
+			vec4 specularTex = texture(mat.specularTexture, inUV);
+			specular = (specular != vec4(0.0)) ? specular * specularTex : specularTex;
+		}
+
+		specular *= lighting.specular;
+	}
+
+	// vec4 outColor = vec4(( ambient + emissive + diffuse + specular ).rgb, ( alpha * mat.opacity ));
+
+	vec4 outColor = vec4(lighting.diffuse, 1.0);
+
+
+	// Outline when selected
+	float edgeFactor = 1.0;
+	vec4 edgeColor = vec4(0.0, 1.0, 1.0, 1.0);
+	if (u_selected) {		
+		float edgeWidth = 1.5;
+		vec3 d = fwidth(inBary);
+		vec3 a3 = smoothstep(vec3(0.0), d * edgeWidth, inBary);
+		edgeFactor = min(min(a3.x, a3.y), a3.z);
+	}
+
+	// Write to FrameBuffer Attachments
+	fragCol = mix(edgeColor, outColor, edgeFactor);
 	entityId = u_entityID;
 }
