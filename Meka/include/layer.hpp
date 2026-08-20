@@ -3,7 +3,7 @@
 #include "core.hpp"
 #include "event.hpp"
 
-namespace MK {
+namespace mk {
 
 	// a simple container of logic.
 	class Layer {

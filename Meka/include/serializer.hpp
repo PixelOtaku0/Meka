@@ -8,7 +8,7 @@ namespace YAML {
     class Node;
 } // YAML
 
-namespace MK {
+namespace mk {
 
     class SceneSerializer {
     public:
@@ -21,4 +21,4 @@ namespace MK {
         static bool deserializeNode(Ref<Scene> scene, class YAML::Node& node, Entity& entity);
     };
 
-} // MK
+} // mk

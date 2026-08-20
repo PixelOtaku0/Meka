@@ -3,7 +3,7 @@
 #include <Meka/Meka.hpp>
 #include "EditorPanel.hpp"
 
-namespace MK {
+namespace mk {
 
 	class SceneHierarchyPanel : public EditorPanel {
 	public:
@@ -19,4 +19,4 @@ namespace MK {
 		std::queue<Entity> m_entityDeleteQueue;		// deleted entities queue.
 	};
 
-} // MK
+} // mk

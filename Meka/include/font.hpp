@@ -3,7 +3,7 @@
 #include "core.hpp"
 #include "asset_base.hpp"
 
-namespace MK {
+namespace mk {
 
 	// font loading configuration struct.
 	struct FontLoadConfig {
@@ -38,4 +38,4 @@ namespace MK {
 		std::unordered_map<char, Glyph> glyphs;
 	};
 
-} // MK::UI
+} // mk::UI

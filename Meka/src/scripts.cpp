@@ -1,6 +1,6 @@
 #include <scripts.hpp>
 
-namespace MK {
+namespace mk {
 
 	void Script::OnCreate() {
 
@@ -12,4 +12,4 @@ namespace MK {
 
 	}
 
-} // MK
+} // mk

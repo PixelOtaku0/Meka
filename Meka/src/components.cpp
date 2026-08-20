@@ -1,6 +1,6 @@
 #include <components.hpp>
 
-namespace MK {
+namespace mk {
 	
 	void CameraComponent::Recalculate() {
 		m_projection = glm::perspective(fov, asp, near_clip, far_clip);
@@ -21,4 +21,4 @@ namespace MK {
 	ModelComponent::ModelComponent(const AssetHandle& handle)
 		: handle(handle) {}
 
-} // MK
+} // mk

@@ -2,7 +2,7 @@
 
 #include "core.hpp"
 
-namespace MK {
+namespace mk {
 
     class EventDispatcher;
 
@@ -140,4 +140,4 @@ namespace MK {
         Event& event;
     };
 
-} // MK
+} // mk

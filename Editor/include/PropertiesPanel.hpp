@@ -5,7 +5,7 @@
 #include <IconsFontAwesome7.h>
 #include <imgui.h>
 
-namespace MK {
+namespace mk {
 
 	class PropertiesPanel : public EditorPanel {
 	public:
@@ -45,6 +45,10 @@ namespace MK {
 		bool drawDragFloat(str label, f32& value, f32 resetValue = 0.0f);
 		bool drawDragFloat3(str label, vec3& value, vec3 resetValue = vec3(0.0f, 0.0f, 0.0f));
 
+	private:
+
+		AssetHandle edtMaterial = {};
+
 	};
 
-} // MK
+} // mk

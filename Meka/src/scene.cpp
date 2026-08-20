@@ -1,7 +1,7 @@
 #include <scene.hpp>
 #include <components.hpp>
 
-namespace MK {
+namespace mk {
 
 
 	Scene::Scene() {

@@ -72,33 +72,32 @@ using mat4 = glm::mat4;
 
 using quat = glm::quat;
 
-// Constants
-static constexpr f64 PI = 3.1415926536;
-static constexpr f64 Radian = (2.0f * PI) / 360.0;		// 1 degree in radians (0.01745329252)
+namespace mk {
+    
+    // Shared Pointers
+    template<typename _T>
+    using Ref = std::shared_ptr<_T>;
+    
+    template<typename _T, typename ... Args>
+    Ref<_T> MakeRef(Args... args) {
+        return std::make_shared<_T>(args...);
+    }
+    
+    // Weak Pointers
+    template<typename _T>
+    using WeakRef = std::weak_ptr<_T>;
+    
+    
+    // Unique Pointers
+    template<typename _T>
+    using Scoped = std::unique_ptr<_T>;
+    
+    template<typename _T, typename ... Args>
+    Scoped<_T> MakeScoped(Args... args) {
+        return std::make_unique<_T>(args...);
+    }
+};
 
-
-// Shared Pointers
-template<typename _T>
-using Ref = std::shared_ptr<_T>;
-
-template<typename _T, typename ... Args>
-Ref<_T> MakeRef(Args... args) {
-    return std::make_shared<_T>(args...);
-}
-
-// Weak Pointers
-template<typename _T>
-using WeakRef = std::weak_ptr<_T>;
-
-
-// Unique Pointers
-template<typename _T>
-using Scoped = std::unique_ptr<_T>;
-
-template<typename _T, typename ... Args>
-Scoped<_T> MakeScoped(Args... args) {
-    return std::make_unique<_T>(args...);
-}
 
 #define KiB(n) n * (1 << 10)  // returns the number of bytes in 'n' KiBs.
 #define MiB(n) n * (1 << 20)  // returns the number of bytes in 'n' MiBs.

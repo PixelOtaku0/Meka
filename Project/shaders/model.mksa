@@ -113,7 +113,7 @@ struct Material {
 	float reflectance;
 	float opacity;
 	float specularPower;
-	float IQR;
+	float IOR;
 
 	float bumpIntensity;
 	float specularScale;
@@ -183,9 +183,10 @@ vec3 doDiffuse(GPULight light, vec3 L, vec3 N) {
 	return light.color.rgb * NdotL;
 }
 vec3 doSpecular(GPULight light, vec3 V, vec3 L, vec3 N) {
-	vec3 R = normalize(reflect(-L, N));
-	float RdotV = max(dot(R, V), 0.0);
-	return light.color.rgb * pow(RdotV, specularPower);
+
+	vec3 H = normalize(V + L);
+	float NdotH = max(dot(N, H), 0.0);
+	return light.color.rgb * pow(NdotH, specularPower);
 }
 float doAttenuation(GPULight light, float d) {
 	return 1.0 - smoothstep(light.range * ATTENUATION_SMOOTHNESS, light.range, d);
@@ -268,6 +269,16 @@ void main() {
 	if (mat.hasSpecularPowerTexture) {
 		specularPower = texture(mat.specularPowerTexture, inUV).r * mat.specularScale;
 	}
+	
+	vec4 specular = vec4(0.0);
+	if (specularPower >= 1.0) {
+
+		specular = mat.specularColor;
+		if (mat.hasSpecularTexture) {
+			vec4 specularTex = texture(mat.specularTexture, inUV);
+			specular = (specular != vec4(0.0)) ? specular * specularTex : specularTex;
+		}
+	}
 
 
 	// compute the normal
@@ -335,22 +346,8 @@ void main() {
 
 	// Final shading
 	diffuse *= vec4(lighting.diffuse, 1.0);
-
-	vec4 specular = vec4(0.0);
-	if (specularPower > 1.0) {
-
-		specular = mat.specularColor;
-		if (mat.hasSpecularTexture) {
-			vec4 specularTex = texture(mat.specularTexture, inUV);
-			specular = (specular != vec4(0.0)) ? specular * specularTex : specularTex;
-		}
-
-		specular *= lighting.specular;
-	}
-
-	// vec4 outColor = vec4(( ambient + emissive + diffuse + specular ).rgb, ( alpha * mat.opacity ));
-
-	vec4 outColor = vec4(lighting.diffuse, 1.0);
+	specular *= vec4(lighting.specular, 1.0);
+	vec4 outColor = vec4(( ambient + emissive + diffuse + specular ).rgb, ( alpha * mat.opacity ));
 
 
 	// Outline when selected

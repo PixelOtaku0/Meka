@@ -1,6 +1,6 @@
 #include <layer.hpp>
 
-namespace MK {
+namespace mk {
 
 	//====> LayerStack
 	void LayerStack::pushLayer(Ref<Layer> layer) {
@@ -31,4 +31,4 @@ namespace MK {
 		m_layerInsertIndex = 0;
 	}
 
-} // MK
+} // mk

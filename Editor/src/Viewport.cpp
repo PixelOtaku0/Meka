@@ -3,7 +3,7 @@
 #include <EditorCamera.hpp>
 #include <ImGuizmo.h>
 
-namespace MK {
+namespace mk {
 
 	Viewport::Viewport(EditorContext* context) : EditorPanel(context) {
 		
@@ -134,4 +134,4 @@ namespace MK {
 		return m_maxBound;
 	}
 
-} // MK
+} // mk

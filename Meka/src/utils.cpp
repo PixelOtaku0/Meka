@@ -1,6 +1,6 @@
 #include <utils.hpp>
 
-namespace MK {
+namespace mk {
 
     bool IsAlpha(char _char) {
         return (('a' <= _char && _char <= 'z') || ('A' <= _char && _char <= 'Z') || (_char == '_'));
@@ -158,4 +158,4 @@ namespace MK {
         r.z = atan2f(R[0][1], R[0][0]);
     }
 
-} // MK
+} // mk

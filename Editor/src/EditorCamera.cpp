@@ -1,12 +1,12 @@
 #include <EditorCamera.hpp>
 
-namespace MK {
+namespace mk {
 
 	EditorCamController::EditorCamController() {
 
 		// initialize the default camera.
 		m_camera.asp = 1.0f;
-		m_camera.fov = PI / 3;
+		m_camera.fov = glm::pi<f32>() / 3.0f;
 		m_camera.near_clip = 0.1f;
 		m_camera.far_clip = 1000.0f;
 		m_camera.delta = true;
@@ -189,4 +189,4 @@ namespace MK {
 		}
 	}
 
-} // MK
+} // mk

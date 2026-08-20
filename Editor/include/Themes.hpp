@@ -2,7 +2,7 @@
 
 #include <Meka/Meka.hpp>
 
-namespace MK {
+namespace mk {
 
 	enum class EditorTheme : u8 {
 
@@ -18,4 +18,4 @@ namespace MK {
 
 	void setTheme(EditorTheme theme = EditorTheme::DEFAULT);
 
-} // MK
+} // mk

@@ -7,7 +7,7 @@
 #include "Viewport.hpp"
 #include "ContentBrowserPanel.hpp"
 
-namespace MK {
+namespace mk {
 
 	enum class Panel : u8 {
 		SceneHeirarchy,
@@ -59,7 +59,7 @@ namespace MK {
 		Ref<Scene> scene = nullptr;
 	};
 
-	class Editor : public MK::Layer {
+	class Editor : public mk::Layer {
 	public:
 		Editor();
 
@@ -82,4 +82,4 @@ namespace MK {
 		ContentBrowserPanel m_contentBrowserPanel;
 	};
 
-} // MK
+} // mk

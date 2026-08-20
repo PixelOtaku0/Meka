@@ -1,6 +1,6 @@
 #pragma once
 
-namespace MK {
+namespace mk {
 
 	struct EditorContext;
 
@@ -20,4 +20,4 @@ namespace MK {
 		EditorContext* m_context = nullptr;
 	};
 
-} // MK
+} // mk

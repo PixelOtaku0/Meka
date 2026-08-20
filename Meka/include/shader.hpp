@@ -3,7 +3,7 @@
 #include "core.hpp"
 #include "asset_base.hpp"
 
-namespace MK {
+namespace mk {
 
 	constexpr u32 SHADER_ID_NILL = UINT32_MAX;
 
@@ -90,4 +90,4 @@ namespace MK {
 		ivec3 m_workGroupSize = { 0, 0, 0 };
 	};
 
-} // MK
+} // mk

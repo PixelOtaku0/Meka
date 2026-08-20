@@ -4,7 +4,7 @@
 #include <stb_image/stb_image.h>
 
 
-namespace MK {
+namespace mk {
 
 #pragma region LoadPixelData
 
@@ -333,4 +333,4 @@ namespace MK {
 
 #pragma endregion CubeMap
 
-} // MK
+} // mk

@@ -1,6 +1,6 @@
 #include <core.hpp>
 
 
-namespace MK {
+namespace mk {
     
 }

@@ -1,9 +1,9 @@
 #include <glad/glad.h>
 #include <graphics/framebuffer.hpp>
-#include <window.hpp>
+#include <systems/window.hpp>
 #include <texture.hpp>
 
-namespace MK {
+namespace mk {
 
     FrameBuffer::FrameBuffer() {
 		glGenFramebuffers(1, &m_handle);
@@ -223,4 +223,4 @@ namespace MK {
 		return m_height;
 	}
 
-} // MK
+} // mk

@@ -2,7 +2,7 @@
 #include <PropertiesPanel.hpp>
 #include <ContentBrowserPanel.hpp>
 
-namespace MK {
+namespace mk {
 
 	PropertiesPanel::PropertiesPanel(EditorContext *context)
 		: EditorPanel(context) {}
@@ -90,7 +90,7 @@ namespace MK {
 						}
 						ImGui::EndDragDropTarget();
 					}
-
+					
 					// draw tooltip.
 					if (c.handle) {
 						if (ImGui::BeginItemTooltip()) {
@@ -98,6 +98,60 @@ namespace MK {
 							ImGui::EndTooltip();
 						}
 					}
+
+					// draw the meshes and stuff
+					if (model) {
+
+						ImGui::Text("Meshes:");
+						for (auto& [k, v] : model->getMeshes()) {
+							ImGui::Text("%s", k.c_str());
+							ImGui::SameLine();
+
+							str btnLabel = std::format(" ###{}", k);
+							if (ImGui::Button(btnLabel.c_str())) {
+								edtMaterial = v.material;
+								ImGui::OpenPopup("MaterialEditPopup");
+							}
+						}
+					}
+
+					// draw material edit 
+					if (ImGui::BeginPopup("MaterialEditPopup")) {
+
+						// get material
+						AssetView view = AssetManager::getView(edtMaterial);
+						Ref<Material> mat = std::dynamic_pointer_cast<Material>(view.asset);
+
+						// ...
+						ImGui::Text("Edit Material: '%s'", view.metadata.path.c_str());
+						ImGui::Separator();
+						ImGui::Spacing();
+
+						// edit fields
+						if (mat) {
+							
+							drawDragFloat("reflectance",	mat->reflectance,		0.0f);
+							drawDragFloat("opacity",		mat->opacity,			0.0f);
+							drawDragFloat("specularPower",	mat->specularPower,		1.0f);
+							drawDragFloat("IOR",			mat->IOR,				1.0f);
+							ImGui::Spacing();
+							
+							drawDragFloat("bumpIntensity",	mat->bumpIntensity,		1.0f);
+							drawDragFloat("specularScale",	mat->specularScale,		1.0f);
+							drawDragFloat("alphaThreshold",	mat->alphaThreshold,	1.0f);
+							ImGui::Spacing();
+	
+							drawColorPicker4("ambient",		mat->ambientColor);
+							drawColorPicker4("emissive",	mat->emissiveColor);
+							drawColorPicker4("diffuse",		mat->diffuseColor);
+							drawColorPicker4("specular",	mat->specularColor);
+
+						}
+
+						// close popup
+						ImGui::EndPopup();
+					}
+
 				});
 
 
@@ -426,4 +480,4 @@ namespace MK {
 		return result;
 		}
 
-} // MK
+} // mk

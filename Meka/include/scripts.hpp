@@ -2,7 +2,7 @@
 
 #include "scene.hpp"
 
-namespace MK {
+namespace mk {
 
 	// Base class for all Meka scripts.
 	class Script {
@@ -26,4 +26,4 @@ namespace MK {
 		Entity m_entity = {};
 	};
 
-} // MK
+} // mk

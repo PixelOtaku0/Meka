@@ -1,7 +1,7 @@
 #include <ImGuiLayer.hpp>
 
 #include <glad/glad.h>
-#include <window.hpp>
+#include <systems/window.hpp>
 
 #define IMGUI_IMPL_OPENGL_LOADER_GLAD
 #include <imgui.h>
@@ -9,7 +9,7 @@
 #include <imgui_impl_opengl3.h>
 #include <ImGuizmo.h>
 
-namespace MK {
+namespace mk {
 
 	ImGuiLayer::ImGuiLayer() {
 
@@ -89,4 +89,4 @@ namespace MK {
 		}
 	}
 
-} // MK
+} // mk

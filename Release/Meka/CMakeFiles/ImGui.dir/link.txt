@@ -1,2 +1,0 @@
-C:\msys64\mingw64\bin\ar.exe qc libImGui.a CMakeFiles/ImGui.dir/extern/ImGui/src/ImGuizmo.cpp.obj CMakeFiles/ImGui.dir/extern/ImGui/src/imgui.cpp.obj CMakeFiles/ImGui.dir/extern/ImGui/src/imgui_demo.cpp.obj CMakeFiles/ImGui.dir/extern/ImGui/src/imgui_draw.cpp.obj CMakeFiles/ImGui.dir/extern/ImGui/src/imgui_impl_glfw.cpp.obj CMakeFiles/ImGui.dir/extern/ImGui/src/imgui_impl_opengl3.cpp.obj CMakeFiles/ImGui.dir/extern/ImGui/src/imgui_tables.cpp.obj CMakeFiles/ImGui.dir/extern/ImGui/src/imgui_widgets.cpp.obj
-C:\msys64\mingw64\bin\ranlib.exe libImGui.a

@@ -3,15 +3,13 @@
 #include <shader.hpp>
 #include <font.hpp>
 #include <model.hpp>
-#include <material.hpp>
 #include <yaml.h>
 
-namespace MK {
+namespace mk {
 
 
 	// Initialize the global window instance.
 	AssetManager* AssetManager::m_instance = nullptr;
-
 
 	void AssetManager::Init() {
 		if (m_instance == nullptr) {
@@ -29,7 +27,7 @@ namespace MK {
 			createConfig.Height = 1;
 			createConfig.Format = TextureFormat::RGBA;
 
-			std::vector<u8> pixelData = { 0x00, 0x00, 0x00, 0xff };
+			std::vector<u8> pixelData = { 0xff, 0xff, 0xff, 0xff };
 			m_instance->m_defaultTexture = makeTexture("Engine/Texture0", createConfig, settings);
 			getTexture(m_instance->m_defaultTexture)->SetPixelData(pixelData);
 			
@@ -323,4 +321,4 @@ namespace MK {
 	}
 
 
-} // MK
+} // mk

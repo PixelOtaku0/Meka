@@ -3,7 +3,7 @@
 #include "core.hpp"
 #include "asset_base.hpp"
 
-namespace MK {
+namespace mk {
 
 	class Application;
 
@@ -73,4 +73,4 @@ namespace MK {
 		std::unordered_map<AssetHandle, AssetView, AssetHandleHash> m_assetViews;
 	};
 
-} // MK
+} // mk

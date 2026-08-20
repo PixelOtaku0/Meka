@@ -108,7 +108,7 @@ namespace YAML {
     };
 }
 
-namespace MK {
+namespace mk {
     
     void SceneSerializer::serialize(Ref<Scene> scene, path p) {
         
@@ -124,4 +124,4 @@ namespace MK {
         return false;
     }
 
-} // MK
+} // mk

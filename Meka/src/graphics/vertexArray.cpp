@@ -1,8 +1,8 @@
 #include <glad/glad.h>
-#include <graphics/buffer.hpp>
+#include <graphics/buffers.hpp>
 #include <graphics/vertexArray.hpp>
 
-namespace MK {
+namespace mk {
 
     // Returns the number of components in the type, e.g. FLOAT2 (vec2) has 2 components.
 	static u32 getAttribCnt(AttributeType type) {
@@ -214,4 +214,4 @@ namespace MK {
         );
     }
 
-} // MK
+} // mk

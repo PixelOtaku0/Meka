@@ -1,2 +1,2 @@
-cmake -G "MinGW Makefiles" -S . -B "Build/Debug" -DCMAKE_BUILD_TYPE=Debug
+cmake -G "MinGW Makefiles" -S . -B "Build" -DCMAKE_BUILD_TYPE=Debug
 pause

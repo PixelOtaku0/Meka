@@ -3,7 +3,7 @@
 #include <IconsFontAwesome7.h>
 #include <imgui.h>
 
-namespace MK {
+namespace mk {
 
 	SceneHierarchyPanel::SceneHierarchyPanel(EditorContext* context) : EditorPanel(context) {}
 
@@ -122,4 +122,4 @@ namespace MK {
 		e.GetComponent<NodeComponent>().children.push_back(child);
 	}
 
-} // MK
+} // mk

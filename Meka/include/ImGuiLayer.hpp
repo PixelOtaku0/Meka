@@ -3,7 +3,7 @@
 #include "core.hpp"
 #include "layer.hpp"
 
-namespace MK {
+namespace mk {
 
 	class ImGuiLayer : public Layer {
 	public:
@@ -21,4 +21,4 @@ namespace MK {
 	private:
 	};
 
-} // MK
+} // mk

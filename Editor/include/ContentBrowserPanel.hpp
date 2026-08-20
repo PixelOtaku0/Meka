@@ -3,7 +3,7 @@
 #include <Meka/Meka.hpp>
 #include "EditorPanel.hpp"
 
-namespace MK {
+namespace mk {
 
 	// content browser drag-drop item stuff.
 	constexpr char ContentBrowserItemImage[] = "CONTENT_BROWSER_ITEM_IMAGE";
@@ -22,4 +22,4 @@ namespace MK {
 		path m_currentDir = "";
 	};
 
-} // MK
+} // mk

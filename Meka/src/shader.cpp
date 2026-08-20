@@ -1,7 +1,7 @@
 #include <shader.hpp>
 #include <glad/glad.h>
 
-namespace MK {
+namespace mk {
 
     static std::unordered_map<str, ShaderStage> stringToStage = {
     
@@ -306,4 +306,4 @@ namespace MK {
 
     }
 
-} // MK
+} // mk

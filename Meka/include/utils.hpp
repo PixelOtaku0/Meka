@@ -2,7 +2,7 @@
 
 #include "core.hpp"
 
-namespace MK {
+namespace mk {
 
     // Check if a value of type 'T' is in a container of other values of the same type.
     template<typename _T, typename _Container>
@@ -107,4 +107,4 @@ namespace MK {
     // Decompose Transform Matrix
     void DecomposeMat4(vec3& t, vec3& r, vec3& s, mat4& m);
 
-} // MK
+} // mk

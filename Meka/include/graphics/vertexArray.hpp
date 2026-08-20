@@ -2,7 +2,7 @@
 
 #include <core.hpp>
 
-namespace MK {
+namespace mk {
 
     // The shader data types which a vertex attribute will represent
     enum class AttributeType : u8 {
@@ -74,4 +74,4 @@ namespace MK {
         u32 m_handle = 0;
     };
 
-} // MK
+} // mk

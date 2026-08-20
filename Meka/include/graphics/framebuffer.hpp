@@ -3,7 +3,7 @@
 #include <core.hpp>
 #include <texture.hpp>
 
-namespace MK {
+namespace mk {
 
 	// Create information for a Frame Buffer.
 	struct FrameBufferCreateConfig {
@@ -54,4 +54,4 @@ namespace MK {
 
 	};
 
-} // MK
+} // mk

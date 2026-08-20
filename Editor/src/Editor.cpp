@@ -4,7 +4,7 @@
 #include <IconsFontAwesome7.h>
 #include <Themes.hpp>
 
-namespace MK {
+namespace mk {
 	
 	Editor::Editor():
 		m_sceneHierarcgyPanel(&m_context),
@@ -295,4 +295,4 @@ namespace MK {
 
 	}
 
-} // MK
+} // mk

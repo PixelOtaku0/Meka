@@ -4,7 +4,7 @@
 #include "asset_base.hpp"
 #include <glad/glad.h>
 
-namespace MK {
+namespace mk {
 
 	// Texture wrapping types.
 	enum class TextureWrap : u32 {
@@ -166,4 +166,4 @@ namespace MK {
 		i32 Format = 1;															// the number of channels of each cubeMap texture
 	};
 
-} // MK
+} // mk

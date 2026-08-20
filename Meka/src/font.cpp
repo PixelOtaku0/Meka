@@ -7,7 +7,7 @@
 #include <font.hpp>
 
 
-namespace MK {
+namespace mk {
 
 	Ref<Font> Font::Load(path fontPath, const FontLoadConfig& loadConfig) {
 
@@ -126,4 +126,4 @@ namespace MK {
 		return lineHeight;
 	}
 
-} // MK::UI
+} // mk::UI

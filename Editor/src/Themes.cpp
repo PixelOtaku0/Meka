@@ -1,7 +1,7 @@
 #include <Themes.hpp>
 #include <imgui.h>
 
-namespace MK {
+namespace mk {
 
     static void setClassicTheme() {
 
@@ -374,4 +374,4 @@ namespace MK {
         }
     }
 
-} // MK
+} // mk

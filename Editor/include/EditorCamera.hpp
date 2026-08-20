@@ -3,7 +3,7 @@
 #include <Meka/Meka.hpp>
 #include <Components.hpp>
 
-namespace MK {
+namespace mk {
 
 	class EditorCamController {
 	public:
@@ -67,4 +67,4 @@ namespace MK {
 		TransformComponent m_transform;						// The editor camera's transform
 	};
 
-} // MK
+} // mk

@@ -2,7 +2,7 @@
 
 #include "core.hpp"
 
-namespace MK {
+namespace mk {
 
 	static u64 nextHandle = 1;
 
@@ -77,4 +77,4 @@ namespace MK {
 		Ref<Asset> asset = nullptr;
 	};
 
-} // MK
+} // mk

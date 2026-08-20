@@ -2,18 +2,21 @@
 
 // Include all the stuff from 'Meka'
 
-// Core
-#include "include/application.hpp"
+// Systems/Sub-systems
+#include "include/systems/application.hpp"
+#include "include/systems/input.hpp"
+#include "include/systems/window.hpp"
+#include "include/systems/renderer.hpp"
+
+// Other
 #include "include/core.hpp"
 #include "include/event.hpp"
-#include "include/input.hpp"
 #include "include/layer.hpp"
-#include "include/window.hpp"
-#include "include/renderer.hpp"
+#include "include/utils.hpp"
 
 // Graphics
 #include "graphics/vertexArray.hpp"
-#include "graphics/buffer.hpp"
+#include "graphics/buffers.hpp"
 #include "graphics/framebuffer.hpp"
 
 // Scene

@@ -4,7 +4,7 @@
 #include "assets.hpp"
 #include "scripts.hpp"
 
-namespace MK {
+namespace mk {
 
 	// These act like a your 'eyes' in the game world. It contains the FOV, clipping info, projection, etc. all required for the renderer to know what to draw and from what vantage point.
 	struct CameraComponent {
@@ -104,4 +104,4 @@ namespace MK {
 		}
 	};
 
-} // MK
+} // mk

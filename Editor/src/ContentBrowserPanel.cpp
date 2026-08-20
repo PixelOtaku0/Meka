@@ -3,7 +3,7 @@
 #include <imgui.h>
 #include <IconsFontAwesome7.h>
 
-namespace MK {
+namespace mk {
 
 	ContentBrowserPanel::ContentBrowserPanel(EditorContext* context) : EditorPanel(context) {
 		m_currentDir = Application::getProjectPath();
@@ -68,22 +68,30 @@ namespace MK {
 					}
 				}
 
-				// ...
-				str btnText = icon + " " + name.c_str();
+				// display the folders and files
+				str iconAndName = icon + " " + name.c_str();
+				str buttonId = "###" + iconAndName;
+				const char* buttonLabel = buttonId.c_str();
+
+				ImVec2 contentRegion = ImGui::GetContentRegionAvail();
+				ImVec2 buttonSize = { contentRegion.x * 0.90f, 0.0f };
+
 				if (isDir) {
 
-					// draw button.
-					if (ImGui::Button(btnText.c_str())) {
-						m_currentDir /= entry.path().filename();
-					}
+					// draw button
+					ImGui::PushStyleVar(ImGuiStyleVar_SeparatorTextAlign, ImVec2(0.0f, 0.5f));
+					if (ImGui::Selectable(iconAndName.c_str(), false, 0, buttonSize)) m_currentDir /= entry.path().filename();
+					ImGui::PopStyleVar();
+
 				}
 				else {
 
-					// draw button.
-					if (ImGui::Button(btnText.c_str())) {
+					// draw button
+					ImGui::PushStyleVar(ImGuiStyleVar_SeparatorTextAlign, ImVec2(0.0f, 0.5f));
+					if (ImGui::Selectable(iconAndName.c_str(), false, 0, buttonSize)) {}
+					ImGui::PopStyleVar();
 
-					}
-
+					// other stuff
 					str formattedSize = formatBytes(size);
 					if (handle) {
 
@@ -125,4 +133,4 @@ namespace MK {
 		ImGui::End();
 	}
 
-} // MK
+} // mk

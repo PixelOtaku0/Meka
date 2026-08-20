@@ -1,6 +1,6 @@
 #include <event.hpp>
 
-namespace MK {
+namespace mk {
 
     bool Event::isHandled() const {
         return handled;
@@ -12,4 +12,4 @@ namespace MK {
         return ((u8)category & (u8)c);
     }
 
-} // MK
+} // mk

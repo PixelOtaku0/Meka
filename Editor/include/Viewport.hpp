@@ -3,7 +3,7 @@
 #include <Meka/Meka.hpp>
 #include "EditorPanel.hpp"
 
-namespace MK {
+namespace mk {
 
 	class EditorCamController;
 
@@ -22,4 +22,4 @@ namespace MK {
 		ivec2 m_maxBound = { 0, 0 };
 	};
 
-} // MK
+} // mk

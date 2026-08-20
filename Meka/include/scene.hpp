@@ -3,7 +3,7 @@
 #include "core.hpp"
 #include <entt/entt.hpp>
 
-namespace MK {
+namespace mk {
 
 	class Scene;
 	class Entity;
@@ -105,4 +105,4 @@ namespace MK {
 		Scene* m_scene{ nullptr };
 	};
 
-} // MK
+} // mk
