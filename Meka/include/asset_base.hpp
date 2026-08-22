@@ -4,8 +4,6 @@
 
 namespace mk {
 
-	static u64 nextHandle = 1;
-
 	// A non-owning, disposable reference to an Asset in the `Project`
 	struct AssetHandle {
 		u64 id = 0;

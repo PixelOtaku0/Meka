@@ -1,7 +1,7 @@
 #pragma once
 
 #include "core.hpp"
-#include "assets.hpp"
+#include "assetManager.hpp"
 #include "model.hpp"
 #include "texture.hpp"
 #include "components.hpp"

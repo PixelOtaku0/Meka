@@ -1,269 +1,151 @@
 #include <Meka/Meka.hpp>
 #include <Editor.hpp>
 
-#include <Jolt/Jolt.h>
-#include <Jolt/RegisterTypes.h>
-#include <Jolt/Core/Factory.h>
-#include <Jolt/Core/TempAllocator.h>
-#include <Jolt/Core/JobSystemThreadPool.h>
-#include <Jolt/Physics/PhysicsSettings.h>
-#include <Jolt/Physics/PhysicsSystem.h>
-#include <Jolt/Physics/Collision/Shape/BoxShape.h>
-#include <Jolt/Physics/Collision/Shape/SphereShape.h>
-#include <Jolt/Physics/Body/BodyCreationSettings.h>
-#include <Jolt/Physics/Body/BodyActivationListener.h>
-
-#include <thread>
-
-using namespace JPH;
-using namespace JPH::literals;
-
-
-// trace callback
-static void TraceImpl(const char* fmt, ...) {
-
-	// Format the message
-	va_list list;
-	va_start(list, fmt);
-	char buffer[1024];
-	vsnprintf(buffer, sizeof(buffer), fmt, list);
-	va_end(list);
-
-	// Print to the TTY
-	mk::println("{}", buffer);
-}
-
-
-#ifdef JPH_ENABLE_ASSERTS
-
-// assert callback
-static bool AssertFailedImpl(const char *expr, const char *msg, const char *file, uint line)
-{
-	// Print to the TTY
-	mk::println("{}:{}: ({}) {}", file, line, expr, (msg != nullptr ? msg : ""));
-
-	// Breakpoint
-	return true;
-};
-
-#endif // JPH_ENABLE_ASSERTS
-
-
-namespace Layers {
-	static constexpr ObjectLayer NON_MOVING = 0;
-	static constexpr ObjectLayer MOVING = 1;
-	static constexpr ObjectLayer NUM_LAYERS = 2;
-} // Layers
-
-
-// Class that determines if two object layers can collide
-class ObjectLayerPairFilterImpl : public ObjectLayerPairFilter {
-public:
-
-	virtual bool ShouldCollide(ObjectLayer inObject1, ObjectLayer inObject2) const override {
-
-		switch (inObject1) {
-		case Layers::NON_MOVING:		return inObject2 == Layers::MOVING;		// Non moving only collides with moving
-		case Layers::MOVING:			return true;							// Moving collides with everything
-		default:						JPH_ASSERT(false);
-		}
-
-		return false;
-	}
-};
-
-
-
-namespace BroadPhaseLayers {
-	static constexpr BroadPhaseLayer NON_MOVING(0);
-	static constexpr BroadPhaseLayer MOVING(1);
-	static constexpr uint NUM_LAYERS(2);
-};	// BroadPhaseLayers
-
-// This defines a mapping between object and broadphase layers.
-class BPLayerInterfaceImpl final : public BroadPhaseLayerInterface {
-public:
-	BPLayerInterfaceImpl() {
-		// Create a mapping table from object to broad phase layer
-		mObjectToBroadPhase[Layers::NON_MOVING] = BroadPhaseLayers::NON_MOVING;
-		mObjectToBroadPhase[Layers::MOVING] = BroadPhaseLayers::MOVING;
-	}
-
-	virtual uint GetNumBroadPhaseLayers() const override {
-		return BroadPhaseLayers::NUM_LAYERS;
-	}
-
-	virtual BroadPhaseLayer	GetBroadPhaseLayer(ObjectLayer inLayer) const override {
-		JPH_ASSERT(inLayer < Layers::NUM_LAYERS);
-		return mObjectToBroadPhase[inLayer];
-	}
-
-#if defined(JPH_EXTERNAL_PROFILE) || defined(JPH_PROFILE_ENABLED)
-	virtual const char * GetBroadPhaseLayerName(BroadPhaseLayer inLayer) const override {
-		switch ((BroadPhaseLayer::Type)inLayer) {
-
-		case (BroadPhaseLayer::Type)BroadPhaseLayers::NON_MOVING:	return "NON_MOVING";
-		case (BroadPhaseLayer::Type)BroadPhaseLayers::MOVING:		return "MOVING";
-		default:													JPH_ASSERT(false);
-
-		return "INVALID";
-		}
-	}
-#endif // JPH_EXTERNAL_PROFILE || JPH_PROFILE_ENABLED
-
-private:
-	BroadPhaseLayer	mObjectToBroadPhase[Layers::NUM_LAYERS];
-
-};
-
-
-// Class that determines if an object layer can collide with a broadphase layer
-class ObjectVsBroadPhaseLayerFilterImpl : public ObjectVsBroadPhaseLayerFilter {
-public:
-	virtual bool ShouldCollide(ObjectLayer inLayer1, BroadPhaseLayer inLayer2) const override {
-
-		switch (inLayer1) {
-		case Layers::NON_MOVING:	return inLayer2 == BroadPhaseLayers::MOVING;
-		case Layers::MOVING:		return true;
-		default:					JPH_ASSERT(false);
-		}
-
-		return false;
-	}
-};
-
-// An example contact listener
-class MyContactListener : public ContactListener {
-public:
-
-	// See: ContactListener
-	virtual ValidateResult OnContactValidate(const Body &inBody1, const Body &inBody2, RVec3Arg inBaseOffset, const CollideShapeResult &inCollisionResult) override {
-		mk::println("Contact validate callback");
-		return ValidateResult::AcceptAllContactsForThisBodyPair;	// Allows you to ignore a contact before it is created (using layers to not make objects collide is cheaper!)
-	}
-
-	virtual void OnContactAdded(const Body &inBody1, const Body &inBody2, const ContactManifold &inManifold, ContactSettings &ioSettings) override {
-		mk::println("A contact was added");
-	}
-
-	virtual void OnContactPersisted(const Body &inBody1, const Body &inBody2, const ContactManifold &inManifold, ContactSettings &ioSettings) override {
-		mk::println("A contact was persisted");
-	}
-
-	virtual void OnContactRemoved(const SubShapeIDPair &inSubShapePair) override {
-		mk::println("A contact was removed");
-	}
-};
-
-
-// An example activation listener
-class MyBodyActivationListener : public BodyActivationListener {
-public:
-	virtual void OnBodyActivated(const BodyID &inBodyID, uint64 inBodyUserData) override {
-		mk::println("A body got activated");
-	}
-
-	virtual void OnBodyDeactivated(const BodyID &inBodyID, uint64 inBodyUserData) override {
-		mk::println("A body went to sleep");
-	}
-};
-
+static f32 yaw = 0.0f;
+static f32 pitch = 0.0f;
+static vec3 forward = vec3(1.0f, 0.0f, 0.0f);
+static vec3 up = vec3(0.0f, 1.0f, 0.0f);
 
 class Test : public mk::Layer {
 public:
 
-	virtual void OnAttach() override {
-		
-		physics_system.Init(cMaxBodies, cNumBodyMutexes, cMaxBodyPairs, cMaxContactConstraints, broad_phase_layer_interface, object_vs_broadphase_layer_filter, object_vs_object_layer_filter);
-		physics_system.SetBodyActivationListener(&body_activation_listener);
-		physics_system.SetContactListener(&contact_listener);
+	virtual void OnAttach() {
 
+		// Create Scene
+		scene = mk::MakeRef<mk::Scene>();
 
-		BodyInterface &body_interface = physics_system.GetBodyInterface();
-		
-		// create box body
-		BodyCreationSettings floor_settings(new BoxShape(Vec3(100.0f, 0.0f, 0.0f)), RVec3(0.0_r, -1.0_r, 0.0_r), Quat::sIdentity(), EMotionType::Static, Layers::NON_MOVING);
-		floor_id = body_interface.CreateAndAddBody(floor_settings, EActivation::DontActivate);
+		// Create Entities
+		{
+			light = scene->creatEntity();
+			auto& tagComponent = light.GetComponent<mk::TagComponent>();
+			auto& transformComponent = light.GetComponent<mk::TransformComponent>();
+			auto& lightComponent = light.AddComponent<mk::LightComponent>();
 
-		// create sphere body
-		BodyCreationSettings sphere_settings(new SphereShape(0.5f), RVec3(0.0_r, 2.0_r, 0.0_r), Quat::sIdentity(), EMotionType::Dynamic, Layers::MOVING);
-		sphere_id = body_interface.CreateAndAddBody(sphere_settings, EActivation::Activate);
+			tagComponent.tag = "Light";
+			
+			transformComponent.position = vec3(-2.0f, 2.0f, 0.0f);
+			transformComponent.orientation = quat(1.0f, 0.0f, 0.0f, 0.0f);
+			transformComponent.scale = vec3(1.0f, 1.0f, 1.0f);
 
-		physics_system.OptimizeBroadPhase();
+			lightComponent.type = 1;
+			lightComponent.enabled = true;
+			lightComponent.range = 4.0f;
+			lightComponent.intensity = 0.8f;
+			lightComponent.color = vec3(1.0f, 1.0f, 1.0f);
+		}
+		{
+			model = scene->creatEntity();
+			auto& tagComponent = model.GetComponent<mk::TagComponent>();
+			auto& transformComponent = model.GetComponent<mk::TransformComponent>();
+			auto& modelComponent = model.AddComponent<mk::ModelComponent>();
+
+			tagComponent.tag = "Model";
+
+			modelComponent.handle = mk::AssetManager::loadModel("Project/models/ball.glb", {});
+			
+			transformComponent.position = vec3(0.0f, 0.0f, 0.0f);
+			transformComponent.orientation = quat(1.0f, 0.0f, 0.0f, 0.0f);
+			transformComponent.scale = vec3(1.0f, 1.0f, 1.0f);
+		}
+		{
+			cam = scene->creatEntity();
+			auto& tagComponent = cam.GetComponent<mk::TagComponent>();
+			auto& transformComponent = cam.GetComponent<mk::TransformComponent>();
+			auto& camComponent = cam.AddComponent<mk::CameraComponent>();
+
+			tagComponent.tag = "Camera";
+			
+			camComponent.asp = 800.0f / 600.0f;
+			camComponent.fov = glm::radians(60.0f);
+			camComponent.near_clip = 0.1f;
+			camComponent.far_clip = 1000.0f;
+			camComponent.delta = true;
+			
+			transformComponent.position = vec3(-8.0f, 0.0f, 0.0f);
+			transformComponent.orientation = quat(1.0f, 0.0f, 0.0f, 0.0f);
+			transformComponent.scale = vec3(1.0f, 1.0f, 1.0f);
+		}
+
+		mk::Renderer::getFrameBuffer()->resize(800, 600);
+	};
+	virtual void OnDetach() {
 
 	};
-	virtual void OnDetach() override {
-		
-		BodyInterface &body_interface = physics_system.GetBodyInterface();
-
-		body_interface.RemoveBody(sphere_id);
-		body_interface.DestroyBody(sphere_id);
-
-		body_interface.RemoveBody(floor_id);
-		body_interface.DestroyBody(floor_id);
-		
-	};
-	virtual void OnEvent(mk::Event& e) override {
+	virtual void OnEvent(mk::Event& e) {
 		mk::EventDispatcher d(e);
 
 		d.dispatch<mk::WindowCloseEvent>([](mk::WindowCloseEvent& e) -> bool {
 			mk::Application::Terminate();
-			return true;
+			return false;
 		});
+
+		d.dispatch<mk::WindowResizeEvent>([](mk::WindowResizeEvent& e) -> bool {
+			mk::println("[WindowResizeEvent] New Size: [{}, {}]", e.width, e.height);
+			mk::Renderer::getFrameBuffer()->resize(e.width, e.height);
+			return false;
+		});
+
 	};
-	virtual void OnUpdate(f32 dt) override {
+	virtual void OnUpdate(f32 dt) {
 
 		// Clear default frame buffer attachments.
-		glClearColor(0.1f, 0.3f, 0.2f, 1.0f);
+		glClearColor(0.0f, 0.0f, 0.0f, 1.0f);
 		glClear(GL_COLOR_BUFFER_BIT);
+
+		// Update camera
+		auto& camComponent = cam.GetComponent<mk::CameraComponent>();
+		auto& transformComponent = cam.GetComponent<mk::TransformComponent>();
+
+		f32 twoPI = glm::radians(360.0f);
+		f32 dTheta = glm::radians(30.0f) * dt;
 		
+		if (mk::Input::IsKeyPressed(mk::KEY_LEFT)) yaw = ((yaw + dTheta) >= twoPI) ? (yaw + dTheta) - twoPI : (yaw + dTheta);
+		if (mk::Input::IsKeyPressed(mk::KEY_RIGHT)) yaw = ((yaw - dTheta) <= 0) ? (yaw - dTheta) + twoPI : (yaw - dTheta);
+		if (mk::Input::IsKeyPressed(mk::KEY_UP)) pitch = std::clamp(((pitch + dTheta) >= twoPI) ? (pitch + dTheta) - twoPI : (pitch + dTheta), glm::radians(-89.0f), glm::radians(89.0f));
+		if (mk::Input::IsKeyPressed(mk::KEY_DOWN)) pitch = std::clamp(((pitch - dTheta) <= 0) ? (pitch - dTheta) + twoPI : (pitch - dTheta), glm::radians(-89.0f), glm::radians(89.0f));
 
-		BodyInterface &body_interface = physics_system.GetBodyInterface();
-		
-		if (body_interface.IsActive(sphere_id)) {
-			++step;
+		forward = glm::normalize(vec3(cos(pitch) * cos(yaw), sin(pitch), cos(pitch) * sin(yaw)));
 
-			// Output current position and velocity of the sphere
-			RVec3 position = body_interface.GetCenterOfMassPosition(sphere_id);
-			Vec3 velocity = body_interface.GetLinearVelocity(sphere_id);
-			mk::println("Step {}: Position = ({}, {}, {}), Velocity = ({}, {}, {})", step, position.GetX(), position.GetY(), position.GetZ(), velocity.GetX(), velocity.GetY(), velocity.GetZ());
+		// Begin rendering
+		mk::FrameData frameData = {};
+		frameData.eye = transformComponent.position;
+		frameData.proj = camComponent.GetProj();
+		frameData.view = glm::lookAt(transformComponent.position, transformComponent.position + forward, up);
+		frameData.minBound = vec2(0.0f, 0.0f);
+		frameData.maxBound = vec2(800.0f, 600.0f);
 
-			// If you take larger steps than 1 / 60th of a second you need to do multiple collision steps in order to keep the simulation stable. Do 1 collision step per 1 / 60th of a second (round up).
-			const int cCollisionSteps = 1;
-	
-			// Step the world
-			physics_system.Update(0.016_r, cCollisionSteps, &temp_allocator, &job_system);
-		}
+		mk::Renderer::begin(frameData);
+		mk::Renderer::submitLight(light);
+		mk::Renderer::submitModel(model, true);
+		mk::Renderer::end();
 
 	};
-	virtual void OnUIRender() override {
+	virtual void OnUIRender() {
+		
+		if (ImGui::Begin("Viewport")) {
 
+			ImGui::Text("Yaw: %f, Pitch: %f", glm::degrees(yaw), glm::degrees(pitch));
+			ImGui::Text("Forward: [%f, %f, %f]", forward.x, forward.y, forward.z);
+			ImGui::Separator();
+
+			ImGui::Image(
+				mk::Renderer::getFrameBuffer()->getColorAttachmentID(0),
+				ImVec2(400, 300),
+				ImVec2(0, 1),
+				ImVec2(1, 0)
+			);
+
+		}
+		ImGui::End();
 	};
 
 private:
-	TempAllocatorImpl temp_allocator = TempAllocatorImpl( MiB(10) );
-
-	JobSystemThreadPool job_system = JobSystemThreadPool(cMaxPhysicsJobs, cMaxPhysicsBarriers, thread::hardware_concurrency() - 1);
-
-	const uint cMaxBodies = 1024;
-	const uint cNumBodyMutexes = 0;
-	const uint cMaxBodyPairs = 1024;
-	const uint cMaxContactConstraints = 1024;
-
-	BPLayerInterfaceImpl broad_phase_layer_interface;
-	ObjectVsBroadPhaseLayerFilterImpl object_vs_broadphase_layer_filter;
-	ObjectLayerPairFilterImpl object_vs_object_layer_filter;
-	
-	PhysicsSystem physics_system;
-	MyBodyActivationListener body_activation_listener;
-	MyContactListener contact_listener;
-
-	BodyID floor_id = {};
-	BodyID sphere_id = {};
-
-	uint step = 0;
-
+	mk::Ref<mk::Scene> scene;
+	mk::Entity light = {};
+	mk::Entity model = {};
+	mk::Entity cam = {};
 };
+
 
 
 
@@ -275,30 +157,16 @@ i32 main(i32 argc, char** argv) {
 	ASSERT((std::filesystem::exists(path(argv[1]) / ".meka")), "Expected the first arguement to be a valid project path. Try ./executable.exe <path to project>");
 
 	mk::AppSpec spec = {};
-	spec.Title = "Test";
+	spec.Title = "Editor";
 	spec.Width = 1280;
 	spec.Height = 768;
 	spec.ProjectPath = path(argv[1]).lexically_normal();
 
-	// Initialize Jolt
-	mk::println("Initializing {}JOLT{}\n", LGREEN, RESET);
-	RegisterDefaultAllocator();
-	Trace = TraceImpl;
-	JPH_IF_ENABLE_ASSERTS(AssertFailed = AssertFailedImpl;)
-	Factory::sInstance = new Factory();
-	RegisterTypes();
-
 	// Init, Run, and Shutdown Application
 	mk::Application::Init(spec);
-	mk::Application::pushLayer(mk::MakeRef<Test>());
+	mk::Application::pushLayer(mk::MakeRef<mk::Editor>());
 	mk::Application::Run();
 	mk::Application::Shutdown();
-
-	// Uninitialize Jolt
-	UnregisterTypes();
-	delete Factory::sInstance;
-	Factory::sInstance = nullptr;
-	mk::println("\n{}JOLT{} uninitializing", LRED, RESET);
 
 	return 0;
 }

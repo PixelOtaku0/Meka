@@ -4,9 +4,11 @@
 
 // Systems/Sub-systems
 #include "include/systems/application.hpp"
+#include "include/systems/assetManager.hpp"
 #include "include/systems/input.hpp"
-#include "include/systems/window.hpp"
+#include "include/systems/physics.hpp"
 #include "include/systems/renderer.hpp"
+#include "include/systems/window.hpp"
 
 // Other
 #include "include/core.hpp"
@@ -25,7 +27,6 @@
 
 // Assets
 #include "include/asset_base.hpp"
-#include "include/assets.hpp"
 #include "include/shader.hpp"
 #include "include/texture.hpp"
 #include "include/font.hpp"

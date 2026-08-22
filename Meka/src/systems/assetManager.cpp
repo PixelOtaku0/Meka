@@ -1,4 +1,4 @@
-#include <assets.hpp>
+#include <systems/assetManager.hpp>
 #include <texture.hpp>
 #include <shader.hpp>
 #include <font.hpp>
@@ -66,7 +66,7 @@ namespace mk {
 		{ ".ttf", AssetMetadata::AssetType::FONT },
 
 		// material types
-		// { ".mat", AssetMetadata::AssetType::MATERIAL },
+		{ ".mat", AssetMetadata::AssetType::MATERIAL },
 
 		// shader types
 		{ ".mksa", AssetMetadata::AssetType::SHADER },

@@ -1,5 +1,10 @@
 #include <systems/application.hpp>
+#include <systems/assetManager.hpp>
+#include <systems/input.hpp>
+#include <systems/physics.hpp>
 #include <systems/renderer.hpp>
+#include <systems/times.hpp>
+#include <systems/window.hpp>
 #include <imgui.h>
 
 namespace mk {
@@ -21,6 +26,7 @@ namespace mk {
 			AssetManager::Init();
 			AssetManager::Scan(spec.ProjectPath);
 			Renderer::Init();
+			PhysicsManager::Init();
 
 			m_instance->m_projectPath = spec.ProjectPath;
 			m_instance->m_imGuiLayer = MakeRef<ImGuiLayer>();
@@ -112,11 +118,12 @@ namespace mk {
 		if (m_instance == nullptr) return;
 
 		//====> Shutdown Subsystems
-		Renderer::Shutdown();						// shutdown renderer
-		AssetManager::Shutdown();					// shutdown asset manager
-		Input::Shutdown();							// shutdown input
-		Window::Shutdown();							// shutdown window
-		Times::Shutdown();							// shutdown times
+		PhysicsManager::Shutdown();
+		Renderer::Shutdown();
+		AssetManager::Shutdown();
+		Input::Shutdown();
+		Window::Shutdown();
+		Times::Shutdown();
 		
 		//====> Clear LayerStack
 		m_instance->m_layerStack.clear();

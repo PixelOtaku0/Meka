@@ -2,7 +2,7 @@
 #include FT_FREETYPE_H
 #include <glad/glad.h>
 
-#include <assets.hpp>
+#include <systems/assetManager.hpp>
 #include <texture.hpp>
 #include <font.hpp>
 

@@ -6,7 +6,7 @@ namespace mk {
 
 		// initialize the default camera.
 		m_camera.asp = 1.0f;
-		m_camera.fov = glm::pi<f32>() / 3.0f;
+		m_camera.fov = glm::degrees(60.0f);
 		m_camera.near_clip = 0.1f;
 		m_camera.far_clip = 1000.0f;
 		m_camera.delta = true;
@@ -18,7 +18,7 @@ namespace mk {
 
 		// initialize the default camera transform
 		m_transform.position = vec3(0.0f, 0.0f, 0.0f);
-		m_transform.orientation = quat(-glm::sqrt(2.0f) / 2.0f, 0.0f, glm::sqrt(2.0f) / 2.0f, 0.0f);	// makes it face the negative Z direction
+		m_transform.orientation = quat(1.0f, 0.0f, 0.0f, 0.0f);	// quat(-glm::sqrt(2.0f) / 2.0f, 0.0f, glm::sqrt(2.0f) / 2.0f, 0.0f);	// makes it face the negative Z direction
 		m_transform.scale = vec3(1.0f, 1.0f, 1.0f);
 
 		// assign active camera and transform

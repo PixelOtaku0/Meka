@@ -66,7 +66,6 @@ namespace mk {
 
 		// default asset handles
 		AssetHandle m_defaultTexture;
-		AssetHandle m_defaultMaterial;
 
 		// asset data
 		std::unordered_map<path, AssetHandle> m_assetHandles;

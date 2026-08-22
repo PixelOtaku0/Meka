@@ -15,13 +15,14 @@ namespace mk {
 	class Model;
 
 	struct MaterialCreateConfig {
+
 		f32 reflectance = 0.0f;
-		f32 opacity = 0.0f;
-		f32 specularPower = 0.0f;
+		f32 opacity = 1.0f;
+		f32 specularPower = 32.0f;
 		f32 IOR = 1.0f;
 
-		f32 bumpIntensity = 0.0f;
-		f32 specularScale = 0.0f;
+		f32 bumpIntensity = 1.0f;
+		f32 specularScale = 1.0f;
 		f32 alphaThreshold = 0.0f;
 
 		AssetHandle ambientTexture = {};
@@ -33,11 +34,9 @@ namespace mk {
 		AssetHandle normalTexture = {};
 		AssetHandle bumpTexture = {};
 		AssetHandle opacityTexture = {};
-		
-		AssetHandle shader;
 
-		vec4 ambientColor = vec4(1.0f);
-		vec4 emissiveColor = vec4(1.0f);
+		vec4 ambientColor = vec4(0.0f);
+		vec4 emissiveColor = vec4(0.0f);
 		vec4 diffuseColor = vec4(1.0f);
 		vec4 specularColor = vec4(1.0f);
 	};
@@ -62,7 +61,7 @@ namespace mk {
 
 		f32 reflectance			= 0.0f;
 		f32 opacity				= 1.0f;
-		f32 specularPower		= 8.0f;
+		f32 specularPower		= 32.0f;
 		f32 IOR					= 1.0f;
 
 		f32 bumpIntensity		= 1.0f;

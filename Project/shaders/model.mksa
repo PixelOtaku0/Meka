@@ -89,12 +89,12 @@ void main() {
 
 #type fragment
 
+#define ATTENUATION_SMOOTHNESS 0.75
 #define MAX_LIGHT_CNT	1024
 #define DIRECT_LIGHT	0
 #define POINT_LIGHT		1
 #define SPOT_LIGHT		2
 
-#define ATTENUATION_SMOOTHNESS 0.75
 
 layout (location = 0) in vec3 inPosition;
 layout (location = 1) in vec3 inTangent;
@@ -148,6 +148,7 @@ uniform Material mat;
 
 // Lights
 struct GPULight {
+
 	vec4 position;
 	vec4 direction;
 	vec4 color;
@@ -168,8 +169,8 @@ uniform int u_lightCnt;
 uniform uint u_entityID;
 uniform bool u_selected;
 
-float specularPower = 0.0;		// non-const global variable which will be resetted per-pixel.
 
+float specularPower = 0.0;		// non-const global variable which will be resetted per-pixel.
 
 
 struct LightingResult {

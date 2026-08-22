@@ -1,8 +1,8 @@
 #pragma once
 
 #include "core.hpp"
-#include "assets.hpp"
 #include "scripts.hpp"
+#include "systems/assetManager.hpp"
 
 namespace mk {
 
