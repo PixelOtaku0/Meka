@@ -16,14 +16,15 @@ namespace mk {
 
 	// Frame Buffer
 	class FrameBuffer {
+		friend class Renderer;
 	public:
 		FrameBuffer();
 
 		void setData(const FrameBufferCreateConfig& createConfig);
 		void resize(u32 width, u32 height);
 
-		void bind() const;
-		void unbind() const;
+		void bind();
+		void unbind();
 		void del();
 
 		u32 getColorAttachmentID(u32 index = 0) const;

@@ -2,8 +2,11 @@
 #include <Viewport.hpp>
 #include <EditorCamera.hpp>
 #include <ImGuizmo.h>
+#include <systems/input.hpp>
 
 namespace mk {
+
+	static u32 currentTex = 0;
 
 	Viewport::Viewport(EditorContext* context) : EditorPanel(context) {
 		
@@ -24,13 +27,15 @@ namespace mk {
 			auto windowSize = ImGui::GetContentRegionAvail();
 			auto viewportSize = getSize();
 			if ((viewportSize.x != windowSize.x || viewportSize.y != windowSize.y) && windowSize.x > 0.0f && windowSize.y > 0.0f) {
-				frameBuffer->resize(windowSize.x, windowSize.y);
 				camController.updateAspect(m_context->scene, (f32)windowSize.x / (f32)windowSize.y);
 			}
 
+			if (Input::IsKeyJustPressed(KEY_T)) currentTex = ((currentTex + 1) % 4);
+
 			// draw framebuuffer image onto the viewport.
 			ImGui::Image(
-				frameBuffer->getColorAttachmentID(0),
+				// frameBuffer->getColorAttachmentID(currentTex),
+				Renderer::get()->lBuffer.getColorAttachmentID(0),
 				ImVec2(windowSize.x, windowSize.y),
 				ImVec2(0, 1),
 				ImVec2(1, 0)
@@ -112,7 +117,7 @@ namespace mk {
 				// read pixel from entity ID buffer.
 				u32 pixelVal;
 				frameBuffer->bind();
-				glReadBuffer(GL_COLOR_ATTACHMENT1);
+				glReadBuffer(GL_COLOR_ATTACHMENT4);
 				glReadPixels(readX, readY, 1, 1, GL_RED_INTEGER, GL_INT, &pixelVal);
 				frameBuffer->unbind();
 

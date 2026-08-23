@@ -1,9 +1,13 @@
 #include <glad/glad.h>
 #include <graphics/framebuffer.hpp>
+#include <systems/renderer.hpp>
 #include <systems/window.hpp>
 #include <texture.hpp>
 
 namespace mk {
+
+	// The currently bound frame buffer. This is to avoid binding a frame buffer that is already bound.
+	static u32 currentBoundFrameBufferHandle = 0;
 
     FrameBuffer::FrameBuffer() {
 		glGenFramebuffers(1, &m_handle);
@@ -54,13 +58,14 @@ namespace mk {
 		m_colorAttachments.clear();
 	}
 
-	void FrameBuffer::bind() const {
-		if (m_handle == 0) return;
-		glBindFramebuffer(GL_FRAMEBUFFER, m_handle);
+	void FrameBuffer::bind() {
+		if (currentBoundFrameBufferHandle != m_handle) glBindFramebuffer(GL_FRAMEBUFFER, m_handle);
+		currentBoundFrameBufferHandle = m_handle;
+
 	}
-	void FrameBuffer::unbind() const {
-		if (m_handle == 0) return;
-		glBindFramebuffer(GL_FRAMEBUFFER, 0);
+	void FrameBuffer::unbind() {
+		if (currentBoundFrameBufferHandle != 0) glBindFramebuffer(GL_FRAMEBUFFER, 0);
+		currentBoundFrameBufferHandle = 0;
 	}
 
 	void FrameBuffer::resize(u32 width, u32 height) {

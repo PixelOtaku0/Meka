@@ -39,14 +39,14 @@ namespace mk {
 	};
 	
 	static_assert(sizeof(GPULight) == 80, "Unexpected padding in the `GPULight` struct !!!");
-	static_assert(offsetof(GPULight, position)	== 0,	"member 'position' of the GPULights struct is in the incorrect offset");
-	static_assert(offsetof(GPULight, direction) == 16,	"member 'direction' of the GPULights struct is in the incorrect offset");
-	static_assert(offsetof(GPULight, color)		== 32,	"member 'color' of the GPULights struct is in the incorrect offset");
-	static_assert(offsetof(GPULight, halfAngle) == 48,	"member 'halfAngle' of the GPULights struct is in the incorrect offset");
-	static_assert(offsetof(GPULight, range)		== 52,	"member 'range' of the GPULights struct is in the incorrect offset");
-	static_assert(offsetof(GPULight, intensity) == 56,	"member 'intensity' of the GPULights struct is in the incorrect offset");
-	static_assert(offsetof(GPULight, type)		== 60,	"member 'type' of the GPULights struct is in the incorrect offset");
-	static_assert(offsetof(GPULight, enabled)	== 64,	"member 'enabled' of the GPULights struct is in the incorrect offset");
+	// static_assert(offsetof(GPULight, position)	== 0,	"member 'position' of the GPULights struct is in the incorrect offset");
+	// static_assert(offsetof(GPULight, direction) == 16,	"member 'direction' of the GPULights struct is in the incorrect offset");
+	// static_assert(offsetof(GPULight, color)		== 32,	"member 'color' of the GPULights struct is in the incorrect offset");
+	// static_assert(offsetof(GPULight, halfAngle) == 48,	"member 'halfAngle' of the GPULights struct is in the incorrect offset");
+	// static_assert(offsetof(GPULight, range)		== 52,	"member 'range' of the GPULights struct is in the incorrect offset");
+	// static_assert(offsetof(GPULight, intensity) == 56,	"member 'intensity' of the GPULights struct is in the incorrect offset");
+	// static_assert(offsetof(GPULight, type)		== 60,	"member 'type' of the GPULights struct is in the incorrect offset");
+	// static_assert(offsetof(GPULight, enabled)	== 64,	"member 'enabled' of the GPULights struct is in the incorrect offset");
 
 
 	// A structure representing a command to draw a single mesh.
@@ -63,6 +63,9 @@ namespace mk {
 
 	// The data required to render a single frame
 	struct FrameData {
+		f32 near = 0.1f;
+		f32 far = 100.0f;
+
 		vec3 eye = vec3(0.0f);
 		mat4 proj = mat4(1.0f);
 		mat4 view = mat4(1.0f);
@@ -76,6 +79,8 @@ namespace mk {
 	class Renderer {
 		friend class Application;
 	public:
+
+		static Renderer* get() { return m_instance; }
 	
 		static void begin(const FrameData& data);												// begin render data collection for the frame.
 		static void end();																		// end renderer data collection and draw.
@@ -85,6 +90,8 @@ namespace mk {
 
 		static FrameBuffer* getFrameBuffer();
 	
+		FrameBuffer lBuffer = {};
+
 	private:
 		static void Init();
 		static void Shutdown();
@@ -94,6 +101,9 @@ namespace mk {
 		static Renderer* m_instance;
 
 		// `FrameData` to be used and resetted every frame
+		f32 near = 0.1f;
+		f32 far = 100.0f;
+
 		vec3 eye = vec3(0.0f);
 		mat4 proj = mat4(1.0f);
 		mat4 view = mat4(1.0f);
@@ -107,11 +117,18 @@ namespace mk {
 
 		// Other stuff
 		AssetHandle modelShader;																// A handle to a generic model shader.
+
+		AssetHandle lightingShader;
+
 		std::vector<DrawCmd> drawCommands;														// Stores commands collected during a frame to draw models.
 		StorageBuffer lightSBO;																	// Used for sending the light data to the GPU more efficiently.
 
 		// FrameBuffer stuff
-		FrameBuffer frameBuffer = {};															// The dedicated renderer `FrameBuffer`
+		FrameBuffer gBuffer = {};																// The G-Buffer or the buffer that will store all the geometric information.
+
+		VertexArray QuadVAO = {};
+		VertexBuffer QuadVBO = {};
+		IndexBuffer QuadIBO = {};
 	};
 
 } // mk

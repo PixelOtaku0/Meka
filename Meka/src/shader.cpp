@@ -44,8 +44,8 @@ namespace mk {
                 sources.push_back(newShaderSource);
                 current = sources.size() - 1;
                 
-            // push every other other line into the current shader's source code, whitespace stripping isn't quite necessary here but it makes debugging nicer ... sorta.
-            } else if (current >= 0 && !ln.empty()) {
+            // push every other other line into the current shader's source code.
+            } else if (current >= 0) {
                 for (u64 i = 0; i < tokens.size(); i++) {
                     sources[current].source += tokens[i] + ((i == tokens.size() - 1) ? '\n' : ' ');
                 }
@@ -159,12 +159,30 @@ namespace mk {
     
         }
         
-        // Cleanup.
+        // Cleanup. Doesn't really need to be super fast so ... yeah
         CLEANUP:
+
         if (vertShader != SHADER_ID_NILL) glDeleteShader(vertShader);
         if (fragShader != SHADER_ID_NILL) glDeleteShader(fragShader);
         if (geomShader != SHADER_ID_NILL) glDeleteShader(geomShader);
         if (compShader != SHADER_ID_NILL) glDeleteShader(compShader);
+        
+        if (!done) {
+            for (auto& source : sources) {
+    
+                // Output the shader type
+                switch (source.stage) {
+                case ShaderStage::VERTEX:   println("Shader VERTEX:\n"); break;
+                case ShaderStage::GEOMETRY: println("Shader GEOMETRY:\n"); break;
+                case ShaderStage::FRAGMENT: println("Shader FRAGMENT:\n"); break;
+                case ShaderStage::COMPUTE:  println("Shader COMPUTE:\n"); break;
+                }
+    
+                // Output the lines to the console
+                std::vector<str> lines = split(source.source, { '\n' });
+                for (u64 i = 0; i < lines.size(); i++) println("{:<5}{}| ", i, lines[i]);
+            }
+        }
 
         // finally, return the new shader
         return done ? shader : nullptr;

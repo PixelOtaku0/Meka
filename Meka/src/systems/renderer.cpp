@@ -35,23 +35,68 @@ namespace mk {
 	Renderer::Renderer() {
 		
 		// Load Shaders
-		modelShader = AssetManager::makeShader("Engine/ModelShader", { readF("Project/shaders/model.mksa") });		// This 'readF' thingy is a for now thing. Imma keep this till I have a proper project system.
+		modelShader = AssetManager::makeShader("Engine/ModelShader", { readF("Project/shaders/G.mksa") });			// This 'readF' thingy is a for now thing. Imma keep this till I have a proper project system.
+		lightingShader = AssetManager::makeShader("Engine/LightingShader", { readF("Project/shaders/L.mksa") });	// This 'readF' thingy is a for now thing. Imma keep this till I have a proper project system
+
+		
+		std::vector<f32> vertices {
+			 1.0f, -1.0f,		1.0f, 0.0f,
+			 1.0f,  1.0f,		1.0f, 1.0f,
+			-1.0f,  1.0f,		0.0f, 1.0f,
+			-1.0f, -1.0f,		0.0f, 0.0f,
+		};
+		std::vector<u32> indices = {
+			0, 1, 2,
+			2, 3, 0
+		};
+		
+		QuadVAO.bind();
+
+		VertexLayout layout = {};
+		layout.attributes = {
+			{ 0, AttributeType::FLOAT2, false, 0 },
+			{ 1, AttributeType::FLOAT2, false, 8 }
+		};
+
+		QuadVBO.create(vertices.data(), vertices.size() * sizeof(f32));
+		QuadVAO.setVertexBuffer(0, QuadVBO, layout);
+
+		QuadIBO.create(indices.data(), indices.size() * sizeof(u32));
+		QuadVAO.setIndexBuffer(QuadIBO);
+
 
 		// Initialize the 'StorageBuffer' and allocate enough space for the maximum number of lights.
 		lightSBO.create(maxLightCount * sizeof(GPULight), BufferUsage::DYNAMIC);
 
-		// Setup framebuffer
-		FrameBufferCreateConfig frameBufferCreateConfig = {};
-		frameBufferCreateConfig.depthTexture = false;
-		frameBufferCreateConfig.depthAttachment = TextureFormat::D24S8;
-		frameBufferCreateConfig.colorAttachments = { TextureFormat::RGBA, TextureFormat::R32UI };		// [Color], [EntityID]
-		frameBuffer.setData(frameBufferCreateConfig);
+		// Setup framebuffers
+
+		FrameBufferCreateConfig fbcc0 = {};
+		fbcc0.depthTexture = true;
+		fbcc0.depthAttachment = TextureFormat::D24S8;
+		fbcc0.colorAttachments = {
+			TextureFormat::RGBA16F,		// Light Accumulation
+			TextureFormat::RGBA,		// Diffuse
+			TextureFormat::RGBA,		// Specular
+			TextureFormat::RGBA16F,		// Normal
+			TextureFormat::R32UI		// Entity ID
+		};
+		gBuffer.setData(fbcc0);
+		
+		FrameBufferCreateConfig fbcc1 = {};
+		fbcc1.depthTexture = false;
+		fbcc1.depthAttachment = TextureFormat::D24S8;
+		fbcc1.colorAttachments = {
+			TextureFormat::RGBA16F,		// Light Accumulation
+		};
+		lBuffer.setData(fbcc1);
 	}
 
 	void Renderer::begin(const FrameData& data) {
 		if (m_instance == nullptr) return;
 
 		// Store FrameData
+		m_instance->near		= data.near;
+		m_instance->far			= data.far;
 		m_instance->eye			= data.eye;
 		m_instance->proj		= data.proj;
 		m_instance->view		= data.view;
@@ -59,32 +104,40 @@ namespace mk {
 		m_instance->maxBound	= data.maxBound;
 
 		// Bind FrameBuffer
-		m_instance->frameBuffer.bind();
 		m_instance->resetSize = Window::getViewportSize();
-		Window::setViewport(data.maxBound.x - data.minBound.x, data.maxBound.y - data.minBound.y);
 
-		// Clear FrameBuffer Attachments
+		ivec2 boundSize = ivec2( data.maxBound.x - data.minBound.x, data.maxBound.y - data.minBound.y );
+		if ((m_instance->gBuffer.getWidth() != boundSize.x || m_instance->gBuffer.getHeight() != boundSize.y) && boundSize.x > 0.0f && boundSize.y > 0.0f) {
+			m_instance->gBuffer.resize(boundSize.x, boundSize.y);
+		}
+		if ((m_instance->lBuffer.getWidth() != boundSize.x || m_instance->lBuffer.getHeight() != boundSize.y) && boundSize.x > 0.0f && boundSize.y > 0.0f) {
+			m_instance->lBuffer.resize(boundSize.x, boundSize.y);
+		}
+		Window::setViewport(boundSize.x, boundSize.y);
 
-		glClearColor(0.1f, 0.1f, 0.1f, 1.0f);
-		glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
-
-		u32 v = UINT32_MAX;
-		glClearTexImage(m_instance->frameBuffer.getColorAttachmentID(1), 0, GL_RED_INTEGER, GL_UNSIGNED_INT, &v);
 	}
 	void Renderer::end() {
 		if (m_instance == nullptr) return;
+
+		m_instance->gBuffer.bind();
+
+		// Clear FrameBuffer Attachments
+		glClearColor(0.0f, 0.0f, 0.0f, 1.0f);
+		glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+
+		// Clear Entity ID Buffer with the InvalidEntityID (4294967295)
+		GLuint v = UINT32_MAX;
+		glClearTexImage(m_instance->gBuffer.getColorAttachmentID(4), 0, GL_RED_INTEGER, GL_UNSIGNED_INT, &v);
+
+		Ref<Shader> shader = nullptr;
 
 		glEnable(GL_DEPTH_TEST);
 		glEnable(GL_CULL_FACE);
 		glCullFace(GL_BACK);
 		glFrontFace(GL_CCW);
-		glEnable(GL_BLEND);
-		glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_DST_ALPHA);
-
-		//==================== DRAW SCENE ====================
 
 		// Get Model shader and bind
-		Ref<Shader> shader = AssetManager::getShader(m_instance->modelShader);
+		shader = AssetManager::getShader(m_instance->modelShader);
 		shader->bind();
 		
 		// Camera stuff
@@ -92,9 +145,9 @@ namespace mk {
 		shader->SetMat4("V", m_instance->view);					// The Camera's View Matrix
 		
 		// Set the lights and stuff
-		shader->SetInt("u_lightCnt", m_instance->lightCount);
-		m_instance->lightSBO.setData(m_instance->lights.data(), m_instance->lightCount * sizeof(GPULight));
-		m_instance->lightSBO.bindBase(0);
+		// shader->SetInt("u_lightCnt", m_instance->lightCount);
+		// m_instance->lightSBO.setData(m_instance->lights.data(), m_instance->lightCount * sizeof(GPULight));
+		// m_instance->lightSBO.bindBase(0);
 		
 		// Dispatch all the draw commands
 		for (auto& drawCmd : m_instance->drawCommands) {
@@ -159,9 +212,42 @@ namespace mk {
 
 		// Clear Command Vector
 		m_instance->drawCommands.clear();
+		
+		m_instance->gBuffer.unbind();
+
+
+		
+		m_instance->lBuffer.bind();
+
+		glClearColor(0.0f, 0.0f, 0.0f, 1.0f);
+		glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+
+		shader = AssetManager::getShader(m_instance->lightingShader);
+		shader->bind();
+		
+		shader->SetMat4("InvP", glm::inverse(m_instance->proj));
+		shader->SetFloat("u_near", m_instance->near);
+		shader->SetFloat("u_far", m_instance->far);
+		shader->SetInt("u_lightCnt", m_instance->lightCount);
+		
+		m_instance->lightSBO.setData(m_instance->lights.data(), m_instance->lightCount * sizeof(GPULight));
+		m_instance->lightSBO.bindBase(0);
+
+		shader->SetTexture("gLightAccum",	m_instance->gBuffer.getColorAttachmentID(0),	0);
+		shader->SetTexture("gDiffuse",		m_instance->gBuffer.getColorAttachmentID(1),	1);
+		shader->SetTexture("gSpecular",		m_instance->gBuffer.getColorAttachmentID(2),	2);
+		shader->SetTexture("gNormal",		m_instance->gBuffer.getColorAttachmentID(3),	3);
+		shader->SetTexture("gDepth",		m_instance->gBuffer.getDepthAttachemntID(),		4);
+		
+		m_instance->QuadVAO.bind();
+		glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_INT, (const void*)0);
+		m_instance->QuadVAO.unbind();
+
+		m_instance->lBuffer.unbind();
+
 		m_instance->lightCount = 0;
 		
-		m_instance->frameBuffer.unbind();
+
 		Window::setViewport(m_instance->resetSize.x, m_instance->resetSize.y);
 		
 	}
@@ -213,7 +299,7 @@ namespace mk {
 
 	FrameBuffer* Renderer::getFrameBuffer() {
 		if (!m_instance) return nullptr;
-		return &(m_instance->frameBuffer);
+		return &(m_instance->gBuffer);
 	}
 
 } // mk
