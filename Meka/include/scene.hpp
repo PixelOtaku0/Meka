@@ -8,7 +8,7 @@ namespace mk {
 	class Scene;
 	class Entity;
 
-	static constexpr f64 PhysicsTimeStep = 1.0 / 30.0;
+	static constexpr f64 PhysicsTimeStep = 1.0 / 60.0;
 
 	// Contains the entities within the world
 	class Scene {

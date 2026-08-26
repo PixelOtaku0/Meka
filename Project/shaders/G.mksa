@@ -166,7 +166,7 @@ void main() {
 		diffuse = (diffuse != vec4(0.0)) ? diffuse * diffuseTex : diffuseTex;
 	}
 
-	float alpha = diffuse.a;
+	float alpha = 1.0;
 	if (mat.hasOpacityTexture) {
 		alpha = texture(mat.opacityTexture, inUV).r;
 	}

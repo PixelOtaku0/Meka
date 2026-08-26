@@ -25,10 +25,37 @@ namespace mk {
 			T* ptrComponent = e.TryGetComponent<T>();
 			if (ptrComponent) {
 
+				// ID unique to this component specific type
+				u64 __id = typeid(T).hash_code();
+
 				// draw the tree node
 				T& component = *ptrComponent;
-				if (ImGui::TreeNodeEx((void*)typeid(T).hash_code(), treeNodeFlags, name)) {
-					if (func) func(e, component);
+				if (ImGui::TreeNodeEx((void*)__id, treeNodeFlags, name)) {
+
+					bool componentRemoved = false;
+					
+					// open popup on right click.
+					const char* popupID = "ComponentRemovePopup";
+					if (ImGui::IsItemClicked(ImGuiMouseButton_Right)) ImGui::OpenPopup(popupID);
+					if (ImGui::BeginPopup(popupID)) {
+						
+						ImGui::Text("Remove Component???");
+						ImGui::Spacing();
+
+						if (ImGui::Button("Y")) {
+							e.RemoveComponent<T>();
+							componentRemoved = true;
+							ImGui::CloseCurrentPopup();
+						}
+						ImGui::SameLine();
+						if (ImGui::Button("N")) {
+							ImGui::CloseCurrentPopup();
+						}
+
+						ImGui::EndPopup();
+					}
+
+					if (func && !componentRemoved) func(e, component);
 					ImGui::TreePop();
 				}
 			}
@@ -46,7 +73,6 @@ namespace mk {
 		bool drawDragFloat3(str label, vec3& value, vec3 resetValue = vec3(0.0f, 0.0f, 0.0f));
 
 	private:
-
 		AssetHandle edtMaterial = {};
 
 	};

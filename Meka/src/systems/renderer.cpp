@@ -219,7 +219,7 @@ namespace mk {
 		
 		m_instance->lBuffer.bind();
 
-		glClearColor(0.0f, 0.0f, 0.0f, 1.0f);
+		glClearColor(0.20f, 0.15f, 0.10f, 1.0f);
 		glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 
 		shader = AssetManager::getShader(m_instance->lightingShader);
@@ -229,7 +229,7 @@ namespace mk {
 		shader->SetFloat("u_near", m_instance->near);
 		shader->SetFloat("u_far", m_instance->far);
 		shader->SetInt("u_lightCnt", m_instance->lightCount);
-		
+
 		m_instance->lightSBO.setData(m_instance->lights.data(), m_instance->lightCount * sizeof(GPULight));
 		m_instance->lightSBO.bindBase(0);
 

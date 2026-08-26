@@ -124,8 +124,11 @@ LightingResult doSpotLighting(GPULight light, vec3 V, vec3 P, vec3 N, float spec
 
 void main() {
 
-	// =============== COMPUTE VIEW-SPACE POSITION ===============
+	// ================ DISCARD BACKGROUND PIXELS ================
 	float depth = texture(gDepth, inUV).r;
+	if (depth >= 1.0) discard;
+
+	// =============== COMPUTE VIEW-SPACE POSITION ===============
 	vec2 ndc = inUV * 2.0 - 1.0;
 	vec4 clp = vec4(ndc, depth * 2.0 - 1.0, 1.0);
 	vec4 viewPos = InvP * clp;
@@ -133,7 +136,7 @@ void main() {
 
 
 	// ================== COMPUTE LINEAR DEPTH ==================
-	float linearDepth = (-P.z - u_near) / (u_far - u_near);
+	// float linearDepth = (-P.z - u_near) / (u_far - u_near);
 
 
 	// ================= GET STUFF FROM G-BUFFER ================

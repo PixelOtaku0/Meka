@@ -1,2 +1,2 @@
-cmake --build "Build" -j 3
+cmake --build "Build" -j 2
 pause

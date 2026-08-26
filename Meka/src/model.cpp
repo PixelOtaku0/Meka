@@ -106,21 +106,26 @@ namespace mk {
 			vertex.position[0] = assimp_mesh->mVertices[i].x;
 			vertex.position[1] = assimp_mesh->mVertices[i].y;
 			vertex.position[2] = assimp_mesh->mVertices[i].z;
-			
-			// Tangent
-			vertex.tangent[0] = assimp_mesh->mTangents[i].x;
-			vertex.tangent[1] = assimp_mesh->mTangents[i].y;
-			vertex.tangent[2] = assimp_mesh->mTangents[i].z;
-			
-			// Bitangent
-			vertex.bitangent[0] = assimp_mesh->mBitangents[i].x;
-			vertex.bitangent[1] = assimp_mesh->mBitangents[i].y;
-			vertex.bitangent[2] = assimp_mesh->mBitangents[i].z;
 
-			// Normal
-			vertex.normal[0] = assimp_mesh->mNormals[i].x;
-			vertex.normal[1] = assimp_mesh->mNormals[i].y;
-			vertex.normal[2] = assimp_mesh->mNormals[i].z;
+			// Some meshes do not have these. TODO: All I really need are the normals and the tangents, the bitangents can be calculated in the vertex shader
+			if (assimp_mesh->mTangents && assimp_mesh->mBitangents && assimp_mesh->mNormals) {
+
+				// Tangent
+				vertex.tangent[0] = assimp_mesh->mTangents[i].x;
+				vertex.tangent[1] = assimp_mesh->mTangents[i].y;
+				vertex.tangent[2] = assimp_mesh->mTangents[i].z;
+				
+				// Bitangent
+				vertex.bitangent[0] = assimp_mesh->mBitangents[i].x;
+				vertex.bitangent[1] = assimp_mesh->mBitangents[i].y;
+				vertex.bitangent[2] = assimp_mesh->mBitangents[i].z;
+	
+				// Normal
+				vertex.normal[0] = assimp_mesh->mNormals[i].x;
+				vertex.normal[1] = assimp_mesh->mNormals[i].y;
+				vertex.normal[2] = assimp_mesh->mNormals[i].z;
+
+			}
 
 			// UV
 			vertex.uv[0] = (assimp_mesh->mTextureCoords[0]) ? assimp_mesh->mTextureCoords[0][i].x : 0.0f;

@@ -56,11 +56,14 @@ namespace mk {
 		{ ".webp", AssetMetadata::AssetType::TEXTURE },
 
 		// model types
-		{ ".glb", AssetMetadata::AssetType::MODEL },
-		{ ".gltf", AssetMetadata::AssetType::MODEL },
-		{ ".obj", AssetMetadata::AssetType::MODEL },
-		{ ".fbx", AssetMetadata::AssetType::MODEL },
-		{ ".ply", AssetMetadata::AssetType::MODEL },
+		{ ".abc", AssetMetadata::AssetType::MODEL },		// Alembic
+		{ ".usd", AssetMetadata::AssetType::MODEL },		// Universal Scene Description
+		{ ".obj", AssetMetadata::AssetType::MODEL },		// Wavefront
+		{ ".ply", AssetMetadata::AssetType::MODEL },		// Stanford PLY
+		{ ".stl", AssetMetadata::AssetType::MODEL },		// STL
+		{ ".fbx", AssetMetadata::AssetType::MODEL },		// FBX
+		{ ".gltf", AssetMetadata::AssetType::MODEL },		// glTF 2.0 non-binary
+		{ ".glb", AssetMetadata::AssetType::MODEL },		// glTF 2.0 binary
 
 		// font types
 		{ ".ttf", AssetMetadata::AssetType::FONT },
@@ -145,8 +148,8 @@ namespace mk {
 
 			// attempt to find the handle in the handle map.
 			auto it = m_instance->m_assetHandles.find(path.lexically_normal());
-			if (it != m_instance->m_assetHandles.end())
-				return it->second;
+			if (it != m_instance->m_assetHandles.end()) return it->second;
+
 		}
 		return {};
 	}
@@ -157,9 +160,9 @@ namespace mk {
 
 		if (loadConfig.type == TextureLoadType::MEMORY) {
 
-			// check if the id is in use
+			// check if the id is in use, if so just return a handle to it
 			auto it = m_instance->m_assetHandles.find(path.lexically_normal());
-			ASSERT((it == m_instance->m_assetHandles.end()), "id already exists");	// TODO: Think of all the possible scenarios this may be inappropriate.
+			if (it != m_instance->m_assetHandles.end()) return it->second;
 
 			// create asset metadata
 			AssetHandle handle = { m_instance->nextProceduralId++ };
@@ -171,9 +174,13 @@ namespace mk {
 		auto it = m_instance->m_assetHandles.find(path.lexically_normal());
 		ASSERT((it != m_instance->m_assetHandles.end()), "invalid path: '" + path.string() + "'");
 
-		// create and store the asset
+		// create and store the asset, update the view
 		AssetHandle handle = it->second;
-		m_instance->m_assetViews[handle].asset = Texture::Load(path.lexically_normal(), loadConfig, settings);
+		AssetView& view = m_instance->m_assetViews[handle];
+		view.asset = Texture::Load(path.lexically_normal(), loadConfig, settings);
+		view.metadata.state = AssetMetadata::AssetState::LOADED;
+
+		// return the asset handle
 		return handle;
 
 	}
