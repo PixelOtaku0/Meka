@@ -4,6 +4,7 @@
 
 // Systems/Sub-systems
 #include "include/systems/application.hpp"
+#include "include/systems/projectManager.hpp"
 #include "include/systems/assetManager.hpp"
 #include "include/systems/input.hpp"
 #include "include/systems/physics.hpp"
@@ -15,11 +16,12 @@
 #include "include/event.hpp"
 #include "include/layer.hpp"
 #include "include/utils.hpp"
+#include "include/serializer.hpp"
 
 // Graphics
-#include "graphics/vertexArray.hpp"
-#include "graphics/buffers.hpp"
-#include "graphics/framebuffer.hpp"
+#include "include/graphics/vertexArray.hpp"
+#include "include/graphics/buffers.hpp"
+#include "include/graphics/framebuffer.hpp"
 
 // Scene
 #include "include/scene.hpp"

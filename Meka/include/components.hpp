@@ -65,7 +65,7 @@ namespace mk {
 	// Serves as a form of lighting for the scene
 	struct LightComponent {
 		
-		u8 type				= 0;				// { 0: DIRECTIONAL_LIGHT, 1: POINT_LIGHT, 2: SPOT_LIGHT }
+		u32 type			= 0;				// { 0: DIRECTIONAL_LIGHT, 1: POINT_LIGHT, 2: SPOT_LIGHT }
 		bool enabled		= true;
 
 		float intensity		= 0.0f;
@@ -75,11 +75,6 @@ namespace mk {
 		vec3 color			= vec3(0.0f);
 
 		LightComponent() = default;
-	};
-
-	// TODO
-	struct MeshComponent {
-		MeshComponent() = default;
 	};
 
 

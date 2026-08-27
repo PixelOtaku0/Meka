@@ -262,8 +262,14 @@ namespace mk {
 				// 'file' menu
 				if (ImGui::BeginMenu("file")) {
 					if (ImGui::MenuItem("new", "ctrl+n"));
-					if (ImGui::MenuItem("open", "ctrl+o"));
-					if (ImGui::MenuItem("save", "ctrl+s"));
+					if (ImGui::MenuItem("open", "ctrl+o")) {
+						Ref<Scene> newScene = MakeRef<Scene>();
+						SceneSerializer::deserialize(newScene, "Project/test.mkscn");
+						m_context.selectedEntity = {};
+						m_context.scene->get().clear();
+						m_context.scene = newScene;
+					}
+					if (ImGui::MenuItem("save", "ctrl+s")) SceneSerializer::serialize(m_context.scene, "Project/test.mkscn");
 					if (ImGui::MenuItem("save as", "ctrl+shift+s"));
 					if (ImGui::MenuItem("close", "ctrl+q")) Application::Terminate();
 					ImGui::EndMenu();

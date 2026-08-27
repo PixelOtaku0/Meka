@@ -31,15 +31,12 @@ namespace mk {
 		static void pushOverlay(Ref<Layer> layer);										// Add an overlay to the top of the layerStack.
 		static void popOverlay(Ref<Layer> layer);										// Pop an overlay from the top of the layerStack.
 
-		static path getProjectPath();
-
 	private:
 		void OnEvent(Event& e);
 
 	private:
 		Application() = default;
 		static Application* m_instance;
-		std::filesystem::path m_projectPath = {};										// The root directory.
 
 	private:
 		bool m_running = false;

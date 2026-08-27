@@ -164,6 +164,7 @@ i32 main(i32 argc, char** argv) {
 
 	// Init, Run, and Shutdown Application
 	mk::Application::Init(spec);
+
 	mk::Application::pushLayer(mk::MakeRef<mk::Editor>());
 	mk::Application::Run();
 	mk::Application::Shutdown();

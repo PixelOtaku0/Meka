@@ -13,11 +13,11 @@ namespace mk {
     class SceneSerializer {
     public:
         SceneSerializer() = delete;
-        static void serialize(Ref<Scene> scene, path p);
-        static void deserialize(Ref<Scene> scene, path p);
+        static void serialize(Ref<class Scene> scene, path p);
+        static void deserialize(Ref<class Scene> scene, path p);
 
     private:
-        static void serializeNode(Ref<Scene> scene, class YAML::Emitter& emitter, u32 entityId);
+        static void serializeNode(Ref<Scene> scene, class YAML::Emitter& emitter, entt::entity entityId);
         static bool deserializeNode(Ref<Scene> scene, class YAML::Node& node, Entity& entity);
     };
 

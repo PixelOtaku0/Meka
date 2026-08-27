@@ -99,9 +99,9 @@ namespace mk {
             return e;
         };
 
-        bool isHandled() const;
-        EventType getType() const;
-        bool isInCategory(EventCategory c) const;
+        inline bool isHandled() const { return handled; }
+        inline EventType getType() const { return type; }
+        inline bool isInCategory(EventCategory c) const { return ((u8)category & (u8)c); }
 
     private:
 
@@ -125,7 +125,7 @@ namespace mk {
         template<typename T, typename F>
         void dispatch(F&& fn) {
             
-            // check whether or not the event has already bee dispatched
+            // check whether or not the event has already been dispatched
             if (event.handled) return;
 
             // dispatch

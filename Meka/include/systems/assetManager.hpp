@@ -60,10 +60,6 @@ namespace mk {
 		AssetManager() = default;
 		static AssetManager* m_instance;
 
-		// current available id
-		u64 nextProjectId = 1;
-		u64 nextProceduralId = UINT32_MAX;
-
 		// default asset handles
 		AssetHandle m_defaultTexture;
 

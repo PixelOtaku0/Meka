@@ -1,4 +1,5 @@
 #include <systems/application.hpp>
+#include <systems/projectManager.hpp>
 #include <systems/assetManager.hpp>
 #include <systems/input.hpp>
 #include <systems/physics.hpp>
@@ -18,6 +19,7 @@ namespace mk {
 			m_instance = new Application();
 
 			//====> Init Subsystems
+			ProjectManager::Init(spec.ProjectPath);
 			Times::Init();
 			Window::Init();
 			Window::Setup(spec.Width, spec.Height, spec.Title);
@@ -27,8 +29,7 @@ namespace mk {
 			AssetManager::Scan(spec.ProjectPath);
 			Renderer::Init();
 			PhysicsManager::Init();
-
-			m_instance->m_projectPath = spec.ProjectPath;
+			
 			m_instance->m_imGuiLayer = MakeRef<ImGuiLayer>();
 			pushOverlay(m_instance->m_imGuiLayer);
 		}
@@ -97,7 +98,6 @@ namespace mk {
 				}
 				ImGui::End();
 			}
-
 			
 			m_instance->m_imGuiLayer->End();
 			
@@ -124,6 +124,7 @@ namespace mk {
 		Input::Shutdown();
 		Window::Shutdown();
 		Times::Shutdown();
+		ProjectManager::Shutdown();
 		
 		//====> Clear LayerStack
 		m_instance->m_layerStack.clear();
@@ -131,13 +132,6 @@ namespace mk {
 		//====> Delete Application Instance	
 		delete m_instance;
 		m_instance = nullptr;
-	}
-
-
-	// FileSystem
-	path Application::getProjectPath() {
-		if (m_instance == nullptr) return "";
-		return m_instance->m_projectPath;
 	}
 
 	

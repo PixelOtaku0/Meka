@@ -13,6 +13,7 @@ namespace mk {
 	// Contains the entities within the world
 	class Scene {
 		friend class Entity;
+		friend class SceneSerializer;
 	public:
 		Scene();
 		~Scene();
@@ -20,9 +21,9 @@ namespace mk {
 		Scene& operator=(const Scene&) = delete;
 		Scene(Scene&&) = delete;
 		Scene& operator=(Scene&&) = delete;
-
-		// Create a new entity.
-		Entity creatEntity();
+		
+		Entity creatEntity();					// create a brand new entity
+		Entity creatEntity(u64 serializeID);	// create a new entity with an existing ID from the project
 
 		// Delete an entity.
 		void destroyEntity(Entity entity);
@@ -30,6 +31,9 @@ namespace mk {
 
 		// Get the registry.
 		entt::registry& get();
+
+		u64 getSerializeID(u32 runtimeID);
+		u32 getRuntimeID(u64 serializeID);
 
 		void Init();
 		void Shutdown();
@@ -40,6 +44,10 @@ namespace mk {
 		// Entity registry
 		entt::registry m_registry;
 		entt::entity m_root;
+
+		// Serialization
+		std::unordered_map<u32, u64> m_RuntimeID_To_SerializeID;
+		std::unordered_map<u64, u32> m_SerializeID_To_RuntimeID;
 
 		// Physics Accumulator.
 		f64 acc = 0.0f;

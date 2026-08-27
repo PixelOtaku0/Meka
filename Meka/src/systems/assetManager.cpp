@@ -1,3 +1,4 @@
+#include <systems/projectManager.hpp>
 #include <systems/assetManager.hpp>
 #include <texture.hpp>
 #include <shader.hpp>
@@ -6,7 +7,6 @@
 #include <yaml.h>
 
 namespace mk {
-
 
 	// Initialize the global window instance.
 	AssetManager* AssetManager::m_instance = nullptr;
@@ -110,7 +110,6 @@ namespace mk {
 			if (metadata["type"]) type = (AssetMetadata::AssetType)metadata["type"].as<u64>();
 
 			// create asset metadata
-			nextProjectId = std::max(nextProjectId, id + 1);
 			AssetHandle handle = { id };
 			m_assetHandles[assetPath] = handle;
 			m_assetViews[handle].metadata = { AssetMetadata::AssetSource::PROJECT, AssetMetadata::AssetState::UNLOADED, type, assetPath };
@@ -122,7 +121,7 @@ namespace mk {
 			path metadataPath = assetPath.string() + ".meta";
 			genMetadataQueue.pop();
 
-			u64 id = nextProjectId++;
+			u64 id = ProjectManager::allocateProjectID();
 			AssetMetadata::AssetType type = extToType[assetPath.extension().string()];
 
 			// create ".meta" file
@@ -165,7 +164,7 @@ namespace mk {
 			if (it != m_instance->m_assetHandles.end()) return it->second;
 
 			// create asset metadata
-			AssetHandle handle = { m_instance->nextProceduralId++ };
+			AssetHandle handle = { ProjectManager::allocateProceduralID() };
 			m_instance->m_assetHandles[path] = handle;
 			m_instance->m_assetViews[handle].metadata = { AssetMetadata::AssetSource::PROCEDURAL, AssetMetadata::AssetState::LOADED, AssetMetadata::AssetType::TEXTURE, path };
 		}
@@ -192,7 +191,7 @@ namespace mk {
 		ASSERT((it == m_instance->m_assetHandles.end()), "id already exists");
 
 		// create stuff
-		AssetHandle handle = { m_instance->nextProceduralId++ };
+		AssetHandle handle = { ProjectManager::allocateProceduralID() };
 		AssetMetadata metadata = { AssetMetadata::AssetSource::PROCEDURAL, AssetMetadata::AssetState::LOADED, AssetMetadata::AssetType::TEXTURE, path.lexically_normal() };
 		Ref<Asset> asset = Texture::Create(createConfig, settings);
 		m_instance->m_assetViews[handle] = { metadata, asset };
@@ -228,7 +227,7 @@ namespace mk {
 		ASSERT((it == m_instance->m_assetHandles.end()), "id already exists");
 
 		// create stuff
-		AssetHandle handle = { m_instance->nextProceduralId++ };
+		AssetHandle handle = { ProjectManager::allocateProceduralID() };
 		AssetMetadata metadata = { AssetMetadata::AssetSource::PROCEDURAL, AssetMetadata::AssetState::LOADED, AssetMetadata::AssetType::SHADER, path.lexically_normal() };
 		Ref<Asset> asset = Shader::Create(path.lexically_normal(), createConfig);
 		m_instance->m_assetViews[handle] = { metadata, asset };
@@ -296,7 +295,7 @@ namespace mk {
 		ASSERT((it == m_instance->m_assetHandles.end()), "id already exists");
 
 		// create stuff
-		AssetHandle handle = { m_instance->nextProceduralId++ };
+		AssetHandle handle = { ProjectManager::allocateProceduralID() };
 		AssetMetadata metadata = { AssetMetadata::AssetSource::PROCEDURAL, AssetMetadata::AssetState::LOADED, AssetMetadata::AssetType::MATERIAL, path.lexically_normal() };
 		Ref<Asset> asset = Material::Create(createConfig);
 		m_instance->m_assetViews[handle] = { metadata, asset };

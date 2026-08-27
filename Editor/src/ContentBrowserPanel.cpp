@@ -6,7 +6,7 @@
 namespace mk {
 
 	ContentBrowserPanel::ContentBrowserPanel(EditorContext* context) : EditorPanel(context) {
-		m_currentDir = Application::getProjectPath();
+		m_currentDir = ProjectManager::getProjectPath();
 	}
 
 	void ContentBrowserPanel::draw() {
@@ -16,7 +16,7 @@ namespace mk {
 			if (ImGui::IsWindowHovered()) m_context->focused = Panel::ContentBrowser;
 
 			// button to move up a directory.
-			if (m_currentDir != Application::getProjectPath()) {
+			if (m_currentDir != ProjectManager::getProjectPath()) {
 				if (ImGui::Button("^")) {
 					m_currentDir = m_currentDir.parent_path();
 				}
