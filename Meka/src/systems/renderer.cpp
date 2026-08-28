@@ -37,6 +37,7 @@ namespace mk {
 		// Load Shaders
 		modelShader = AssetManager::makeShader("Engine/ModelShader", { readF("Project/shaders/G.mksa") });			// This 'readF' thingy is a for now thing. Imma keep this till I have a proper project system.
 		lightingShader = AssetManager::makeShader("Engine/LightingShader", { readF("Project/shaders/L.mksa") });	// This 'readF' thingy is a for now thing. Imma keep this till I have a proper project system
+		postProcessShader = AssetManager::makeShader("Engine/ModelShader", { readF("Project/shaders/PP.mksa") });
 
 		
 		std::vector<f32> vertices {
@@ -84,11 +85,22 @@ namespace mk {
 		
 		FrameBufferCreateConfig fbcc1 = {};
 		fbcc1.depthTexture = false;
-		fbcc1.depthAttachment = TextureFormat::D24S8;
+		fbcc1.depthAttachment = TextureFormat::NONE;
 		fbcc1.colorAttachments = {
 			TextureFormat::RGBA16F,		// Light Accumulation
+			TextureFormat::RGBA16F,		// Bright Light
 		};
 		lBuffer.setData(fbcc1);
+		
+		FrameBufferCreateConfig fbcc2 = {};
+		fbcc2.depthTexture = false;
+		fbcc2.depthAttachment = TextureFormat::NONE;
+		fbcc2.colorAttachments = {
+			TextureFormat::RGBA16F,		// Color
+		};
+
+		pingpongBuffer[0].setData(fbcc2);
+		pingpongBuffer[1].setData(fbcc2);
 	}
 
 	void Renderer::begin(const FrameData& data) {
@@ -107,12 +119,22 @@ namespace mk {
 		m_instance->resetSize = Window::getViewportSize();
 
 		ivec2 boundSize = ivec2( data.maxBound.x - data.minBound.x, data.maxBound.y - data.minBound.y );
+
 		if ((m_instance->gBuffer.getWidth() != boundSize.x || m_instance->gBuffer.getHeight() != boundSize.y) && boundSize.x > 0.0f && boundSize.y > 0.0f) {
 			m_instance->gBuffer.resize(boundSize.x, boundSize.y);
 		}
 		if ((m_instance->lBuffer.getWidth() != boundSize.x || m_instance->lBuffer.getHeight() != boundSize.y) && boundSize.x > 0.0f && boundSize.y > 0.0f) {
 			m_instance->lBuffer.resize(boundSize.x, boundSize.y);
 		}
+		if ((m_instance->pingpongBuffer[0].getWidth() != boundSize.x || m_instance->pingpongBuffer[0].getHeight() != boundSize.y) && boundSize.x > 0.0f && boundSize.y > 0.0f) {
+			m_instance->pingpongBuffer[0].resize(boundSize.x, boundSize.y);
+		}
+		if ((m_instance->pingpongBuffer[1].getWidth() != boundSize.x || m_instance->pingpongBuffer[1].getHeight() != boundSize.y) && boundSize.x > 0.0f && boundSize.y > 0.0f) {
+			m_instance->pingpongBuffer[1].resize(boundSize.x, boundSize.y);
+		}
+
+		// TODO: Do something about this whole situation
+
 		Window::setViewport(boundSize.x, boundSize.y);
 
 	}
@@ -143,11 +165,6 @@ namespace mk {
 		// Camera stuff
 		shader->SetMat4("P", m_instance->proj);					// The Camera's Projection Matrix
 		shader->SetMat4("V", m_instance->view);					// The Camera's View Matrix
-		
-		// Set the lights and stuff
-		// shader->SetInt("u_lightCnt", m_instance->lightCount);
-		// m_instance->lightSBO.setData(m_instance->lights.data(), m_instance->lightCount * sizeof(GPULight));
-		// m_instance->lightSBO.bindBase(0);
 		
 		// Dispatch all the draw commands
 		for (auto& drawCmd : m_instance->drawCommands) {
@@ -222,6 +239,8 @@ namespace mk {
 		glClearColor(0.20f, 0.15f, 0.10f, 1.0f);
 		glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 
+		// Lighting calculations
+
 		shader = AssetManager::getShader(m_instance->lightingShader);
 		shader->bind();
 		
@@ -242,10 +261,34 @@ namespace mk {
 		m_instance->QuadVAO.bind();
 		glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_INT, (const void*)0);
 		m_instance->QuadVAO.unbind();
-
+		
 		m_instance->lBuffer.unbind();
-
 		m_instance->lightCount = 0;
+
+
+		bool first_iteration = true;
+		bool horizontal = true;
+		int amount = 12;
+
+		shader = AssetManager::getShader(m_instance->postProcessShader);
+		shader->bind();
+		
+		for (unsigned int i = 0; i < amount; i++) {
+
+			m_instance->pingpongBuffer[horizontal].bind();
+
+			shader->SetBool("u_horizontal", horizontal);
+			shader->SetTexture("u_image", first_iteration ? m_instance->lBuffer.getColorAttachmentID(1) : m_instance->pingpongBuffer[!horizontal].getColorAttachmentID(0), 0);
+			
+			m_instance->QuadVAO.bind();
+			glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_INT, (const void*)0);
+			m_instance->QuadVAO.unbind();
+			
+			horizontal = !horizontal;
+
+			if (first_iteration) first_iteration = false;
+		}
+		glBindFramebuffer(GL_FRAMEBUFFER, 0);
 		
 
 		Window::setViewport(m_instance->resetSize.x, m_instance->resetSize.y);

@@ -21,7 +21,9 @@ void main() {
 #define SPOT_LIGHT		2
 
 layout (location = 0) in vec2 inUV;
+
 layout (location = 0) out vec4 fragCol;
+layout (location = 1) out vec4 brightCol;
 
 
 uniform mat4 InvP;
@@ -178,8 +180,11 @@ void main() {
 	diffuse *= vec4(lighting.diffuse, 1.0);
 	specular *= vec4(lighting.specular, 1.0);
 
-	// ==================== OUTPUT TO TEXTURE ===================
+	// ==================== OUTPUT TO TEXTURES ===================
 
 	fragCol	= vec4(( lightAccum + diffuse + specular ).rgb, 1.0);
+	
+	float brightness = dot(fragCol.rgb, vec3(0.2126, 0.7152, 0.0722));
+	brightCol = (brightness > 1.0) ? vec4(fragCol.rgb, 1.0) : vec4(0.0, 0.0, 0.0, 1.0);
 
 }

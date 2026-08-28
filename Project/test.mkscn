@@ -1,33 +1,14 @@
 Entities:
-  - id: 4
+  - id: 1
     components:
-      tag: Light
+      tag: Root
       transform:
         position: [0, 0, 0]
-        orientation: [0.906127512, -0.375330359, -0.180239961, -0.07465785]
-        scale: [1, 1, 1]
-      node:
-        parent: 1
-        children: []
-      light:
-        type: 0
-        enabled: true
-        intensity: 0.800000012
-        range: 0
-        halfAngle: 0
-        color: [0.918918908, 0.89965862, 0.65637064]
-  - id: 3
-    components:
-      tag: Box
-      transform:
-        position: [0, 1.50999999, 0]
         orientation: [1, 0, 0, 0]
         scale: [1, 1, 1]
       node:
-        parent: 1
-        children: []
-      model:
-        path: Project\models\2x2x2.glb
+        parent: 16
+        children: [2, 3, 4]
   - id: 2
     components:
       tag: Floor
@@ -40,13 +21,32 @@ Entities:
         children: []
       model:
         path: Project\models\plane.glb
-  - id: 1
+  - id: 3
     components:
-      tag: Root
+      tag: Box
       transform:
-        position: [0, 0, 0]
+        position: [0, 1.50999999, 0]
         orientation: [1, 0, 0, 0]
         scale: [1, 1, 1]
       node:
-        parent: 0
-        children: [2, 3, 4]
+        parent: 1
+        children: []
+      model:
+        path: Project\models\2x2x2.glb
+  - id: 4
+    components:
+      tag: Light
+      transform:
+        position: [0, 0, 0]
+        orientation: [0.701057374, -0.0922959596, -0.701057374, -0.0922959596]
+        scale: [1.00000429, 1, 1.00000429]
+      node:
+        parent: 1
+        children: []
+      light:
+        type: 0
+        enabled: true
+        intensity: 1
+        range: 0
+        halfAngle: 0
+        color: [0.918918908, 0.89965862, 0.65637064]

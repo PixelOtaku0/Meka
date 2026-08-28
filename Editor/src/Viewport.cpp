@@ -6,7 +6,7 @@
 
 namespace mk {
 
-	static u32 currentTex = 0;
+	static u32 currentTex = 5;
 
 	Viewport::Viewport(EditorContext* context) : EditorPanel(context) {
 		
@@ -29,13 +29,31 @@ namespace mk {
 			if ((viewportSize.x != windowSize.x || viewportSize.y != windowSize.y) && windowSize.x > 0.0f && windowSize.y > 0.0f) {
 				camController.updateAspect(m_context->scene, (f32)windowSize.x / (f32)windowSize.y);
 			}
+			
+			// Renderer textures
+			u32 texIDs[9] = {
 
-			if (Input::IsKeyJustPressed(KEY_T)) currentTex = ((currentTex + 1) % 4);
+				Renderer::get()->gBuffer.getColorAttachmentID(0),
+				Renderer::get()->gBuffer.getColorAttachmentID(1),
+				Renderer::get()->gBuffer.getColorAttachmentID(2),
+				Renderer::get()->gBuffer.getColorAttachmentID(3),
+				Renderer::get()->gBuffer.getColorAttachmentID(4),
+				
+				Renderer::get()->lBuffer.getColorAttachmentID(0),
+				Renderer::get()->lBuffer.getColorAttachmentID(1),
+				
+				Renderer::get()->pingpongBuffer[0].getColorAttachmentID(0),
+				Renderer::get()->pingpongBuffer[1].getColorAttachmentID(0),
+			};
+
+			// Switch between textures
+			if (Input::IsKeyJustPressed(KEY_RIGHT)) currentTex = ((currentTex + 1) % 9);
+			if (Input::IsKeyJustPressed(KEY_LEFT)) 	currentTex = ((currentTex - 1) % 9);
+			if (Input::IsKeyJustPressed(KEY_SPACE)) println("Current Texture: {}{}{}", LGREEN, currentTex, RESET);
 
 			// draw framebuuffer image onto the viewport.
 			ImGui::Image(
-				// frameBuffer->getColorAttachmentID(currentTex),
-				Renderer::get()->lBuffer.getColorAttachmentID(0),
+				texIDs[currentTex],
 				ImVec2(windowSize.x, windowSize.y),
 				ImVec2(0, 1),
 				ImVec2(1, 0)

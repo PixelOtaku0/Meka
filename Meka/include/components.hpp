@@ -2,7 +2,9 @@
 
 #include "core.hpp"
 #include "scripts.hpp"
+#include "systems/physics.hpp"
 #include "systems/assetManager.hpp"
+
 
 namespace mk {
 
@@ -85,6 +87,31 @@ namespace mk {
 		ModelComponent() = default;
 		ModelComponent(const AssetHandle& handle);
 	};
+
+
+	// ...
+	struct BodyComponent {
+		BodyID bodyID = {};
+
+		BodyComponent() = default;
+	};
+
+
+	// ...
+	struct CollisionShapeComponent {
+
+		enum class CollisionShape {
+			SPHERE,
+			BOX,
+			CAPSULE,
+			CYLINDER,
+			HEIGHTMAP,
+			PLANE
+		};
+
+		CollisionShapeComponent() = default;
+	};
+
 
 	// Used for creating custom entity logic
 	struct ScriptComponent {

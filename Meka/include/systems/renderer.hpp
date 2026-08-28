@@ -90,7 +90,9 @@ namespace mk {
 
 		static FrameBuffer* getFrameBuffer();
 	
-		FrameBuffer lBuffer = {};
+		FrameBuffer gBuffer = {};																// The G-Buffer or the buffer that will store all the geometric information.
+		FrameBuffer lBuffer = {};																// The Lighting Buffer that's used during lighting calucalations.
+		FrameBuffer pingpongBuffer[2];															// The ping-pong buffer to be used to perform the gaussian filter for BLOOM
 
 	private:
 		static void Init();
@@ -117,14 +119,13 @@ namespace mk {
 
 		// Other stuff
 		AssetHandle modelShader;																// A handle to a generic model shader.
-
 		AssetHandle lightingShader;
+		AssetHandle postProcessShader;
 
 		std::vector<DrawCmd> drawCommands;														// Stores commands collected during a frame to draw models.
 		StorageBuffer lightSBO;																	// Used for sending the light data to the GPU more efficiently.
 
 		// FrameBuffer stuff
-		FrameBuffer gBuffer = {};																// The G-Buffer or the buffer that will store all the geometric information.
 
 		VertexArray QuadVAO = {};
 		VertexBuffer QuadVBO = {};

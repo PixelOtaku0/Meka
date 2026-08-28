@@ -54,7 +54,8 @@ namespace mk {
 
 			// update the layers
 			m_instance->m_imGuiLayer->Begin();
-			for (auto& layer : m_instance->m_layerStack) layer->OnUIRender();
+			for (auto& layer : m_instance->m_layerStack)
+				layer->OnUIRender();
 
 			// toggle profiler window.
 			if (Input::IsKeyJustPressed(KEY_F3)) m_instance->m_profilerOpen = !m_instance->m_profilerOpen;
