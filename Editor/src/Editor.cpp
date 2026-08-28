@@ -228,6 +228,8 @@ namespace mk {
 
 	}
 	void Editor::OnUIRender() {
+		Times::makeProfile("Editor::OnUIRender");
+		
 		// ImGui::ShowDemoWindow();
 
 		const ImGuiViewport* viewport = ImGui::GetMainViewport();
@@ -290,10 +292,22 @@ namespace mk {
 			}
 
 			// Draw the panels
-			m_sceneHierarcgyPanel.draw();
-			m_propertiesPanel.draw();
-			m_viewport.draw(m_camController);
-			m_contentBrowserPanel.draw();
+			{
+				Times::makeProfile("Scene Hierarchy Panel Draw");
+				m_sceneHierarcgyPanel.draw();
+			}
+			{
+				Times::makeProfile("Properties Panel Draw");
+				m_propertiesPanel.draw();
+			}
+			{
+				Times::makeProfile("Viewport Draw");
+				m_viewport.draw(m_camController);
+			}
+			{
+				Times::makeProfile("Content Browser Panel Draw");
+				m_contentBrowserPanel.draw();
+			}
 
 		}
 		ImGui::PopStyleVar(2);

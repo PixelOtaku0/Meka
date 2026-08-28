@@ -6,7 +6,7 @@
 
 namespace mk {
 
-	static u32 currentTex = 5;
+	static i32 currentTex = 9;
 
 	Viewport::Viewport(EditorContext* context) : EditorPanel(context) {
 		
@@ -31,7 +31,7 @@ namespace mk {
 			}
 			
 			// Renderer textures
-			u32 texIDs[9] = {
+			u32 texIDs[10] = {
 
 				Renderer::get()->gBuffer.getColorAttachmentID(0),
 				Renderer::get()->gBuffer.getColorAttachmentID(1),
@@ -44,11 +44,13 @@ namespace mk {
 				
 				Renderer::get()->pingpongBuffer[0].getColorAttachmentID(0),
 				Renderer::get()->pingpongBuffer[1].getColorAttachmentID(0),
+
+				Renderer::get()->outBuffer.getColorAttachmentID(0)
 			};
 
 			// Switch between textures
-			if (Input::IsKeyJustPressed(KEY_RIGHT)) currentTex = ((currentTex + 1) % 9);
-			if (Input::IsKeyJustPressed(KEY_LEFT)) 	currentTex = ((currentTex - 1) % 9);
+			if (Input::IsKeyJustPressed(KEY_RIGHT)) currentTex = std::min((currentTex + 1), 9);
+			if (Input::IsKeyJustPressed(KEY_LEFT)) 	currentTex = std::max((currentTex - 1), 0);
 			if (Input::IsKeyJustPressed(KEY_SPACE)) println("Current Texture: {}{}{}", LGREEN, currentTex, RESET);
 
 			// draw framebuuffer image onto the viewport.

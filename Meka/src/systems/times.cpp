@@ -19,9 +19,11 @@ namespace mk {
 
 	void Times::Update() {
 		if (m_instance) {
+
 			// Update delta time
 			f64 current_time = getTime();
-			m_instance->m_deltaTime = std::clamp(current_time - m_instance->m_lastFrameTime, 0.001, 0.0333);		// clamp between 30FPS and 1000FPS
+			m_instance->m_deltaTimeUnclamped = std::max(current_time - m_instance->m_lastFrameTime, 1e-30);
+			m_instance->m_deltaTime = std::clamp(m_instance->m_deltaTimeUnclamped, 0.001, 0.0333);		// clamp between 30FPS and 1000FPS
 			m_instance->m_lastFrameTime = current_time;
 
 			// Accumulate timers
@@ -40,6 +42,10 @@ namespace mk {
 	}
 	f64 Times::getActiveTime() {
 		if (m_instance) return m_instance->m_totalTime;
+		return 0.0;
+	}
+	f64 Times::getUnclampedDeltaTime() {
+		if (m_instance) return m_instance->m_deltaTimeUnclamped;
 		return 0.0;
 	}
 
@@ -70,7 +76,8 @@ namespace mk {
 	}
 	void Times::SwapBuffers() {
 		if (m_instance) {
-			// switches from 1-0 or from 0-1.
+
+			// swap read and write index
 			m_instance->m_readIndex ^= 1;
 			m_instance->m_writeIndex ^= 1;
 
@@ -99,6 +106,7 @@ namespace mk {
 	}
 	Times::ScopeTimer::~ScopeTimer() {
 		if (m_instance) {
+
 			auto& ProfileIDs = m_instance->m_profileIDs;
 			auto& ProfileSamples = m_instance->m_profileSamples;
 			auto& ProfileHistory = m_instance->m_profileSampleHistory;
@@ -112,7 +120,7 @@ namespace mk {
 
 			// update the perf sample in the current/inactive/back. Add because the function may be called multiple times in a frame.
 			f64 end = Times::getTime();
-			ProfileSamples[ProfileIDs[name] * 2 + m_instance->m_writeIndex] += end - start;
+			ProfileSamples[ProfileIDs[name] * 2 + m_instance->m_writeIndex] += ( end - start );
 		}
 	}
 

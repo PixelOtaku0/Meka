@@ -75,26 +75,26 @@ namespace mk {
 	// ==================== ==================== ==================== ==================== ====================
 
 	ValidateResult ContactListenerImpl::OnContactValidate(const Body &inBody1, const Body &inBody2, RVec3Arg inBaseOffset, const CollideShapeResult &inCollisionResult) {
-        println("Contact validate callback");
+        // println("Contact validate callback");
         return ValidateResult::AcceptAllContactsForThisBodyPair;	// Allows you to ignore a contact before it is created (using layers to not make objects collide is cheaper!)
     }
 	void ContactListenerImpl::OnContactAdded(const Body &inBody1, const Body &inBody2, const ContactManifold &inManifold, ContactSettings &ioSettings) {
-        println("A contact was added");
+        // println("A contact was added");
     }
 	void ContactListenerImpl::OnContactPersisted(const Body &inBody1, const Body &inBody2, const ContactManifold &inManifold, ContactSettings &ioSettings) {
-        println("A contact was persisted");
+        // println("A contact was persisted");
     }
 	void ContactListenerImpl::OnContactRemoved(const SubShapeIDPair &inSubShapePair) {
-        println("A contact was removed");
+        // println("A contact was removed");
     }
 
 	// ==================== ==================== ==================== ==================== ====================
 
 	void BodyActivationListenerImpl::OnBodyActivated(const BodyID &inBodyID, uint64 inBodyUserData) {
-        println("A body got activated");
+        // println("A body got activated");
     }
 	void BodyActivationListenerImpl::OnBodyDeactivated(const BodyID &inBodyID, uint64 inBodyUserData) {
-        println("A body went to sleep");
+        // println("A body went to sleep");
     }
 
 	// ==================== ==================== ==================== ==================== ====================
@@ -127,12 +127,13 @@ namespace mk {
 		body_interface.AddLinearVelocity(sphere_id, Vec3(0.0_r, 2.0_r, 0.0_r));
 
 		physics_system.OptimizeBroadPhase();
-		
-		uint step = 0;
 
+		/*
+		uint step = 0;
+	
 		while (body_interface.IsActive(sphere_id)) {
 			++step;
-
+	
 			// Output current position and velocity of the sphere
 			RVec3 position = body_interface.GetCenterOfMassPosition(sphere_id);
 			Vec3 velocity = body_interface.GetLinearVelocity(sphere_id);
@@ -145,6 +146,8 @@ namespace mk {
 			// Step the world
 			physics_system.Update(0.016_r, cCollisionSteps, &temp_allocator, &job_system);
 		}
+		*/
+		
 	}
     PhysicsWorld::~PhysicsWorld() {
 		

@@ -86,14 +86,20 @@ namespace mk {
 
 				ImGui::SetNextWindowBgAlpha(0.6f);
 				if (ImGui::Begin("ScopeProfilerWindow", (bool*)0, window_flags)) {
-					ImGui::Text("Current FPS: %f", 1.0f / Times::getDeltaTime());
+
+					f64 _dt = Times::getDeltaTime();
+					f64 _dtc= Times::getUnclampedDeltaTime();
+
+					ImGui::Text("Current FPS (CLAMPED)   : %f", 1.0f / _dt);
+					ImGui::Text("Current FPS (UNCLAMPED) : %f", 1.0f / _dtc);
 
 					ImGui::Separator();
 					ImGui::Text("Scope Profiles:");
 					auto profileIDs = Times::getProfileIDs();
 					if (profileIDs) {
 						for (auto& [k, v] : (*profileIDs)) {
-							ImGui::Text("%-48s: %f ms", k.c_str(), Times::getProfile(v) * 1000.0);
+							f64 t = Times::getProfile(v);
+							ImGui::Text("%-48s: %f ms (%f%)", k.c_str(), t * 1000.0, (t / _dtc) * 100.0);
 						}
 					}
 				}

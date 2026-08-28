@@ -1,6 +1,7 @@
 #include <systems/renderer.hpp>
 #include <systems/window.hpp>
 #include <systems/input.hpp>
+#include <systems/times.hpp>
 #include <shader.hpp>
 #include <texture.hpp>
 #include <glad/glad.h>
@@ -37,153 +38,117 @@ namespace mk {
 		// Load Shaders
 		modelShader = AssetManager::makeShader("Engine/ModelShader", { readF("Project/shaders/G.mksa") });			// This 'readF' thingy is a for now thing. Imma keep this till I have a proper project system.
 		lightingShader = AssetManager::makeShader("Engine/LightingShader", { readF("Project/shaders/L.mksa") });	// This 'readF' thingy is a for now thing. Imma keep this till I have a proper project system
-		postProcessShader = AssetManager::makeShader("Engine/ModelShader", { readF("Project/shaders/PP.mksa") });
+		bloomShader = AssetManager::makeShader("Engine/ModelShader", { readF("Project/shaders/PP.mksa") });
+		finalizeShader = AssetManager::makeShader("Engine/ModelShader", { readF("Project/shaders/F.mksa") });
 
+		// Create Fullscreen Quad Mesh
+		{
+			std::vector<f32> vertices {
+				 1.0f, -1.0f,		1.0f, 0.0f,
+				 1.0f,  1.0f,		1.0f, 1.0f,
+				-1.0f,  1.0f,		0.0f, 1.0f,
+				-1.0f, -1.0f,		0.0f, 0.0f,
+			};
+			std::vector<u32> indices = {
+				0, 1, 2,
+				2, 3, 0
+			};
+			
+			QuadVAO.bind();
+	
+			VertexLayout layout = {};
+			layout.attributes = {
+				{ 0, AttributeType::FLOAT2, false, 0 },
+				{ 1, AttributeType::FLOAT2, false, 8 }
+			};
+	
+			QuadVBO.create(vertices.data(), vertices.size() * sizeof(f32));
+			QuadVAO.setVertexBuffer(0, QuadVBO, layout);
+	
+			QuadIBO.create(indices.data(), indices.size() * sizeof(u32));
+			QuadVAO.setIndexBuffer(QuadIBO);
+		}
 		
-		std::vector<f32> vertices {
-			 1.0f, -1.0f,		1.0f, 0.0f,
-			 1.0f,  1.0f,		1.0f, 1.0f,
-			-1.0f,  1.0f,		0.0f, 1.0f,
-			-1.0f, -1.0f,		0.0f, 0.0f,
-		};
-		std::vector<u32> indices = {
-			0, 1, 2,
-			2, 3, 0
-		};
-		
-		QuadVAO.bind();
-
-		VertexLayout layout = {};
-		layout.attributes = {
-			{ 0, AttributeType::FLOAT2, false, 0 },
-			{ 1, AttributeType::FLOAT2, false, 8 }
-		};
-
-		QuadVBO.create(vertices.data(), vertices.size() * sizeof(f32));
-		QuadVAO.setVertexBuffer(0, QuadVBO, layout);
-
-		QuadIBO.create(indices.data(), indices.size() * sizeof(u32));
-		QuadVAO.setIndexBuffer(QuadIBO);
-
-
-		// Initialize the 'StorageBuffer' and allocate enough space for the maximum number of lights.
+		// Initialize the Light Storage Buffer Object and Allocate space for the maximum number of lights in GPU memory
 		lightSBO.create(maxLightCount * sizeof(GPULight), BufferUsage::DYNAMIC);
 
-		// Setup framebuffers
-
-		FrameBufferCreateConfig fbcc0 = {};
-		fbcc0.depthTexture = true;
-		fbcc0.depthAttachment = TextureFormat::D24S8;
-		fbcc0.colorAttachments = {
-			TextureFormat::RGBA16F,		// Light Accumulation
-			TextureFormat::RGBA,		// Diffuse
-			TextureFormat::RGBA,		// Specular
-			TextureFormat::RGBA16F,		// Normal
-			TextureFormat::R32UI		// Entity ID
-		};
-		gBuffer.setData(fbcc0);
-		
-		FrameBufferCreateConfig fbcc1 = {};
-		fbcc1.depthTexture = false;
-		fbcc1.depthAttachment = TextureFormat::NONE;
-		fbcc1.colorAttachments = {
-			TextureFormat::RGBA16F,		// Light Accumulation
-			TextureFormat::RGBA16F,		// Bright Light
-		};
-		lBuffer.setData(fbcc1);
-		
-		FrameBufferCreateConfig fbcc2 = {};
-		fbcc2.depthTexture = false;
-		fbcc2.depthAttachment = TextureFormat::NONE;
-		fbcc2.colorAttachments = {
-			TextureFormat::RGBA16F,		// Color
-		};
-
-		pingpongBuffer[0].setData(fbcc2);
-		pingpongBuffer[1].setData(fbcc2);
+		// Configure framebuffers
+		{
+			FrameBufferCreateConfig fbcc0 = {};
+			fbcc0.depthTexture = true;
+			fbcc0.depthAttachment = TextureFormat::D32;
+			fbcc0.colorAttachments = {
+				TextureFormat::RGBA16F,		// Light Accumulation
+				TextureFormat::RGBA,		// Diffuse
+				TextureFormat::RGBA,		// Specular
+				TextureFormat::RGBA16F,		// Normal
+				TextureFormat::R32UI		// Entity ID
+			};
+			gBuffer.setData(fbcc0);
+			
+			FrameBufferCreateConfig fbcc1 = {};
+			fbcc1.colorAttachments = {
+				TextureFormat::RGBA16F,		// Lighting
+				TextureFormat::RGBA16F,		// Bright Light
+			};
+			lBuffer.setData(fbcc1);
+			
+			FrameBufferCreateConfig fbcc2 = {};
+			fbcc2.colorAttachments = {
+				TextureFormat::RGBA16F,		// Color
+			};
+			pingpongBuffer[0].setData(fbcc2);
+			pingpongBuffer[1].setData(fbcc2);
+			
+			FrameBufferCreateConfig fbcc3 = {};
+			fbcc3.colorAttachments = {
+				TextureFormat::RGBA,		// Color
+			};
+			outBuffer.setData(fbcc3);
+		}
 	}
+	
 
-	void Renderer::begin(const FrameData& data) {
-		if (m_instance == nullptr) return;
+	void Renderer::GeometryPass() {
+		Times::makeProfile("Geometry Pass");
+		
+		// Bind Geometry Buffer
+		gBuffer.bind();
 
-		// Store FrameData
-		m_instance->near		= data.near;
-		m_instance->far			= data.far;
-		m_instance->eye			= data.eye;
-		m_instance->proj		= data.proj;
-		m_instance->view		= data.view;
-		m_instance->minBound	= data.minBound;
-		m_instance->maxBound	= data.maxBound;
-
-		// Bind FrameBuffer
-		m_instance->resetSize = Window::getViewportSize();
-
-		ivec2 boundSize = ivec2( data.maxBound.x - data.minBound.x, data.maxBound.y - data.minBound.y );
-
-		if ((m_instance->gBuffer.getWidth() != boundSize.x || m_instance->gBuffer.getHeight() != boundSize.y) && boundSize.x > 0.0f && boundSize.y > 0.0f) {
-			m_instance->gBuffer.resize(boundSize.x, boundSize.y);
-		}
-		if ((m_instance->lBuffer.getWidth() != boundSize.x || m_instance->lBuffer.getHeight() != boundSize.y) && boundSize.x > 0.0f && boundSize.y > 0.0f) {
-			m_instance->lBuffer.resize(boundSize.x, boundSize.y);
-		}
-		if ((m_instance->pingpongBuffer[0].getWidth() != boundSize.x || m_instance->pingpongBuffer[0].getHeight() != boundSize.y) && boundSize.x > 0.0f && boundSize.y > 0.0f) {
-			m_instance->pingpongBuffer[0].resize(boundSize.x, boundSize.y);
-		}
-		if ((m_instance->pingpongBuffer[1].getWidth() != boundSize.x || m_instance->pingpongBuffer[1].getHeight() != boundSize.y) && boundSize.x > 0.0f && boundSize.y > 0.0f) {
-			m_instance->pingpongBuffer[1].resize(boundSize.x, boundSize.y);
-		}
-
-		// TODO: Do something about this whole situation
-
-		Window::setViewport(boundSize.x, boundSize.y);
-
-	}
-	void Renderer::end() {
-		if (m_instance == nullptr) return;
-
-		m_instance->gBuffer.bind();
-
-		// Clear FrameBuffer Attachments
+		// Clear Color Attachments
 		glClearColor(0.0f, 0.0f, 0.0f, 1.0f);
 		glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 
-		// Clear Entity ID Buffer with the InvalidEntityID (4294967295)
-		GLuint v = UINT32_MAX;
-		glClearTexImage(m_instance->gBuffer.getColorAttachmentID(4), 0, GL_RED_INTEGER, GL_UNSIGNED_INT, &v);
+		// Clear Entity ID Buffer with the InvalidEntityID
+		GLuint v = 0xffffffffU;
+		glClearTexImage(gBuffer.getColorAttachmentID(4), 0, GL_RED_INTEGER, GL_UNSIGNED_INT, &v);
 
-		Ref<Shader> shader = nullptr;
-
-		glEnable(GL_DEPTH_TEST);
-		glEnable(GL_CULL_FACE);
-		glCullFace(GL_BACK);
-		glFrontFace(GL_CCW);
-
-		// Get Model shader and bind
-		shader = AssetManager::getShader(m_instance->modelShader);
+		// Get Geometry Shader then Bind
+		Ref<Shader> shader = AssetManager::getShader(modelShader);
 		shader->bind();
 		
-		// Camera stuff
-		shader->SetMat4("P", m_instance->proj);					// The Camera's Projection Matrix
-		shader->SetMat4("V", m_instance->view);					// The Camera's View Matrix
+		// Set the Projection Matrix and View Matrix Uniforms
+		shader->SetMat4("P", proj);
+		shader->SetMat4("V", view);
 		
-		// Dispatch all the draw commands
-		for (auto& drawCmd : m_instance->drawCommands) {
+		// Iterate over all the Draw Commands
+		for (auto& drawCmd : drawCommands) {
 
-			// Go through every mesh in the model
+			// Iterate over all the Meshes in the Draw Command
 			for (auto& [name, mesh] : drawCmd.model->meshes) {
 
 				// Discard incomplete geometry
 				if (mesh.indices.size() < 3) continue;
 				
-				// Set the Entity ID.
+				// Set the Entity ID and Selected Uniforms
 				shader->SetUInt("u_entityID", drawCmd.id);
 				shader->SetBool("u_selected", drawCmd.selected);
 
-				// Set Transform.
+				// Set the Model Matrix Uniform
 				mat4 transform = glm::translate(mat4(1.0f), drawCmd.transform.position) * glm::toMat4(drawCmd.transform.orientation) * glm::scale(mat4(1.0f), drawCmd.transform.scale);
 				shader->SetMat4("M", transform);
 
-				// Set Material
+				// Set the Material Uniform
 				Ref<Material> material = AssetManager::getMaterial(mesh.material);
 				AssetHandle defaultTexture = AssetManager::getDefaultTexture();
 
@@ -220,7 +185,7 @@ namespace mk {
 				shader->SetVec4("mat.diffuseColor",				material->diffuseColor);
 				shader->SetVec4("mat.specularColor",			material->specularColor);
 				
-				// Draw the mesh
+				// Draw Mesh
 				mesh.vao.bind();
 				glDrawElements(GL_TRIANGLES, static_cast<u32>(mesh.indices.size()), GL_UNSIGNED_INT, (const void*)0);
 				mesh.vao.unbind();
@@ -228,71 +193,225 @@ namespace mk {
 		}
 
 		// Clear Command Vector
-		m_instance->drawCommands.clear();
+		drawCommands.clear();
 		
-		m_instance->gBuffer.unbind();
+		// Unbind the Geometry Buffer
+		gBuffer.unbind();
 
-
+	}
+	void Renderer::LightingPass() {
+		Times::makeProfile("Lighting Pass");
 		
-		m_instance->lBuffer.bind();
+		// Bind Lighting Buffer
+		lBuffer.bind();
 
-		glClearColor(0.20f, 0.15f, 0.10f, 1.0f);
-		glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+		// Clear Color Attachments
+		glClearColor(0.0, 0.0f, 0.0f, 1.0f);
+		glClear(GL_COLOR_BUFFER_BIT);
 
-		// Lighting calculations
-
-		shader = AssetManager::getShader(m_instance->lightingShader);
+		// Get Lighting Shader then Bind
+		Ref<Shader> shader = AssetManager::getShader(lightingShader);
 		shader->bind();
 		
-		shader->SetMat4("InvP", glm::inverse(m_instance->proj));
-		shader->SetFloat("u_near", m_instance->near);
-		shader->SetFloat("u_far", m_instance->far);
-		shader->SetInt("u_lightCnt", m_instance->lightCount);
+		// Set Uniforms
+		shader->SetMat4("InvP", glm::inverse(proj));
+		shader->SetFloat("u_near", near);
+		shader->SetFloat("u_far", far);
+		shader->SetInt("u_lightCnt", lightCount);
 
-		m_instance->lightSBO.setData(m_instance->lights.data(), m_instance->lightCount * sizeof(GPULight));
-		m_instance->lightSBO.bindBase(0);
+		// Upload Light data then Bind Light Storage Buffer Object
+		lightSBO.setData(lights.data(), lightCount * sizeof(GPULight));
+		lightSBO.bindBase(0);
 
-		shader->SetTexture("gLightAccum",	m_instance->gBuffer.getColorAttachmentID(0),	0);
-		shader->SetTexture("gDiffuse",		m_instance->gBuffer.getColorAttachmentID(1),	1);
-		shader->SetTexture("gSpecular",		m_instance->gBuffer.getColorAttachmentID(2),	2);
-		shader->SetTexture("gNormal",		m_instance->gBuffer.getColorAttachmentID(3),	3);
-		shader->SetTexture("gDepth",		m_instance->gBuffer.getDepthAttachemntID(),		4);
-		
-		m_instance->QuadVAO.bind();
+		// Bind Samplers
+		shader->SetTexture("gLightAccum",	gBuffer.getColorAttachmentID(0),	0);
+		shader->SetTexture("gDiffuse",		gBuffer.getColorAttachmentID(1),	1);
+		shader->SetTexture("gSpecular",		gBuffer.getColorAttachmentID(2),	2);
+		shader->SetTexture("gNormal",		gBuffer.getColorAttachmentID(3),	3);
+		shader->SetTexture("gDepth",		gBuffer.getDepthAttachemntID(),		4);
+				
+		// Draw Fullscreen Quad
+		QuadVAO.bind();
 		glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_INT, (const void*)0);
-		m_instance->QuadVAO.unbind();
+		QuadVAO.unbind();
 		
-		m_instance->lBuffer.unbind();
-		m_instance->lightCount = 0;
-
-
-		bool first_iteration = true;
-		bool horizontal = true;
-		int amount = 12;
-
-		shader = AssetManager::getShader(m_instance->postProcessShader);
-		shader->bind();
+		// Rest LightCount
+		lightCount = 0;
 		
-		for (unsigned int i = 0; i < amount; i++) {
+		// Unbind the Lighting Buffer
+		lBuffer.unbind();
 
-			m_instance->pingpongBuffer[horizontal].bind();
+	}
+	void Renderer::TransparentPass() {
 
-			shader->SetBool("u_horizontal", horizontal);
-			shader->SetTexture("u_image", first_iteration ? m_instance->lBuffer.getColorAttachmentID(1) : m_instance->pingpongBuffer[!horizontal].getColorAttachmentID(0), 0);
+	}
+	void Renderer::PostProcessPass() {
+
+
+		// ============================== BLOOM ==============================
+		{
 			
-			m_instance->QuadVAO.bind();
-			glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_INT, (const void*)0);
-			m_instance->QuadVAO.unbind();
-			
-			horizontal = !horizontal;
+			Times::makeProfile("Post Process Pass - BLOOM");
 
-			if (first_iteration) first_iteration = false;
+			bool firstIteration = true;
+			constexpr u32 amount = 5;
+			
+			// Get Geometry Shader then Bind
+			Ref<Shader> shader = AssetManager::getShader(bloomShader);
+			shader->bind();
+			
+			for (u32 i = 0; i < amount; i++) {
+			
+				// Bind Ping-Pong Buffer (HORIZONTAL)
+				pingpongBuffer[1].bind();
+
+				// Clear Color Attachments (if this is the first iteration)
+				if (firstIteration) {
+					glClearColor(0.0, 0.0f, 0.0f, 1.0f);
+					glClear(GL_COLOR_BUFFER_BIT);
+				}
+
+				// Set Horizontal Uniform to True
+				shader->SetBool("u_horizontal", true);
+
+				// Bind Sampler (use the Lighting Buffer's bright color texture if this is the first iteration, otherwise use the vertical ping-pong's texture)
+				shader->SetTexture("u_image", firstIteration ? lBuffer.getColorAttachmentID(1) : pingpongBuffer[0].getColorAttachmentID(0), 0);
+
+				// Draw Fullscreen Quad
+				QuadVAO.bind();
+				glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_INT, (const void*)0);
+				QuadVAO.unbind();
+				
+				// Unbind Ping-Pong Buffer (HORIZONTAL)
+				pingpongBuffer[1].unbind();
+
+
+
+				// Bind Ping-Pong Buffer (VERTICAL)
+				pingpongBuffer[0].bind();
+
+				// Clear Color Attachments (if this is the first iteration)
+				if (firstIteration) {
+					glClearColor(0.0, 0.0f, 0.0f, 1.0f);
+					glClear(GL_COLOR_BUFFER_BIT);
+				}
+
+				// Set Horizontal Uniform to False
+				shader->SetBool("u_horizontal", false);
+
+				// Bind Sampler (use the horizontal ping-pong's texture)
+				shader->SetTexture("u_image", pingpongBuffer[1].getColorAttachmentID(0), 0);
+				
+				// Draw Fullscreen Quad
+				QuadVAO.bind();
+				glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_INT, (const void*)0);
+				QuadVAO.unbind();
+				
+				// Unind Ping-Pong Buffer (VERTICAL)
+				pingpongBuffer[0].unbind();
+				
+
+
+				// Update The "firstIteration" Flag
+				if (firstIteration) firstIteration = false;
+
+			}
+
 		}
-		glBindFramebuffer(GL_FRAMEBUFFER, 0);
 		
 
-		Window::setViewport(m_instance->resetSize.x, m_instance->resetSize.y);
+		// ============================== FINALIZE ==============================
+		{
+			Times::makeProfile("Post Process Pass - OUT");
+
+			// Bind Output Buffer
+			outBuffer.bind();
+
+			glClearColor(0.0, 0.0f, 0.0f, 1.0f);
+			glClear(GL_COLOR_BUFFER_BIT);
+			
+			// Get Geometry Shader then Bind
+			Ref<Shader> shader = AssetManager::getShader(bloomShader);
+			shader->bind();
+
+			// Set Uniforms
+			shader->SetFloat("u_exposure", 1.0f);
+			shader->SetFloat("u_gamma", 2.2f);
+
+			// Bind Samplers
+			shader->SetTexture("u_hdr", lBuffer.getColorAttachmentID(0), 0);
+			shader->SetTexture("u_bloom", pingpongBuffer[1].getColorAttachmentID(0), 1);
+
+			// Draw Fullscreen Quad
+			QuadVAO.bind();
+			glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_INT, (const void*)0);
+			QuadVAO.unbind();
+				
+			// Unbind Output Buffer
+			outBuffer.unbind();
+
+		}
+
+	}
+
+	void Renderer::begin(const FrameData& data) {
+		if (m_instance == nullptr) return;
+
+		// Store FrameData
+		m_instance->near		= data.near;
+		m_instance->far			= data.far;
+		m_instance->eye			= data.eye;
+		m_instance->proj		= data.proj;
+		m_instance->view		= data.view;
+		m_instance->minBound	= data.minBound;
+		m_instance->maxBound	= data.maxBound;
+
+		// Bind FrameBuffer
+		m_instance->resetSize = Window::getViewportSize();
+
+		ivec2 boundSize = ivec2( data.maxBound.x - data.minBound.x, data.maxBound.y - data.minBound.y );
+
+		if ((m_instance->gBuffer.getWidth() != boundSize.x || m_instance->gBuffer.getHeight() != boundSize.y) && boundSize.x > 0.0f && boundSize.y > 0.0f) {
+			m_instance->gBuffer.resize(boundSize.x, boundSize.y);
+		}
+		if ((m_instance->lBuffer.getWidth() != boundSize.x || m_instance->lBuffer.getHeight() != boundSize.y) && boundSize.x > 0.0f && boundSize.y > 0.0f) {
+			m_instance->lBuffer.resize(boundSize.x, boundSize.y);
+		}
+		if ((m_instance->pingpongBuffer[0].getWidth() != boundSize.x || m_instance->pingpongBuffer[0].getHeight() != boundSize.y) && boundSize.x > 0.0f && boundSize.y > 0.0f) {
+			m_instance->pingpongBuffer[0].resize(boundSize.x, boundSize.y);
+		}
+		if ((m_instance->pingpongBuffer[1].getWidth() != boundSize.x || m_instance->pingpongBuffer[1].getHeight() != boundSize.y) && boundSize.x > 0.0f && boundSize.y > 0.0f) {
+			m_instance->pingpongBuffer[1].resize(boundSize.x, boundSize.y);
+		}
+		if ((m_instance->outBuffer.getWidth() != boundSize.x || m_instance->outBuffer.getHeight() != boundSize.y) && boundSize.x > 0.0f && boundSize.y > 0.0f) {
+			m_instance->outBuffer.resize(boundSize.x, boundSize.y);
+		}
+
+		// TODO: Do something about this whole situation above this comment
+
+		Window::setViewport(boundSize.x, boundSize.y);
+
+	}
+	void Renderer::end() {
+		if (m_instance == nullptr) return;
 		
+		Times::makeProfile("Renderer Flush");
+
+		glEnable(GL_DEPTH_TEST);
+		glEnable(GL_CULL_FACE);
+		glCullFace(GL_BACK);
+		glFrontFace(GL_CCW);
+
+		m_instance->GeometryPass();
+
+		glDisable(GL_DEPTH_TEST);
+
+		m_instance->LightingPass();
+
+		m_instance->PostProcessPass();
+		
+		// Reset Viewport size
+		Window::setViewport(m_instance->resetSize.x, m_instance->resetSize.y);		
 	}
 	void Renderer::submitLight(Entity e) {
 		if (!m_instance || (m_instance->lightCount >= maxLightCount) || !e.HasComponent<LightComponent>()) return;

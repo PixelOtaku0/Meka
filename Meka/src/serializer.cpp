@@ -162,8 +162,6 @@ namespace mk {
         // Pass 2: Deserialize each entityNode
         if (node["Entities"]) {
             for (i32 i = 0; i < node["Entities"].size(); i++) {
-
-                println("0");
                 
                 Entity entity = entities[i];
                 auto entityNode = node["Entities"][i];
@@ -308,8 +306,6 @@ namespace mk {
         // Get the components
         if (!node["components"]) return false;
 
-        println("1");
-
         // Get Tag Component
         if (node["components"]["tag"]) {
             auto& tagComponent = entity.GetComponent<TagComponent>();
@@ -318,8 +314,6 @@ namespace mk {
 
             if (tagComponent.tag == "Root") scene->m_root = (entt::entity)entity;
         }
-        
-        println("2");
 
         // Get Transform Component
         if (node["components"]["transform"]) {
@@ -329,8 +323,6 @@ namespace mk {
             transformComponent.orientation  = node["components"]["transform"]["orientation"].as<quat>();
             transformComponent.scale        = node["components"]["transform"]["scale"].as<vec3>();
         }
-        
-        println("3");
         
         // Get Node Component
         if (node["components"]["node"]) {
@@ -351,8 +343,6 @@ namespace mk {
                 }
             }
         }
-        
-        println("4");
 
         // Get Camera Component
         if (node["components"]["camera"]) {
@@ -369,8 +359,6 @@ namespace mk {
 
             cameraComponent.delta           = true;
         }
-        
-        println("5");
 
         // Get Light Component
         if (node["components"]["light"]) {
@@ -385,8 +373,6 @@ namespace mk {
 
             lightComponent.color            = node["components"]["light"]["color"].as<vec3>();
         }
-        
-        println("6");
 
         // Get Model Component
         if (node["components"]["model"]) {
@@ -395,8 +381,6 @@ namespace mk {
             path modelPath = node["components"]["model"]["path"].as<str>();
             modelComponent.handle             = AssetManager::loadModel(modelPath, {});
         }
-        
-        println("7");
 
         return true;
     }
