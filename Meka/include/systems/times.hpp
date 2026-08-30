@@ -6,11 +6,15 @@
 // Make a scoped timer within 'Times' with the current function's function signature as a name. TODO: make it prettier.
 #define ProfileScope() Times::ScopeTimer __scopeTimer__##__LINE__ = Times::makeProfile(__FUNC__)
 
+// TODO: Rework a lot of this because I'm not too sure whether or not this actually works or not
+
 namespace mk {
 
-	// time step
+	// time step. TODO: finish this
 	struct TimeStep {
 
+	private:
+		f64 asFloat = 0.0;
 	};
 
 	// TODO: I might want to adjust this?

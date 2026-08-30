@@ -115,7 +115,7 @@ namespace mk {
 	private:
 		void setupMesh();
 
-	private:
+	public:
 		std::vector<Vertex3D> vertices;
 		std::vector<u32> indices;
 		std::vector<AssetHandle> textures;

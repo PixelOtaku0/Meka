@@ -73,7 +73,7 @@ namespace mk {
     };
 
 
-    // An example contact listener
+    // Contact listener
     class ContactListenerImpl : public ContactListener {
     public:
         virtual ValidateResult OnContactValidate(const Body &inBody1, const Body &inBody2, RVec3Arg inBaseOffset, const CollideShapeResult &inCollisionResult) override;
@@ -83,12 +83,22 @@ namespace mk {
     };
 
 
-    // An example activation listener
+    // Body activation listener
     class BodyActivationListenerImpl : public BodyActivationListener {
     public:
         virtual void OnBodyActivated(const BodyID &inBodyID, uint64 inBodyUserData) override;
         virtual void OnBodyDeactivated(const BodyID &inBodyID, uint64 inBodyUserData) override;
     };
+
+    // Debug renderer
+    /*
+    class DebugRendererImpl : public DebugRendererSimple {
+    public:
+		virtual void DrawLine(JPH::RVec3Arg inFrom, JPH::RVec3Arg inTo, JPH::ColorArg inColor) override;
+		virtual void DrawTriangle(JPH::RVec3Arg inV1, JPH::RVec3Arg inV2, JPH::RVec3Arg inV3, JPH::ColorArg inColor, ECastShadow inCastShadow) override;
+		virtual void DrawText3D(JPH::RVec3Arg inPosition, const string_view &inString, JPH::ColorArg inColor, float inHeight) override;
+    };
+    */
     
 
     /*

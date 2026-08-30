@@ -66,7 +66,7 @@ namespace mk {
 
 		// Create importer
 		Scoped<Assimp::Importer> importer = MakeScoped<Assimp::Importer>();
-		const aiScene* scene = importer->ReadFile(modelPath.string(), aiProcess_Triangulate | aiProcess_CalcTangentSpace | aiProcess_JoinIdenticalVertices);
+		const aiScene* scene = importer->ReadFile(modelPath.string(), aiProcessPreset_TargetRealtime_Fast);
 
 		// Check if the model was loaded successfully.
 		if (!scene || scene->mFlags & AI_SCENE_FLAGS_INCOMPLETE || !scene->mRootNode)

@@ -134,9 +134,13 @@ namespace mk {
 
 		// FrameBuffer stuff
 
-		VertexArray QuadVAO = {};
+		VertexArray  QuadVAO = {};
 		VertexBuffer QuadVBO = {};
-		IndexBuffer QuadIBO = {};
+		IndexBuffer  QuadIBO = {};
+		
+		VertexArray  sphereVAO = {};
+		VertexBuffer sphereVBO = {};
+		IndexBuffer	 sphereIBO = {};
 	};
 
 } // mk

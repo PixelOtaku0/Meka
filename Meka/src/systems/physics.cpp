@@ -99,6 +99,24 @@ namespace mk {
 
 	// ==================== ==================== ==================== ==================== ====================
 
+	/*
+	void DebugRendererImpl::DrawLine(JPH::RVec3Arg inFrom, JPH::RVec3Arg inTo, JPH::ColorArg inColor) {
+		// inFrom 	= V1
+		// inTo		= V2
+		// inColor	= The color of the line
+	}
+	void DebugRendererImpl::DrawTriangle(JPH::RVec3Arg inV1, JPH::RVec3Arg inV2, JPH::RVec3Arg inV3, JPH::ColorArg inColor, ECastShadow inCastShadow) {
+		// inV1 	= V1
+		// inV2		= V2
+		// inV3		= V3
+		// inColor	= The color of the triangle
+	}
+	void DebugRendererImpl::DrawText3D(JPH::RVec3Arg inPosition, const string_view &inString, JPH::ColorArg inColor, float inHeight) {
+
+	}
+	*/
+    
+
 	
     PhysicsWorld::PhysicsWorld() {
 		
