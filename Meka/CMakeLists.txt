@@ -34,7 +34,6 @@ target_include_directories(Meka PUBLIC
     # project includes
     "${CMAKE_CURRENT_SOURCE_DIR}/include/"
     "${CMAKE_CURRENT_SOURCE_DIR}/extern/"
-    "${CMAKE_CURRENT_SOURCE_DIR}/"
 
     # external includes
     "${CMAKE_CURRENT_SOURCE_DIR}/extern/glm/"

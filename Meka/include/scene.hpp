@@ -1,6 +1,6 @@
 #pragma once
 
-#include "core.hpp"
+#include <core.hpp>
 #include <entt/entt.hpp>
 
 namespace mk {

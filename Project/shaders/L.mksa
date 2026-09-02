@@ -1,13 +1,14 @@
 #type vertex
 
-layout (location = 0) in vec2 inPosition;
-layout (location = 1) in vec2 inUV;
+layout (location = 0) in vec3 inPosition;
 
-layout (location = 0) out vec2 outUV;
+layout (location = 0) out vec3 outPosition;
+layout (location = 1) out vec2 outUV;
 
 void main() {
-	gl_Position	= vec4(inPosition, 0.0, 1.0);
-	outUV = inUV;
+	gl_Position	= vec4(inPosition, 1.0);
+	outPosition = inPosition;
+	outUV = vec2(0.0);
 }
 
 
@@ -20,7 +21,8 @@ void main() {
 #define POINT_LIGHT		1
 #define SPOT_LIGHT		2
 
-layout (location = 0) in vec2 inUV;
+layout (location = 0) in vec3 inPosition;
+layout (location = 1) in vec2 inUV;
 
 layout (location = 0) out vec4 fragCol;
 layout (location = 1) out vec4 brightCol;
@@ -29,7 +31,7 @@ layout (location = 1) out vec4 brightCol;
 uniform mat4 InvP;
 uniform float u_near;
 uniform float u_far;
-uniform int u_lightCnt;
+uniform int u_lightIndex;
 
 uniform sampler2D gLightAccum;
 uniform sampler2D gDiffuse;
@@ -131,10 +133,12 @@ void main() {
 	if (depth >= 1.0) discard;
 
 	// =============== COMPUTE VIEW-SPACE POSITION ===============
-	vec2 ndc = inUV * 2.0 - 1.0;
-	vec4 clp = vec4(ndc, depth * 2.0 - 1.0, 1.0);
-	vec4 viewPos = InvP * clp;
-	vec3 P = viewPos.xyz / viewPos.w;
+	// vec2 ndc = inUV * 2.0 - 1.0;
+	// vec4 clp = vec4(ndc, depth * 2.0 - 1.0, 1.0);
+	// vec4 viewPos = InvP * clp;
+	// vec3 P = viewPos.xyz / viewPos.w;
+
+	vec3 P = inPosition;
 
 
 	// ================== COMPUTE LINEAR DEPTH ==================
@@ -156,25 +160,22 @@ void main() {
 	LightingResult lighting;
 	lighting.diffuse = vec3(0.0);
 	lighting.specular = vec3(0.0);
-
-	for (int i = 0; i < u_lightCnt; i++) {
 		
-		if ((lights[i].enabled == 0) || (lights[i].type != DIRECT_LIGHT && length(lights[i].position.xyz - P) > lights[i].range)) continue;
+	if (!((lights[u_lightIndex].enabled == 0) || (lights[u_lightIndex].type != DIRECT_LIGHT && length(lights[u_lightIndex].position.xyz - P) > lights[u_lightIndex].range))) {
 		
 		LightingResult result;
 		result.diffuse = vec3(0.0);
 		result.specular = vec3(0.0);
-
-		switch (lights[i].type) {
-			case DIRECT_LIGHT	: result = doDirectLighting(lights[i], V, P, N, specularPower); break;
-			case POINT_LIGHT	: result = doPointLighting(lights[i], V, P, N, specularPower); break;
-			case SPOT_LIGHT		: result = doSpotLighting(lights[i], V, P, N, specularPower); break;
+		
+		switch (lights[u_lightIndex].type) {
+			case DIRECT_LIGHT	: result = doDirectLighting(lights[u_lightIndex], V, P, N, specularPower); break;
+			case POINT_LIGHT	: result = doPointLighting(lights[u_lightIndex], V, P, N, specularPower); break;
+			case SPOT_LIGHT		: result = doSpotLighting(lights[u_lightIndex], V, P, N, specularPower); break;
 			default: break;
 		};
 		
 		lighting.diffuse += result.diffuse;
 		lighting.specular += result.specular;
-
 	}
 	
 	diffuse *= vec4(lighting.diffuse, 1.0);
@@ -182,9 +183,10 @@ void main() {
 
 	// ==================== OUTPUT TO TEXTURES ===================
 
-	fragCol	= vec4(( lightAccum + diffuse + specular ).rgb, 1.0);
+	// fragCol	= vec4(( lightAccum + diffuse + specular ).rgb, 1.0);
+	// brightCol = ( dot(fragCol.rgb, vec3(0.2126, 0.7152, 0.0722) ) > 1.0) ? vec4(fragCol.rgb, 1.0) : vec4(0.0, 0.0, 0.0, 1.0);
 	
-	float brightness = dot(fragCol.rgb, vec3(0.2126, 0.7152, 0.0722));
-	brightCol = (brightness > 1.0) ? vec4(fragCol.rgb, 1.0) : vec4(0.0, 0.0, 0.0, 1.0);
+	fragCol	= vec4(P, 1.0);
+	brightCol = vec4(0.0, 0.0, 0.0, 1.0);
 
 }

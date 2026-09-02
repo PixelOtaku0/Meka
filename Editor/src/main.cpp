@@ -6,14 +6,14 @@ public:
 
 	virtual void OnAttach() {
 
-		mk::AssetHandle sphereHandle = mk::AssetManager::loadModel("Project/models/sphere.glb", {});
-		mk::Ref<mk::Model> sphereRef = mk::AssetManager::getModel(sphereHandle);
+		mk::AssetHandle modelHandle = mk::AssetManager::loadModel("Project/models/test.glb", {});
+		mk::Ref<mk::Model> modelRef = mk::AssetManager::getModel(modelHandle);
 
 		std::stringstream ss;
 
-		if (sphereRef) {
+		if (modelRef) {
 
-			for (auto& [name, mesh] : sphereRef->getMeshes()) {
+			for (auto& [name, mesh] : modelRef->getMeshes()) {
 				ss << std::format("\n{0} Mesh {0}\n\n", mk::CharMul('=', 17));
 
 
@@ -40,8 +40,8 @@ public:
 
 		}
 
-		str sphereData = ss.str();
-		mk::writeF("sphereData.txt", sphereData);
+		str meshData = ss.str();
+		mk::writeF("meshData.txt", meshData);
 		mk::println("Done!!!");
 		
 	};
@@ -83,14 +83,14 @@ i32 main(i32 argc, char** argv) {
 
 	mk::AppSpec spec = {};
 	spec.Title = "Test";
-	spec.Width = 1280;
-	spec.Height = 768;
+	spec.Width = 640;
+	spec.Height = 480;
 	spec.ProjectPath = path(argv[1]).lexically_normal();
 
 	// Init, Run, and Shutdown Application
 	mk::Application::Init(spec);
 
-	mk::Application::pushLayer(mk::MakeRef<Test>());
+	mk::Application::pushLayer(mk::MakeRef<mk::Editor>());
 	mk::Application::Run();
 	mk::Application::Shutdown();
 

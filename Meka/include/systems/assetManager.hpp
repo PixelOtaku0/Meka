@@ -1,7 +1,7 @@
 #pragma once
 
-#include "core.hpp"
-#include "asset_base.hpp"
+#include <core.hpp>
+#include <asset_base.hpp>
 
 namespace mk {
 

@@ -1,7 +1,7 @@
 #pragma once
 
-#include "core.hpp"
-#include "layer.hpp"
+#include <core.hpp>
+#include <layer.hpp>
 
 namespace mk {
 

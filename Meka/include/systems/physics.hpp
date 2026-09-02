@@ -1,6 +1,6 @@
 #pragma once
 
-#include "core.hpp"
+#include <core.hpp>
 
 #include <Jolt/Jolt.h>
 #include <Jolt/RegisterTypes.h>

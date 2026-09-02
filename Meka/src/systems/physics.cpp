@@ -1,4 +1,5 @@
 #include <systems/physics.hpp>
+#include <utils.hpp>
 
 
 namespace mk {
@@ -13,12 +14,12 @@ namespace mk {
 		vsnprintf(buffer, sizeof(buffer), fmt, list);
 		va_end(list);
 		
-		mk::println("{}", buffer);
+		println("{}", buffer);
 	}
 
 	#ifdef JPH_ENABLE_ASSERTS
 	static bool AssertFailedImpl(const char *expr, const char *msg, const char *file, uint line) {
-		mk::println("{}:{}: ({}) {}", file, line, expr, (msg != nullptr ? msg : ""));
+		println("{}:{}: ({}) {}", file, line, expr, (msg != nullptr ? msg : ""));
 		return true;
 	};
 	#endif // JPH_ENABLE_ASSERTS

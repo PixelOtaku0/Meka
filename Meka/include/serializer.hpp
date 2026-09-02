@@ -1,7 +1,7 @@
 #pragma once
 
-#include "core.hpp"
-#include "scene.hpp"
+#include <core.hpp>
+#include <scene.hpp>
 
 namespace YAML {
     class Emitter;

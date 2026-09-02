@@ -1,4 +1,6 @@
 #include <shader.hpp>
+#include <utils.hpp>
+
 #include <glad/glad.h>
 
 namespace mk {

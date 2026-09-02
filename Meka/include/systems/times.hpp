@@ -1,7 +1,8 @@
 #pragma once
 
-#include "core.hpp"
-#include "application.hpp"
+#include <systems/application.hpp>
+
+#include <core.hpp>
 
 // Make a scoped timer within 'Times' with the current function's function signature as a name. TODO: make it prettier.
 #define ProfileScope() Times::ScopeTimer __scopeTimer__##__LINE__ = Times::makeProfile(__FUNC__)

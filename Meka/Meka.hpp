@@ -19,6 +19,7 @@
 #include "include/serializer.hpp"
 
 // Graphics
+#include "include/graphics/state.hpp"
 #include "include/graphics/vertexArray.hpp"
 #include "include/graphics/buffers.hpp"
 #include "include/graphics/framebuffer.hpp"

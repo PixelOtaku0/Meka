@@ -1,14 +1,14 @@
 #pragma once
 
-#include "core.hpp"
-#include "asset_base.hpp"
+#include <core.hpp>
+#include <asset_base.hpp>
+#include <graphics/buffers.hpp>
+#include <graphics/vertexArray.hpp>
 
 #include <assimp/Importer.hpp>
 #include <assimp/scene.h>
 #include <assimp/postprocess.h>
 
-#include "graphics/vertexArray.hpp"
-#include "graphics/buffers.hpp"
 
 namespace mk {
 	

@@ -1,15 +1,16 @@
 #pragma once
 
-#include "core.hpp"
-#include "assetManager.hpp"
-#include "model.hpp"
-#include "texture.hpp"
-#include "components.hpp"
-#include "utils.hpp"
+#include <systems/assetManager.hpp>
 
-#include "../graphics/vertexArray.hpp"
-#include "../graphics/buffers.hpp"
-#include "../graphics/framebuffer.hpp"
+#include <core.hpp>
+#include <model.hpp>
+#include <texture.hpp>
+#include <components.hpp>
+#include <utils.hpp>
+
+#include <graphics/vertexArray.hpp>
+#include <graphics/buffers.hpp>
+#include <graphics/framebuffer.hpp>
 
 namespace mk {
 
@@ -21,6 +22,7 @@ namespace mk {
 	It follows the `std430` packing rules.
 	*/
 	struct alignas(16) GPULight {
+		
 		vec4 position			= vec4(0.0f);		// view-space position of the light + 4 byte padding
 		vec4 direction			= vec4(0.0f);		// view-space direction of the light + 4 byte padding
 		vec4 color				= vec4(0.0f);		// the color of the light + 4 byte padding
@@ -89,6 +91,8 @@ namespace mk {
 		static void submitModel(Entity e, bool selected);										// submit a model for rendering
 
 		static FrameBuffer* getFrameBuffer();
+
+		// TODO: Make some API to expose these properly, ormake some API to set rendering targets
 	
 		FrameBuffer gBuffer = {};																// The G-Buffer or the buffer that will store all the geometric information.
 		FrameBuffer lBuffer = {};																// The Lighting Buffer that's used during lighting calucalations.
@@ -132,8 +136,6 @@ namespace mk {
 		std::vector<DrawCmd> drawCommands;														// Stores commands collected during a frame to draw models.
 		StorageBuffer lightSBO;																	// Used for sending the light data to the GPU more efficiently.
 
-		// FrameBuffer stuff
-
 		VertexArray  QuadVAO = {};
 		VertexBuffer QuadVBO = {};
 		IndexBuffer  QuadIBO = {};
@@ -141,6 +143,10 @@ namespace mk {
 		VertexArray  sphereVAO = {};
 		VertexBuffer sphereVBO = {};
 		IndexBuffer	 sphereIBO = {};
+		
+
+		// The currently bound frame buffer. This is to avoid binding a frame buffer that is already bound.
+		u32 currentBoundFrameBufferHandle = 0;
 	};
 
 } // mk

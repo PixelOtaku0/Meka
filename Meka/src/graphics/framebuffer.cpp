@@ -1,13 +1,11 @@
 #include <glad/glad.h>
+#include <graphics/state.hpp>
 #include <graphics/framebuffer.hpp>
 #include <systems/renderer.hpp>
 #include <systems/window.hpp>
 #include <texture.hpp>
 
 namespace mk {
-
-	// The currently bound frame buffer. This is to avoid binding a frame buffer that is already bound.
-	static u32 currentBoundFrameBufferHandle = 0;
 
     FrameBuffer::FrameBuffer() {
 		glGenFramebuffers(1, &m_handle);
@@ -58,16 +56,6 @@ namespace mk {
 		m_colorAttachments.clear();
 	}
 
-	void FrameBuffer::bind() {
-		if (currentBoundFrameBufferHandle != m_handle) glBindFramebuffer(GL_FRAMEBUFFER, m_handle);
-		currentBoundFrameBufferHandle = m_handle;
-
-	}
-	void FrameBuffer::unbind() {
-		if (currentBoundFrameBufferHandle != 0) glBindFramebuffer(GL_FRAMEBUFFER, 0);
-		currentBoundFrameBufferHandle = 0;
-	}
-
 	void FrameBuffer::resize(u32 width, u32 height) {
 		if (m_handle == 0) return;
 
@@ -75,7 +63,7 @@ namespace mk {
 		deleteAttachments();
 
 		// Bind Frame Buffer
-		bind();
+		bindFrameBuffer( (*this) );
 
 		// Update create config
 		m_width = width;
@@ -188,8 +176,8 @@ namespace mk {
 			ASSERT(0, errMsg);
 		}
 
-		// Unind Frame Buffer
-		unbind();
+		// Unbind Frame Buffer
+		unbindFrameBuffer();
 	}
 
 	u32 FrameBuffer::getColorAttachmentID(u32 index) const {
@@ -226,6 +214,9 @@ namespace mk {
 	}
 	u32 FrameBuffer::getHeight() const {
 		return m_height;
+	}
+	u32 FrameBuffer::getHandle() const {
+		return m_handle;
 	}
 
 } // mk

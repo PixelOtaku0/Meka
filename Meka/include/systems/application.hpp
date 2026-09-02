@@ -1,10 +1,11 @@
 #pragma once
 
-#include "core.hpp"
-#include "times.hpp"
-#include "event.hpp"
-#include "layer.hpp"
-#include "ImGuiLayer.hpp"
+#include <systems/times.hpp>
+
+#include <layer.hpp>
+#include <core.hpp>
+#include <event.hpp>
+#include <ImGuiLayer.hpp>
 
 namespace mk {
 

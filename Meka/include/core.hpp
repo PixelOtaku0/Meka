@@ -149,5 +149,3 @@ template<typename T> const char* __getTypeName();
 #else
     #define ASSERT(x, ...)
 #endif // __DEBUG__
-
-#include "utils.hpp"

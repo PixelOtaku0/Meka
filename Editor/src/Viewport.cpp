@@ -136,10 +136,10 @@ namespace mk {
 
 				// read pixel from entity ID buffer.
 				u32 pixelVal;
-				frameBuffer->bind();
+				bindFrameBuffer(*frameBuffer);
 				glReadBuffer(GL_COLOR_ATTACHMENT4);
 				glReadPixels(readX, readY, 1, 1, GL_RED_INTEGER, GL_INT, &pixelVal);
-				frameBuffer->unbind();
+				unbindFrameBuffer();
 
 				// select entity if the 'pixelVal' is a valid entity ID, deselect otherwise.
 				m_context->selectedEntity = (pixelVal == UINT32_MAX) ? Entity() : Entity((entt::entity)pixelVal, m_context->scene.get());

@@ -1,9 +1,9 @@
 #pragma once
 
-#include "core.hpp"
-#include "scripts.hpp"
-#include "systems/physics.hpp"
-#include "systems/assetManager.hpp"
+#include <core.hpp>
+#include <scripts.hpp>
+#include <systems/physics.hpp>
+#include <systems/assetManager.hpp>
 
 
 namespace mk {

@@ -1,7 +1,7 @@
 #pragma once
 
-#include "core.hpp"
-#include "event.hpp"
+#include <core.hpp>
+#include <event.hpp>
 
 namespace mk {
 
