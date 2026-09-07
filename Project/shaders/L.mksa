@@ -1,14 +1,11 @@
 #type vertex
 
 layout (location = 0) in vec3 inPosition;
-
 layout (location = 0) out vec3 outPosition;
-layout (location = 1) out vec2 outUV;
 
 void main() {
 	gl_Position	= vec4(inPosition, 1.0);
 	outPosition = inPosition;
-	outUV = vec2(0.0);
 }
 
 
@@ -22,13 +19,13 @@ void main() {
 #define SPOT_LIGHT		2
 
 layout (location = 0) in vec3 inPosition;
-layout (location = 1) in vec2 inUV;
 
 layout (location = 0) out vec4 fragCol;
 layout (location = 1) out vec4 brightCol;
 
 
 uniform mat4 InvP;
+uniform vec2 u_size;
 uniform float u_near;
 uniform float u_far;
 uniform int u_lightIndex;
@@ -129,11 +126,12 @@ LightingResult doSpotLighting(GPULight light, vec3 V, vec3 P, vec3 N, float spec
 void main() {
 
 	// ================ DISCARD BACKGROUND PIXELS ================
-	float depth = texture(gDepth, inUV).r;
+	vec2 UV = vec2(gl_FragCoord) / u_size;
+	float depth = texture(gDepth, UV).r;
 	if (depth >= 1.0) discard;
 
 	// =============== COMPUTE VIEW-SPACE POSITION ===============
-	// vec2 ndc = inUV * 2.0 - 1.0;
+	// vec2 ndc = UV * 2.0 - 1.0;
 	// vec4 clp = vec4(ndc, depth * 2.0 - 1.0, 1.0);
 	// vec4 viewPos = InvP * clp;
 	// vec3 P = viewPos.xyz / viewPos.w;
@@ -146,12 +144,12 @@ void main() {
 
 
 	// ================= GET STUFF FROM G-BUFFER ================
-	vec4 diffuse = texture(gDiffuse, inUV);
-	vec4 specular = texture(gSpecular, inUV);
-	vec4 lightAccum = texture(gLightAccum, inUV);
+	vec4 diffuse = texture(gDiffuse, UV);
+	vec4 specular = texture(gSpecular, UV);
+	vec4 lightAccum = texture(gLightAccum, UV);
 	float specularPower = min(max(pow(2.0, specular.a * 10.5), 0.0), 256.0);
 
-	vec3 N = texture(gNormal, inUV).rgb;
+	vec3 N = texture(gNormal, UV).rgb;
 
 	// ==================== COMPUTE LIGHTING ====================
 	
@@ -186,7 +184,7 @@ void main() {
 	// fragCol	= vec4(( lightAccum + diffuse + specular ).rgb, 1.0);
 	// brightCol = ( dot(fragCol.rgb, vec3(0.2126, 0.7152, 0.0722) ) > 1.0) ? vec4(fragCol.rgb, 1.0) : vec4(0.0, 0.0, 0.0, 1.0);
 	
-	fragCol	= vec4(P, 1.0);
+	fragCol	= vec4(UV, 0.0, 1.0);
 	brightCol = vec4(0.0, 0.0, 0.0, 1.0);
 
 }

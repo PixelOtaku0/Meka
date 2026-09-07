@@ -44,9 +44,9 @@ Entities:
         parent: 1
         children: []
       light:
-        type: 0
+        type: 1
         enabled: true
         intensity: 1
-        range: 0
+        range: 3
         halfAngle: 0
         color: [0.918918908, 0.89965862, 0.65637064]

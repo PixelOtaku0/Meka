@@ -1,0 +1,336 @@
+I need help with the lighting pass of my renderer
+
+Here's the definition of my `GPULight` struct:
+```
+struct alignas(16) GPULight {
+
+	vec4 position	= vec4(0.0f);		// view-space position of the light
+	vec4 direction	= vec4(0.0f);		// view-space direction of the light
+
+	vec4 color		= vec4(0.0f);		// the color of the light + 4 byte padding
+
+	f32 halfAngle	= 0.0f;				// The half angle of the spot light cone
+	f32 range		= 0.0f;				// The radius of the light volume of the light
+	f32 intensity	= 0.0f;				// the intensity of the light
+
+	u32 type		= 0;				// The type of the light (i.e. Directional, Point, or Spot)
+	u32 enabled		= 0;				// Should the light have any influence on the world?
+
+	u32 _pad0		= 0;				// 4-byte padding
+	u32 _pad1		= 0;				// 4-byte padding
+	u32 _pad2		= 0;				// 4-byte padding
+
+};
+static_assert(sizeof(GPULight) == 80, "Unexpected padding in the `GPULight` struct !!!");
+```
+
+This is the function I use to sumbit a light when rendering a frame:
+```
+void Renderer::submitLight(Entity e) {
+	if (!m_instance || (m_instance->lightCount >= maxLightCount) || !e.HasComponent<LightComponent>()) return;
+
+	// Get the Light's information
+	auto& light					= e.GetComponent<LightComponent>();
+	auto& transform				= e.GetComponent<TransformComponent>();
+
+	// Create a new GPULight
+	GPULight gpuLight = {};
+	
+	gpuLight.position			= m_instance->view * vec4(transform.position, 1.0f);
+	gpuLight.direction			= vec4(glm::normalize(mat3(m_instance->view) * glm::normalize(transform.orientation * vec3(0.0f, 0.0f, -1.0f))), 0.0f);
+
+	gpuLight.color				= vec4(light.color, 0.0f);
+
+	gpuLight.halfAngle			= light.halfAngle;
+	gpuLight.range				= light.range;
+	gpuLight.intensity			= light.intensity;
+
+	gpuLight.type				= static_cast<u32>(light.type);
+	gpuLight.enabled			= static_cast<u32>(light.enabled ? 1U : 0U);
+
+	// Push the new GPULight into the lights array
+	if (gpuLight.type == 0) m_instance->directLightCount++;
+	m_instance->lights[m_instance->lightCount++] = gpuLight;
+	
+}
+```
+
+After my geometry pass comes my lighting pass (the one that currently doesn't wanna work), here's the function:
+```
+void Renderer::LightingPass() {
+
+	Times::makeProfile("Lighting Pass");
+
+	ivec2 Size = maxBound - minBound;
+	Ref<Model> sphereRef = AssetManager::getModel(sphereModel);
+	Mesh& mesh = sphereRef->getMeshes().at("Sphere");					// TODO: Check for errors here. In fact, generate this mesh procedurally
+	
+	// Bind Lighting Buffer
+	bindFrameBuffer(lBuffer);
+
+	// Clear Color and Depth Attachments
+	glClearColor(0.0, 0.0f, 0.0f, 1.0f);
+	glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+
+	// Copy depth buffer contents
+	bindFrameBuffer(gBuffer, FrameBufferUsage::READ);
+	bindFrameBuffer(lBuffer, FrameBufferUsage::DRAW);
+	glBlitFramebuffer(0, 0, Size.x, Size.y, 0, 0, Size.x, Size.y, GL_DEPTH_BUFFER_BIT, GL_NEAREST);
+
+	// Rebind Lighting Buffer
+	bindFrameBuffer(lBuffer);
+
+	// Get Lighting Shader then Bind
+	Ref<Shader> shader = AssetManager::getShader(lightingShader);
+	shader->bind();
+	
+	// Set Uniforms
+	// shader->SetMat4("InvP", glm::inverse(proj));
+	shader->SetVec2("Size", Size.x, Size.y);
+	// shader->SetFloat("u_near", near);
+	// shader->SetFloat("u_far", far);
+	
+	shader->SetMat4("P", proj);
+	shader->SetMat4("V", view);
+
+	// Sort lights by type, Upload light data to LightSBO, then Bind lightSBO
+	// Note: Since a bunch of lights will have the same type, `std::sort` isn't guaranteed to sort em the way they were originally (apparently). This isn't going to be a problem rn but I might need to address it in future.
+	std::sort(lights.begin(), lights.begin() + lightCount, [](const GPULight& a, const GPULight& b) -> bool { return (a.type < b.type); });
+	lightSBO.setData(lights.data(), lightCount * sizeof(GPULight));
+	lightSBO.bindBase(0);
+
+	// Bind Samplers
+	shader->SetTexture("gLightAccum",	gBuffer.getColorAttachmentID(0),	0);         // Ambient + Emissive
+	shader->SetTexture("gDiffuse",		gBuffer.getColorAttachmentID(1),	1);         // Diffuse
+	shader->SetTexture("gSpecular",		gBuffer.getColorAttachmentID(2),	2);         // Specular + SpecularPower
+	shader->SetTexture("gNormal",		gBuffer.getColorAttachmentID(3),	3);         // Normal
+	shader->SetTexture("gDepth",		gBuffer.getDepthAttachemntID(),		4);         // Depth
+
+	// Draw Full Screen Quad for `Direct Lights`
+	// TODO: Implement this bit ...
+
+	// Draw Light Volume Spheres for `Point Lights` and `Spot Lights`
+	mat4 inverseView = glm::inverse(view);
+
+	for (i32 i = directLightCount; i < lightCount; i++) {
+		
+		// Set Uniforms
+		shader->SetMat4("M", glm::translate(mat4(1.0f), vec3(inverseView * lights[i].position)) * glm::scale(mat4(1.0f), vec3(lights[i].range)));
+		shader->SetInt("LightIndex", i);
+
+		// Draw Sphere Volume Mesh
+		mesh.vao.bind();
+		glDrawElements(GL_TRIANGLES, mesh.indices.size(), GL_UNSIGNED_INT, (const void*)0);
+		mesh.vao.unbind();
+
+	}
+	
+	// Rest LightCount
+	lightCount = 0;
+	directLightCount = 0;
+	
+	// Unbind the Lighting Buffer
+	unbindFrameBuffer();
+
+}
+```
+
+Lastly, this is the shader I use to draw the light volumes:
+```
+
+#type vertex
+
+layout (location = 0) in vec3 inPosition;
+layout (location = 1) in vec3 inTangent;
+layout (location = 2) in vec3 inBitangent;
+layout (location = 3) in vec3 inNormal;
+layout (location = 4) in vec2 inUV;
+
+layout (location = 0) out vec3 outPosition;
+layout (location = 1) out vec3 outTangent;
+layout (location = 2) out vec3 outBitangent;
+layout (location = 3) out vec3 outNormal;
+layout (location = 4) out vec2 outUV;
+
+uniform mat4 V;
+uniform mat4 P;
+uniform mat4 M;
+
+void main() {
+
+	mat4 MV			= V * M;
+	gl_Position		= P * MV * vec4(inPosition, 1.0);
+	outPosition		= vec3(MV * vec4(inPosition, 1.0));
+
+	mat3 nM			= inverse(transpose(mat3(V * M)));
+	outTangent		= nM * inTangent;
+	outBitangent	= nM * inBitangent;
+	outNormal		= nM * inNormal;
+	
+	outUV			= inUV;
+}
+
+
+
+#type fragment
+
+#define ATTENUATION_SMOOTHNESS 0.75         // I might wanna experiment with this
+#define MAX_LIGHT_CNT	1024                // I might wanna experiment with this
+#define DIRECT_LIGHT	0
+#define POINT_LIGHT		1
+#define SPOT_LIGHT		2
+
+layout (location = 0) in vec3 inPosition;
+layout (location = 1) in vec3 inTangent;
+layout (location = 2) in vec3 inBitangent;
+layout (location = 3) in vec3 inNormal;
+layout (location = 4) in vec2 inUV;
+
+layout (location = 0) out vec4 fragCol;
+layout (location = 1) out vec4 brightCol;
+
+
+uniform sampler2D gLightAccum;
+uniform sampler2D gDiffuse;
+uniform sampler2D gSpecular;
+uniform sampler2D gNormal;
+uniform sampler2D gDepth;
+
+uniform vec2 Size;
+uniform int LightIndex;
+
+
+struct GPULight {
+	
+	vec3 position;
+	vec3 direction;
+
+	vec4 color;
+
+	float halfAngle;
+	float range;
+	float intensity;
+
+	uint type;
+	uint enabled;
+};
+
+layout (std430, binding = 0) readonly buffer lightSBO {
+	GPULight lights[];
+};
+
+
+struct LightingResult {
+	vec3 diffuse;
+	vec3 specular;
+};
+
+
+vec3 doDiffuse(GPULight light, vec3 L, vec3 N) {
+	float NdotL = max(dot(N, L), 0.0);
+	return light.color.rgb * NdotL;
+}
+vec3 doSpecular(GPULight light, vec3 V, vec3 L, vec3 N, float specularPower) {
+
+	vec3 H = normalize(V + L);
+	float NdotH = max(dot(N, H), 0.0);
+	return light.color.rgb * pow(NdotH, specularPower);
+}
+float doAttenuation(GPULight light, float d) {
+	return 1.0 - smoothstep(light.range * ATTENUATION_SMOOTHNESS, light.range, d);
+}
+float doSpotCone(GPULight light, vec3 L) {
+	float minCos = cos(radians(light.halfAngle));
+	float maxCos = mix(minCos, 1.0, 0.5);
+	float cosAng = dot(light.direction.xyz, -L);
+	return smoothstep(minCos, maxCos, cosAng);
+}
+
+
+LightingResult doDirectLighting(GPULight light, vec3 V, vec3 P, vec3 N, float specularPower) {
+	LightingResult result;
+
+	vec3 L = normalize(-light.direction.xyz);
+	result.diffuse = doDiffuse(light, L, N) * light.intensity;
+	result.specular = doSpecular(light, V, L, N, specularPower) * light.intensity;
+
+	return result;
+}
+LightingResult doPointLighting(GPULight light, vec3 V, vec3 P, vec3 N, float specularPower) {
+	LightingResult result;
+
+	vec3 L = light.position.xyz - P;
+	float distance = length(L);
+	L /= distance;
+
+	float attenuation = doAttenuation(light, distance);
+
+	result.diffuse = doDiffuse(light, L, N) * attenuation * light.intensity;
+	result.specular = doSpecular(light, V, L, N, specularPower) * attenuation * light.intensity;
+
+	return result;
+}
+LightingResult doSpotLighting(GPULight light, vec3 V, vec3 P, vec3 N, float specularPower) {
+	LightingResult result;
+
+	vec3 L = light.position.xyz - P;
+	float distance = length(L);
+	L /= distance;
+
+	float attenuation = doAttenuation(light, distance);
+	float spotIntensity = doSpotCone(light, L);
+
+	result.diffuse = doDiffuse(light, L, N) * attenuation * light.intensity * spotIntensity;
+	result.specular = doSpecular(light, V, L, N, specularPower) * attenuation * light.intensity * spotIntensity;
+
+	return result;
+}
+
+
+void main() {
+
+	// ================ GET THE CURRENT UV COORD =================
+	
+	vec2 UV = gl_FragCoord.xy / Size;
+	// float depth = texture(gDepth, UV).r;
+	// if (depth >= 1.0) discard;
+
+
+	// ================= GET STUFF FROM G-BUFFER ================
+
+	vec4 diffuse = texture(gDiffuse, UV);
+	vec4 specular = texture(gSpecular, UV);
+	vec4 lightAccum = texture(gLightAccum, UV);
+	float specularPower = min(max(pow(2.0, specular.a * 10.5), 0.0), 256.0);	// unpack specularPower
+
+	// ==================== COMPUTE LIGHTING ====================
+	
+	vec3 P = inPosition;
+	vec3 N = texture(gNormal, UV).rgb;
+	vec3 V = normalize(-P);
+
+	LightingResult lighting;
+	lighting.diffuse = vec3(0.0);
+	lighting.specular = vec3(0.0);
+		
+	if ( lights[LightIndex].enabled != 0 ) {
+		
+		switch ( lights[LightIndex].type ) {
+			case DIRECT_LIGHT	: lighting = doDirectLighting( lights[LightIndex], V, P, N, specularPower ); break;
+			case POINT_LIGHT	: lighting = doPointLighting( lights[LightIndex], V, P, N, specularPower ); break;
+			case SPOT_LIGHT		: lighting = doSpotLighting( lights[LightIndex], V, P, N, specularPower ); break;
+			default: break;
+		};
+	}
+	
+	diffuse *= vec4( lighting.diffuse, 1.0 );
+	specular *= vec4( lighting.specular, 1.0 );
+	
+
+	// ==================== OUTPUT TO TEXTURES ===================
+
+	fragCol	= vec4(( lightAccum + diffuse + specular ).rgb, 1.0);
+	brightCol = ( dot(fragCol.rgb, vec3(0.2126, 0.7152, 0.0722) ) > 1.0) ? vec4(fragCol.rgb, 1.0) : vec4(0.0, 0.0, 0.0, 1.0);
+
+}
+```

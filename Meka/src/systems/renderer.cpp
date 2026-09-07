@@ -37,10 +37,12 @@ namespace mk {
 			m_instance = new Renderer();
 
 			// Load Shaders
-			m_instance->modelShader = AssetManager::makeShader("Engine/ModelShader", { readF("Project/shaders/G.mksa") });			// This 'readF' thingy is a for now thing. Imma keep this till I have a proper project system.
-			m_instance->lightingShader = AssetManager::makeShader("Engine/LightingShader", { readF("Project/shaders/L.mksa") });	// This 'readF' thingy is a for now thing. Imma keep this till I have a proper project system
+			m_instance->modelShader = AssetManager::makeShader("Engine/ModelShader", { readF("Project/shaders/G.mksa") });
+			m_instance->lightingShader = AssetManager::makeShader("Engine/LightingShader", { readF("Project/shaders/LC.mksa") });
 			m_instance->bloomShader = AssetManager::makeShader("Engine/ModelShader", { readF("Project/shaders/PP.mksa") });
 			m_instance->finalizeShader = AssetManager::makeShader("Engine/ModelShader", { readF("Project/shaders/F.mksa") });
+
+			m_instance->sphereModel = AssetManager::loadModel("Project/models/sphere.glb", {});
 
 			// Create Fullscreen Quad Mesh
 			{
@@ -71,6 +73,7 @@ namespace mk {
 			}
 			
 			// Create Sphere Mesh
+			/*
 			{
 				// Init Arrays
 				f32 vertices[ SPHERE_FLOAT_CNT ];
@@ -148,6 +151,7 @@ namespace mk {
 				m_instance->sphereVAO.unbind();
 			}
 			
+			*/
 			// Initialize the Light Storage Buffer Object and Allocate space for the maximum number of lights in GPU memory
 			m_instance->lightSBO.create(maxLightCount * sizeof(GPULight), BufferUsage::DYNAMIC);
 
@@ -157,31 +161,31 @@ namespace mk {
 				fbcc0.depthTexture = true;
 				fbcc0.depthAttachment = TextureFormat::D32;
 				fbcc0.colorAttachments = {
-					TextureFormat::RGBA16F,		// Light Accumulation
-					TextureFormat::RGBA,		// Diffuse
-					TextureFormat::RGBA,		// Specular
-					TextureFormat::RGBA16F,		// Normal
-					TextureFormat::R32UI		// Entity ID
+					TextureFormat::RGBA16F,		// 0 - Light Accumulation
+					TextureFormat::RGBA,		// 1 - Diffuse
+					TextureFormat::RGBA,		// 2 - Specular
+					TextureFormat::RGBA16F,		// 3 - Normal
+					TextureFormat::R32UI		// 4 - Entity ID	TODO: remove this from here, this should go into the final buffer
 				};
 				m_instance->gBuffer.setData(fbcc0);
 				
 				FrameBufferCreateConfig fbcc1 = {};
 				fbcc1.colorAttachments = {
-					TextureFormat::RGBA16F,		// Lighting
-					TextureFormat::RGBA16F,		// Bright Light
+					TextureFormat::RGBA16F,		// 5 - Lighting
+					TextureFormat::RGBA16F,		// 6 - Bright Light
 				};
 				m_instance->lBuffer.setData(fbcc1);
 				
 				FrameBufferCreateConfig fbcc2 = {};
 				fbcc2.colorAttachments = {
-					TextureFormat::RGBA16F,		// Color
+					TextureFormat::RGBA16F,		// 7,8 - Color
 				};
 				m_instance->pingpongBuffer[0].setData(fbcc2);
 				m_instance->pingpongBuffer[1].setData(fbcc2);
 				
 				FrameBufferCreateConfig fbcc3 = {};
 				fbcc3.colorAttachments = {
-					TextureFormat::RGBA,		// Color
+					TextureFormat::RGBA,		// 9 - Color
 				};
 				m_instance->outBuffer.setData(fbcc3);
 			}
@@ -201,7 +205,14 @@ namespace mk {
 	
 
 	void Renderer::GeometryPass() {
+
 		Times::makeProfile("Geometry Pass");
+
+		// Configure OpenGL state
+		glEnable(GL_DEPTH_TEST);
+		glEnable(GL_CULL_FACE);
+		glFrontFace(GL_CCW);
+		glCullFace(GL_BACK);
 		
 		// Bind Geometry Buffer
 		bindFrameBuffer(gBuffer);
@@ -291,33 +302,48 @@ namespace mk {
 
 	}
 	void Renderer::LightingPass() {
+
 		Times::makeProfile("Lighting Pass");
 
-		// Copy depth buffer contents
-		u32 Width = maxBound.x - minBound.x;
-		u32 Height = maxBound.y - minBound.y;
+		ivec2 Size = maxBound - minBound;
+		Ref<Model> sphereRef = AssetManager::getModel(sphereModel);
+		Mesh& mesh = sphereRef->getMeshes().at("Sphere");					// TODO: Check for errors here. In fact, generate this mesh procedurally
 		
-		bindFrameBuffer(gBuffer, FrameBufferUsage::READ);
-		bindFrameBuffer(lBuffer, FrameBufferUsage::DRAW);
-		glBlitFramebuffer(0, 0, Width, Height, 0, 0, Width, Height, GL_DEPTH_BUFFER_BIT, GL_NEAREST);
+		glEnable(GL_DEPTH_TEST);
 		
 		// Bind Lighting Buffer
 		bindFrameBuffer(lBuffer);
 
-		// Clear Color Attachments
+		// Clear Color and Depth Attachments
 		glClearColor(0.0, 0.0f, 0.0f, 1.0f);
 		glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+
+		// Copy depth buffer contents
+		bindFrameBuffer(gBuffer, FrameBufferUsage::READ);
+		bindFrameBuffer(lBuffer, FrameBufferUsage::DRAW);
+		glBlitFramebuffer(0, 0, Size.x, Size.y, 0, 0, Size.x, Size.y, GL_DEPTH_BUFFER_BIT, GL_NEAREST);
+
+		// Rebind Lighting Buffer
+		bindFrameBuffer(lBuffer);
+
 
 		// Get Lighting Shader then Bind
 		Ref<Shader> shader = AssetManager::getShader(lightingShader);
 		shader->bind();
 		
 		// Set Uniforms
+		shader->SetVec2("Size", Size.x, Size.y);
+		shader->SetFloat("Near", near);
+		shader->SetFloat("Far", far);
+		
+		shader->SetMat4("P", proj);
+		shader->SetMat4("V", view);
 		shader->SetMat4("InvP", glm::inverse(proj));
-		shader->SetFloat("u_near", near);
-		shader->SetFloat("u_far", far);
+		shader->SetMat4("InvV", glm::inverse(view));
 
-		// Upload Light data then Bind Light Storage Buffer Object
+		// Sort lights by type, Upload light data to LightSBO, then Bind lightSBO
+		// Note: Since a bunch of lights will have the same type, `std::sort` isn't guaranteed to sort em the way they were originally (apparently). This isn't going to be a problem rn but I might need to address it in future.
+		std::sort(lights.begin(), lights.begin() + lightCount, [](const GPULight& a, const GPULight& b) -> bool { return (a.type < b.type); });
 		lightSBO.setData(lights.data(), lightCount * sizeof(GPULight));
 		lightSBO.bindBase(0);
 
@@ -328,23 +354,48 @@ namespace mk {
 		shader->SetTexture("gNormal",		gBuffer.getColorAttachmentID(3),	3);
 		shader->SetTexture("gDepth",		gBuffer.getDepthAttachemntID(),		4);
 
-		// Draw Light Volumes
-		for (u64 i = 0; i < lightCount; i++) {
+		glEnable(GL_BLEND);
+		glBlendFunc(GL_ONE, GL_ONE);
+
+		// glEnable(GL_CULL_FACE);
+		// glFrontFace(GL_CCW);
+		// glCullFace(GL_BACK);
+
+		glDepthMask(GL_FALSE);
+		glDepthFunc(GL_GEQUAL);
+
+		// Draw Full Screen Quad for the skybox
+		// ...
+
+
+		// Draw Full Screen Quad for `Direct Lights`
+		// ...
+
+
+		// Draw Light Volume Spheres for `Point Lights` and `Spot Lights`
+		glCullFace(GL_FRONT);
+
+		for (u32 i = directLightCount; i < lightCount; i++) {
 			
 			// Set Uniforms
-			mat4 transform = glm::translate(mat4(1.0f), vec3(lights[i].position)) * glm::scale(mat4(1.0f), vec3(lights[i].range));
-			shader->SetMat4("M", transform);
-			shader->SetInt("u_lightIndex", i);
+			shader->SetMat4("M", glm::translate(mat4(1.0f), vec3(glm::inverse(view) * lights[i].position)) * glm::scale(mat4(1.0f), vec3(lights[i].range)));
+			shader->SetUInt("LightIndex", i);
 
-			// Draw Mesh
-			sphereVAO.bind();
-			glDrawElements(GL_TRIANGLES, SPHERE_INDEX_CNT, GL_UNSIGNED_INT, (const void*)0);
-			sphereVAO.unbind();
+			// Draw Sphere Volume Mesh
+			mesh.vao.bind();
+			glDrawElements(GL_TRIANGLES, mesh.indices.size(), GL_UNSIGNED_INT, (const void*)0);
+			mesh.vao.unbind();
 
 		}
+
+		glDepthMask(GL_TRUE);
+		glDepthFunc(GL_LESS);
+		// glCullFace(GL_BACK);
+		glDisable(GL_BLEND);
 		
 		// Rest LightCount
 		lightCount = 0;
+		directLightCount = 0;
 		
 		// Unbind the Lighting Buffer
 		unbindFrameBuffer();
@@ -462,41 +513,30 @@ namespace mk {
 
 	}
 
+
 	void Renderer::begin(const FrameData& data) {
 		if (m_instance == nullptr) return;
 
 		// Store FrameData
-		m_instance->near		= data.near;
-		m_instance->far			= data.far;
-		m_instance->eye			= data.eye;
-		m_instance->proj		= data.proj;
-		m_instance->view		= data.view;
-		m_instance->minBound	= data.minBound;
-		m_instance->maxBound	= data.maxBound;
+		m_instance->near				= data.near;
+		m_instance->far					= data.far;
+		m_instance->eye					= data.eye;
+		m_instance->proj				= data.proj;
+		m_instance->view				= data.view;
+		m_instance->minBound			= data.minBound;
+		m_instance->maxBound			= data.maxBound;
+		m_instance->resetSize 			= Window::getViewportSize();
 
-		// Bind FrameBuffer
-		m_instance->resetSize = Window::getViewportSize();
-
+		// Resize FrameBuffers
 		ivec2 boundSize = ivec2( data.maxBound.x - data.minBound.x, data.maxBound.y - data.minBound.y );
 
-		if ((m_instance->gBuffer.getWidth() != boundSize.x || m_instance->gBuffer.getHeight() != boundSize.y) && boundSize.x > 0.0f && boundSize.y > 0.0f) {
-			m_instance->gBuffer.resize(boundSize.x, boundSize.y);
-		}
-		if ((m_instance->lBuffer.getWidth() != boundSize.x || m_instance->lBuffer.getHeight() != boundSize.y) && boundSize.x > 0.0f && boundSize.y > 0.0f) {
-			m_instance->lBuffer.resize(boundSize.x, boundSize.y);
-		}
-		if ((m_instance->pingpongBuffer[0].getWidth() != boundSize.x || m_instance->pingpongBuffer[0].getHeight() != boundSize.y) && boundSize.x > 0.0f && boundSize.y > 0.0f) {
-			m_instance->pingpongBuffer[0].resize(boundSize.x, boundSize.y);
-		}
-		if ((m_instance->pingpongBuffer[1].getWidth() != boundSize.x || m_instance->pingpongBuffer[1].getHeight() != boundSize.y) && boundSize.x > 0.0f && boundSize.y > 0.0f) {
-			m_instance->pingpongBuffer[1].resize(boundSize.x, boundSize.y);
-		}
-		if ((m_instance->outBuffer.getWidth() != boundSize.x || m_instance->outBuffer.getHeight() != boundSize.y) && boundSize.x > 0.0f && boundSize.y > 0.0f) {
-			m_instance->outBuffer.resize(boundSize.x, boundSize.y);
-		}
+		m_instance->gBuffer				.tryResize(boundSize.x, boundSize.y);
+		m_instance->lBuffer				.tryResize(boundSize.x, boundSize.y);
+		m_instance->pingpongBuffer[0]	.tryResize(boundSize.x, boundSize.y);
+		m_instance->pingpongBuffer[1]	.tryResize(boundSize.x, boundSize.y);
+		m_instance->outBuffer			.tryResize(boundSize.x, boundSize.y);
 
-		// TODO: Do something about this whole situation above this comment
-
+		// Set the viewport
 		Window::setViewport(boundSize.x, boundSize.y);
 
 	}
@@ -505,23 +545,15 @@ namespace mk {
 		
 		Times::makeProfile("Renderer Flush");
 
-		glEnable(GL_DEPTH_TEST);
-		glEnable(GL_CULL_FACE);
-		glFrontFace(GL_CCW);
-		
-		glCullFace(GL_BACK);
 		m_instance->GeometryPass();
-
-		glCullFace(GL_FRONT);
 		m_instance->LightingPass();
-		
-		glCullFace(GL_BACK);
-		glDisable(GL_DEPTH_TEST);
 		// m_instance->PostProcessPass();
 		
 		// Reset Viewport size
 		Window::setViewport(m_instance->resetSize.x, m_instance->resetSize.y);		
 	}
+
+
 	void Renderer::submitLight(Entity e) {
 		if (!m_instance || (m_instance->lightCount >= maxLightCount) || !e.HasComponent<LightComponent>()) return;
 
@@ -532,8 +564,9 @@ namespace mk {
 		// Create a new GPULight
 		GPULight gpuLight = {};
 		
-		gpuLight.position			= vec4(vec3(m_instance->view * vec4(transform.position, 1.0f)), 0.0f);
+		gpuLight.position			= m_instance->view * vec4(transform.position, 1.0f);
 		gpuLight.direction			= vec4(glm::normalize(mat3(m_instance->view) * glm::normalize(transform.orientation * vec3(0.0f, 0.0f, -1.0f))), 0.0f);
+
 		gpuLight.color				= vec4(light.color, 0.0f);
 
 		gpuLight.halfAngle			= light.halfAngle;
@@ -544,7 +577,9 @@ namespace mk {
 		gpuLight.enabled			= static_cast<u32>(light.enabled ? 1U : 0U);
 
 		// Push the new GPULight into the lights array
+		if (gpuLight.type == 0) m_instance->directLightCount++;
 		m_instance->lights[m_instance->lightCount++] = gpuLight;
+
 	}
 	void Renderer::submitModel(Entity e, bool selected) {
 		if (!m_instance || !e.HasComponent<ModelComponent>()) return;

@@ -179,6 +179,14 @@ namespace mk {
 		// Unbind Frame Buffer
 		unbindFrameBuffer();
 	}
+	void FrameBuffer::tryResize(u32 width, u32 height) {
+
+		// Avoid unnecessary resizing. TODO: revise this early return check, I might need to have an assert somewhere here
+		if ((m_width == width && m_height == height) || (width == 0.0f && height == 0.0f)) return;
+
+		// Call the forced resize
+		resize(width, height);
+	}
 
 	u32 FrameBuffer::getColorAttachmentID(u32 index) const {
 		if (m_handle == 0) return 0;

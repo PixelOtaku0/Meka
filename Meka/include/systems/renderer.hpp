@@ -22,36 +22,28 @@ namespace mk {
 	It follows the `std430` packing rules.
 	*/
 	struct alignas(16) GPULight {
-		
-		vec4 position			= vec4(0.0f);		// view-space position of the light + 4 byte padding
-		vec4 direction			= vec4(0.0f);		// view-space direction of the light + 4 byte padding
-		vec4 color				= vec4(0.0f);		// the color of the light + 4 byte padding
 
-		f32 halfAngle			= 0.0f;				// The half angle of the spot light cone
-		f32 range				= 0.0f;				// The radius of the light volume of the light
-		f32 intensity			= 0.0f;				// the intensity of the light
+		vec4 position	= vec4(0.0f);		// view-space position of the light + 4 byte padding
+		vec4 direction	= vec4(0.0f);		// view-space direction of the light + 4 byte padding
 
-		u32 type				= 0;				// The type of the light (i.e. Directional, Point, or Spot)
-		u32 enabled				= 0;				// Should the light have any influence on the world?
+		vec4 color		= vec4(0.0f);		// the color of the light + 4 byte padding
 
-		u32 _pad0				= 0;				// 4-byte padding
-		u32 _pad1				= 0;				// 4-byte padding
-		u32 _pad2				= 0;				// 4-byte padding
+		f32 halfAngle	= 0.0f;				// The half angle of the spot light cone
+		f32 range		= 0.0f;				// The radius of the light volume of the light
+		f32 intensity	= 0.0f;				// the intensity of the light
+
+		u32 type		= 0;				// The type of the light (i.e. Directional, Point, or Spot)
+		u32 enabled		= 0;				// Should the light have any influence on the world?
+
+		u32 _pad0		= 0;				// 4-byte padding
+		u32 _pad1		= 0;				// 4-byte padding
+		u32 _pad2		= 0;				// 4-byte padding
 
 	};
-	
 	static_assert(sizeof(GPULight) == 80, "Unexpected padding in the `GPULight` struct !!!");
-	// static_assert(offsetof(GPULight, position)	== 0,	"member 'position' of the GPULights struct is in the incorrect offset");
-	// static_assert(offsetof(GPULight, direction) == 16,	"member 'direction' of the GPULights struct is in the incorrect offset");
-	// static_assert(offsetof(GPULight, color)		== 32,	"member 'color' of the GPULights struct is in the incorrect offset");
-	// static_assert(offsetof(GPULight, halfAngle) == 48,	"member 'halfAngle' of the GPULights struct is in the incorrect offset");
-	// static_assert(offsetof(GPULight, range)		== 52,	"member 'range' of the GPULights struct is in the incorrect offset");
-	// static_assert(offsetof(GPULight, intensity) == 56,	"member 'intensity' of the GPULights struct is in the incorrect offset");
-	// static_assert(offsetof(GPULight, type)		== 60,	"member 'type' of the GPULights struct is in the incorrect offset");
-	// static_assert(offsetof(GPULight, enabled)	== 64,	"member 'enabled' of the GPULights struct is in the incorrect offset");
 
 
-	// A structure representing a command to draw a single mesh.
+	// A structure representing a command to draw a single mesh. TODO: Improve this somehow
 	struct DrawCmd {
 		u32 id = 0;
 		bool selected = false;
@@ -65,6 +57,7 @@ namespace mk {
 
 	// The data required to render a single frame
 	struct FrameData {
+
 		f32 near = 0.1f;
 		f32 far = 100.0f;
 
@@ -92,7 +85,7 @@ namespace mk {
 
 		static FrameBuffer* getFrameBuffer();
 
-		// TODO: Make some API to expose these properly, ormake some API to set rendering targets
+		// TODO: Make some API to expose these properly, or make some API to set rendering targets
 	
 		FrameBuffer gBuffer = {};																// The G-Buffer or the buffer that will store all the geometric information.
 		FrameBuffer lBuffer = {};																// The Lighting Buffer that's used during lighting calucalations.
@@ -125,6 +118,7 @@ namespace mk {
 		ivec2 resetSize = { 0, 0 };
 
 		u64 lightCount = 0;
+		u64 directLightCount = 0;
 		std::array<GPULight, maxLightCount> lights;
 
 		// Other stuff
@@ -133,6 +127,8 @@ namespace mk {
 		AssetHandle bloomShader;
 		AssetHandle finalizeShader;
 
+		AssetHandle sphereModel;
+
 		std::vector<DrawCmd> drawCommands;														// Stores commands collected during a frame to draw models.
 		StorageBuffer lightSBO;																	// Used for sending the light data to the GPU more efficiently.
 
@@ -140,13 +136,10 @@ namespace mk {
 		VertexBuffer QuadVBO = {};
 		IndexBuffer  QuadIBO = {};
 		
-		VertexArray  sphereVAO = {};
-		VertexBuffer sphereVBO = {};
-		IndexBuffer	 sphereIBO = {};
+		// VertexArray  sphereVAO = {};
+		// VertexBuffer sphereVBO = {};
+		// IndexBuffer	 sphereIBO = {};
 		
-
-		// The currently bound frame buffer. This is to avoid binding a frame buffer that is already bound.
-		u32 currentBoundFrameBufferHandle = 0;
 	};
 
 } // mk

@@ -21,9 +21,10 @@ namespace mk {
 
 		FrameBuffer();
 
-		void setData(const FrameBufferCreateConfig& createConfig);
-		void resize(u32 width, u32 height);
-		void del();
+		void setData(const FrameBufferCreateConfig& createConfig);		// Set the Buffer data (i.e. attachment formats, depth format, etc.)
+		void resize(u32 width, u32 height);								// Resize the Buffer (no checks, it just happens)
+		void tryResize(u32 width, u32 height);							// Resize the Buffer if there is a mismatch in the given and current dimensions
+		void del();														// Delete the Buffer from GPU memory
 
 		u32 getColorAttachmentID(u32 index = 0) const;
 		u32 getDepthAttachemntID() const;
