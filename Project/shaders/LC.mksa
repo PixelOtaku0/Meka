@@ -1,51 +1,23 @@
 
 #type vertex
 
-layout (location = 0) in vec3 inPosition;
-layout (location = 1) in vec3 inTangent;
-layout (location = 2) in vec3 inBitangent;
-layout (location = 3) in vec3 inNormal;
-layout (location = 4) in vec2 inUV;
-
-layout (location = 0) out vec3 outPosition;
-layout (location = 1) out vec3 outTangent;
-layout (location = 2) out vec3 outBitangent;
-layout (location = 3) out vec3 outNormal;
-layout (location = 4) out vec2 outUV;
-
-uniform mat4 V;
-uniform mat4 P;
-uniform mat4 M;
+layout (location = 0) in vec2 inPosition;
+layout (location = 1) in vec2 inUV;
 
 void main() {
-
-	mat4 MV			= V * M;
-	gl_Position		= P * MV * vec4(inPosition, 1.0);
-	outPosition		= vec3(MV * vec4(inPosition, 1.0));
-
-	mat3 nM			= inverse(transpose(mat3(V * M)));
-	outTangent		= nM * inTangent;
-	outBitangent	= nM * inBitangent;
-	outNormal		= nM * inNormal;
-	
-	outUV			= inUV;
+	gl_Position	= vec4(inPosition, 0.0, 1.0);
 }
 
 
 
 #type fragment
 
-#define ATTENUATION_SMOOTHNESS 0.75
-#define MAX_LIGHT_CNT	1024
-#define DIRECT_LIGHT	0
-#define POINT_LIGHT		1
-#define SPOT_LIGHT		2
+#define ATTENUATION_SMOOTHNESS	0.75
+#define MAX_LIGHT_CNT			1024
+#define DIRECT_LIGHT			0
+#define POINT_LIGHT				1
+#define SPOT_LIGHT				2
 
-layout (location = 0) in vec3 inPosition;
-layout (location = 1) in vec3 inTangent;
-layout (location = 2) in vec3 inBitangent;
-layout (location = 3) in vec3 inNormal;
-layout (location = 4) in vec2 inUV;
 
 layout (location = 0) out vec4 fragCol;
 layout (location = 1) out vec4 brightCol;
@@ -64,24 +36,21 @@ uniform float Far;
 uniform mat4 InvP;
 uniform mat4 InvV;
 
-uniform uint LightIndex;
+uniform uint LightCount;
 
 
 struct GPULight {
-	
+	vec4 positionW;
+	vec4 directionW;
 	vec4 position;
 	vec4 direction;
-
 	vec4 color;
-
 	float halfAngle;
 	float range;
 	float intensity;
-
 	uint type;
 	uint enabled;
 };
-
 layout (std430, binding = 0) readonly buffer lightSBO {
 	GPULight lights[];
 };
@@ -91,7 +60,6 @@ struct LightingResult {
 	vec3 diffuse;
 	vec3 specular;
 };
-
 
 vec3 doDiffuse(GPULight light, vec3 L, vec3 N) {
 	float NdotL = max(dot(N, L), 0.0);
@@ -112,7 +80,6 @@ float doSpotCone(GPULight light, vec3 L) {
 	float cosAng = dot(light.direction.xyz, -L);
 	return smoothstep(minCos, maxCos, cosAng);
 }
-
 
 LightingResult doDirectLighting(GPULight light, vec3 V, vec3 P, vec3 N, float specularPower) {
 	LightingResult result;
@@ -157,20 +124,17 @@ LightingResult doSpotLighting(GPULight light, vec3 V, vec3 P, vec3 N, float spec
 void main() {
 
 	// ================ GET THE CURRENT UV COORD =================
-	
 	vec2 UV = gl_FragCoord.xy / Size;
 	float depth = texture(gDepth, UV).r;
 	if (depth >= 1.0) discard;
 
 
 	// =============== COMPUTE VIEW-SPACE POSITION ===============
-
 	vec4 clipPos = vec4( UV * 2.0 - 1.0, depth * 2.0 - 1.0, 1.0 );
 	vec4 viewPos = InvP * clipPos;
 
 
 	// ================= GET STUFF FROM G-BUFFER ================
-
 	vec4 diffuse = texture(gDiffuse, UV);
 	vec4 specular = texture(gSpecular, UV);
 	vec4 lightAccum = texture(gLightAccum, UV);
@@ -178,7 +142,6 @@ void main() {
 
 
 	// ==================== COMPUTE LIGHTING ====================
-	
 	vec3 P = viewPos.xyz / viewPos.w;
 	vec3 N = texture(gNormal, UV).rgb;
 	vec3 V = normalize(-P);
@@ -186,15 +149,23 @@ void main() {
 	LightingResult lighting;
 	lighting.diffuse = vec3(0.0);
 	lighting.specular = vec3(0.0);
-		
-	if ( lights[LightIndex].enabled != 0 ) {
-		
-		switch ( lights[LightIndex].type ) {
-			case DIRECT_LIGHT	: lighting = doDirectLighting( lights[LightIndex], V, P, N, specularPower ); break;
-			case POINT_LIGHT	: lighting = doPointLighting( lights[LightIndex], V, P, N, specularPower ); break;
-			case SPOT_LIGHT		: lighting = doSpotLighting( lights[LightIndex], V, P, N, specularPower ); break;
+
+	for ( uint i = 0; i < LightCount; i++) {
+		if ( lights[i].enabled == 0 ) continue;
+
+		LightingResult result;
+		result.diffuse = vec3(0.0);
+		result.specular = vec3(0.0);
+			
+		switch ( lights[i].type ) {
+			case DIRECT_LIGHT	: result = doDirectLighting( lights[i], V, P, N, specularPower ); break;
+			case POINT_LIGHT	: result = doPointLighting( lights[i], V, P, N, specularPower ); break;
+			case SPOT_LIGHT		: result = doSpotLighting( lights[i], V, P, N, specularPower ); break;
 			default: break;
 		};
+
+		lighting.diffuse += result.diffuse;
+		lighting.specular += result.specular;
 	}
 	
 	diffuse *= vec4( lighting.diffuse, 1.0 );
@@ -202,7 +173,6 @@ void main() {
 	
 
 	// ==================== OUTPUT TO TEXTURES ===================
-
 	fragCol	= vec4(( lightAccum + diffuse + specular ).rgb, 1.0);
 	brightCol = ( dot(fragCol.rgb, vec3(0.2126, 0.7152, 0.0722) ) > 1.0) ? vec4(fragCol.rgb, 1.0) : vec4(0.0, 0.0, 0.0, 1.0);
 

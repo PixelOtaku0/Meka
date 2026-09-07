@@ -13,6 +13,184 @@
 
 // TODO: Add a decal thingy for particles and 3D in-game UI.
 
+static const char* LightVolumeShaderSource = R"(
+#type vertex
+
+layout (location = 0) in vec3 inPosition;
+layout (location = 1) in vec3 inTangent;
+layout (location = 2) in vec3 inBitangent;
+layout (location = 3) in vec3 inNormal;
+layout (location = 4) in vec2 inUV;
+
+uniform mat4 V;
+uniform mat4 P;
+uniform mat4 M;
+
+void main() {
+	gl_Position = P * V * M * vec4(inPosition, 1.0);
+}
+
+
+
+#type fragment
+
+#define ATTENUATION_SMOOTHNESS	0.75
+#define MAX_LIGHT_CNT			1024
+#define DIRECT_LIGHT			0
+#define POINT_LIGHT				1
+#define SPOT_LIGHT				2
+
+
+layout (location = 0) out vec4 fragCol;
+layout (location = 1) out vec4 brightCol;
+
+
+uniform sampler2D gLightAccum;
+uniform sampler2D gDiffuse;
+uniform sampler2D gSpecular;
+uniform sampler2D gNormal;
+uniform sampler2D gDepth;
+
+uniform vec2  Size;
+uniform float Near;
+uniform float Far;
+
+uniform mat4 InvP;
+uniform mat4 InvV;
+
+uniform uint LightIndex;
+
+
+struct GPULight {
+	vec4 positionW;
+	vec4 directionW;
+	vec4 position;
+	vec4 direction;
+	vec4 color;
+	float halfAngle;
+	float range;
+	float intensity;
+	uint type;
+	uint enabled;
+};
+layout (std430, binding = 0) readonly buffer lightSBO {
+	GPULight lights[];
+};
+
+
+struct LightingResult {
+	vec3 diffuse;
+	vec3 specular;
+};
+
+vec3 doDiffuse(GPULight light, vec3 L, vec3 N) {
+	float NdotL = max(dot(N, L), 0.0);
+	return light.color.rgb * NdotL;
+}
+vec3 doSpecular(GPULight light, vec3 V, vec3 L, vec3 N, float specularPower) {
+	vec3 H = normalize(V + L);
+	float NdotH = max(dot(N, H), 0.0);
+	return light.color.rgb * pow(NdotH, specularPower);
+}
+float doAttenuation(GPULight light, float d) {
+	return 1.0 - smoothstep(light.range * ATTENUATION_SMOOTHNESS, light.range, d);
+}
+float doSpotCone(GPULight light, vec3 L) {
+	float minCos = cos(radians(light.halfAngle));
+	float maxCos = mix(minCos, 1.0, 0.5);
+	float cosAng = dot(light.direction.xyz, -L);
+	return smoothstep(minCos, maxCos, cosAng);
+}
+
+LightingResult doDirectLighting(GPULight light, vec3 V, vec3 P, vec3 N, float specularPower) {
+	LightingResult result;
+
+	vec3 L = normalize(-light.direction.xyz);
+	result.diffuse = doDiffuse(light, L, N) * light.intensity;
+	result.specular = doSpecular(light, V, L, N, specularPower) * light.intensity;
+
+	return result;
+}
+LightingResult doPointLighting(GPULight light, vec3 V, vec3 P, vec3 N, float specularPower) {
+	LightingResult result;
+
+	vec3 L = light.position.xyz - P;
+	float distance = length(L);
+	L /= distance;
+
+	float attenuation = doAttenuation(light, distance);
+
+	result.diffuse = doDiffuse(light, L, N) * attenuation * light.intensity;
+	result.specular = doSpecular(light, V, L, N, specularPower) * attenuation * light.intensity;
+
+	return result;
+}
+LightingResult doSpotLighting(GPULight light, vec3 V, vec3 P, vec3 N, float specularPower) {
+	LightingResult result;
+
+	vec3 L = light.position.xyz - P;
+	float distance = length(L);
+	L /= distance;
+
+	float attenuation = doAttenuation(light, distance);
+	float spotIntensity = doSpotCone(light, L);
+
+	result.diffuse = doDiffuse(light, L, N) * attenuation * light.intensity * spotIntensity;
+	result.specular = doSpecular(light, V, L, N, specularPower) * attenuation * light.intensity * spotIntensity;
+
+	return result;
+}
+
+
+void main() {
+
+	// ================ GET THE CURRENT UV COORD =================
+	vec2 UV = gl_FragCoord.xy / Size;
+	float depth = texture(gDepth, UV).r;
+	if (depth >= 1.0) discard;
+
+
+	// =============== COMPUTE VIEW-SPACE POSITION ===============
+	vec4 clipPos = vec4( UV * 2.0 - 1.0, depth * 2.0 - 1.0, 1.0 );
+	vec4 viewPos = InvP * clipPos;
+
+
+	// ================= GET STUFF FROM G-BUFFER ================
+	vec4 diffuse = texture(gDiffuse, UV);
+	vec4 specular = texture(gSpecular, UV);
+	vec4 lightAccum = texture(gLightAccum, UV);
+	float specularPower = min(max(pow(2.0, specular.a * 10.5), 0.0), 256.0);	// unpack specularPower
+
+
+	// ==================== COMPUTE LIGHTING ====================
+	vec3 P = viewPos.xyz / viewPos.w;
+	vec3 N = texture(gNormal, UV).rgb;
+	vec3 V = normalize(-P);
+
+	LightingResult lighting;
+	lighting.diffuse = vec3(0.0);
+	lighting.specular = vec3(0.0);
+		
+	if ( lights[LightIndex].enabled != 0 ) {
+		
+		switch ( lights[LightIndex].type ) {
+			case DIRECT_LIGHT	: lighting = doDirectLighting( lights[LightIndex], V, P, N, specularPower ); break;
+			case POINT_LIGHT	: lighting = doPointLighting( lights[LightIndex], V, P, N, specularPower ); break;
+			case SPOT_LIGHT		: lighting = doSpotLighting( lights[LightIndex], V, P, N, specularPower ); break;
+			default: break;
+		};
+	}
+	
+	diffuse *= vec4( lighting.diffuse, 1.0 );
+	specular *= vec4( lighting.specular, 1.0 );	
+
+	// ==================== OUTPUT TO TEXTURES ===================
+	fragCol	= vec4(( lightAccum + diffuse + specular ).rgb, 1.0);
+	brightCol = ( dot(fragCol.rgb, vec3(0.2126, 0.7152, 0.0722) ) > 1.0) ? vec4(fragCol.rgb, 1.0) : vec4(0.0, 0.0, 0.0, 1.0);
+
+}
+)";
+
 namespace mk {
 
 	// Define constants
@@ -38,9 +216,11 @@ namespace mk {
 
 			// Load Shaders
 			m_instance->modelShader = AssetManager::makeShader("Engine/ModelShader", { readF("Project/shaders/G.mksa") });
-			m_instance->lightingShader = AssetManager::makeShader("Engine/LightingShader", { readF("Project/shaders/LC.mksa") });
 			m_instance->bloomShader = AssetManager::makeShader("Engine/ModelShader", { readF("Project/shaders/PP.mksa") });
 			m_instance->finalizeShader = AssetManager::makeShader("Engine/ModelShader", { readF("Project/shaders/F.mksa") });
+			
+			m_instance->directLightShader = AssetManager::makeShader("Engine/DirectLightShader", { readF("Project/shaders/LC.mksa") });
+			m_instance->lightVolumeShader = AssetManager::makeShader("Engine/LightVolumeShader", { LightVolumeShaderSource });
 
 			m_instance->sphereModel = AssetManager::loadModel("Project/models/sphere.glb", {});
 
@@ -326,76 +506,102 @@ namespace mk {
 		// Rebind Lighting Buffer
 		bindFrameBuffer(lBuffer);
 
-
-		// Get Lighting Shader then Bind
-		Ref<Shader> shader = AssetManager::getShader(lightingShader);
-		shader->bind();
-		
-		// Set Uniforms
-		shader->SetVec2("Size", Size.x, Size.y);
-		shader->SetFloat("Near", near);
-		shader->SetFloat("Far", far);
-		
-		shader->SetMat4("P", proj);
-		shader->SetMat4("V", view);
-		shader->SetMat4("InvP", glm::inverse(proj));
-		shader->SetMat4("InvV", glm::inverse(view));
-
-		// Sort lights by type, Upload light data to LightSBO, then Bind lightSBO
-		// Note: Since a bunch of lights will have the same type, `std::sort` isn't guaranteed to sort em the way they were originally (apparently). This isn't going to be a problem rn but I might need to address it in future.
+		// Sort Lights by type (i.e. DIRECT, SPOT, then SPOT). NB: for lights of the same type, `std::sort` isn't guaranteed to place the lights in their origional order, I don't think that'll be a problem tho
 		std::sort(lights.begin(), lights.begin() + lightCount, [](const GPULight& a, const GPULight& b) -> bool { return (a.type < b.type); });
 		lightSBO.setData(lights.data(), lightCount * sizeof(GPULight));
-		lightSBO.bindBase(0);
-
-		// Bind Samplers
-		shader->SetTexture("gLightAccum",	gBuffer.getColorAttachmentID(0),	0);
-		shader->SetTexture("gDiffuse",		gBuffer.getColorAttachmentID(1),	1);
-		shader->SetTexture("gSpecular",		gBuffer.getColorAttachmentID(2),	2);
-		shader->SetTexture("gNormal",		gBuffer.getColorAttachmentID(3),	3);
-		shader->SetTexture("gDepth",		gBuffer.getDepthAttachemntID(),		4);
-
-		glEnable(GL_BLEND);
-		glBlendFunc(GL_ONE, GL_ONE);
-
-		// glEnable(GL_CULL_FACE);
-		// glFrontFace(GL_CCW);
-		// glCullFace(GL_BACK);
 
 		glDepthMask(GL_FALSE);
 		glDepthFunc(GL_GEQUAL);
 
-		// Draw Full Screen Quad for the skybox
-		// ...
+		glEnable(GL_BLEND);
+		glBlendFunc(GL_ONE, GL_ONE);
 
+		glEnable(GL_CULL_FACE);
+		glFrontFace(GL_CCW);
+		glCullFace(GL_BACK);
 
-		// Draw Full Screen Quad for `Direct Lights`
-		// ...
-
-
-		// Draw Light Volume Spheres for `Point Lights` and `Spot Lights`
-		glCullFace(GL_FRONT);
-
-		for (u32 i = directLightCount; i < lightCount; i++) {
+		// ========== DIRECT LIGHTING PASS ==========
+		{
+			// Get Direct Light Shader then Bind
+			Ref<Shader> shader = AssetManager::getShader(directLightShader);
+			shader->bind();
 			
 			// Set Uniforms
-			shader->SetMat4("M", glm::translate(mat4(1.0f), vec3(glm::inverse(view) * lights[i].position)) * glm::scale(mat4(1.0f), vec3(lights[i].range)));
-			shader->SetUInt("LightIndex", i);
+			shader->SetVec2("Size", Size.x, Size.y);
+			shader->SetFloat("Near", near);
+			shader->SetFloat("Far", far);
+			shader->SetUInt("LightCount", directLightCount);
+			
+			shader->SetMat4("InvP", glm::inverse(proj));
+			shader->SetMat4("InvV", glm::inverse(view));
+			
+			// Bind Samplers
+			shader->SetTexture("gLightAccum",	gBuffer.getColorAttachmentID(0),	0);
+			shader->SetTexture("gDiffuse",		gBuffer.getColorAttachmentID(1),	1);
+			shader->SetTexture("gSpecular",		gBuffer.getColorAttachmentID(2),	2);
+			shader->SetTexture("gNormal",		gBuffer.getColorAttachmentID(3),	3);
+			shader->SetTexture("gDepth",		gBuffer.getDepthAttachemntID(),		4);
+			
+			// Bind lightSBO
+			lightSBO.bindBase(0);
 
-			// Draw Sphere Volume Mesh
-			mesh.vao.bind();
-			glDrawElements(GL_TRIANGLES, mesh.indices.size(), GL_UNSIGNED_INT, (const void*)0);
-			mesh.vao.unbind();
-
+			// Draw Fullscreen Quad
+			QuadVAO.bind();
+			glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_INT, (const void*)0);
+			QuadVAO.unbind();
 		}
 
-		glDepthMask(GL_TRUE);
-		glDepthFunc(GL_LESS);
-		// glCullFace(GL_BACK);
-		glDisable(GL_BLEND);
-		
+		glCullFace(GL_FRONT);
+
+		// ======== POINT-SPOT LIGHTING PASS ========
+		{
+			// Get Light Volume Shader then Bind
+			Ref<Shader> shader = AssetManager::getShader(lightVolumeShader);
+			shader->bind();
+			
+			// Set Uniforms
+			shader->SetVec2("Size", Size.x, Size.y);
+			shader->SetFloat("Near", near);
+			shader->SetFloat("Far", far);
+			
+			shader->SetMat4("P", proj);
+			shader->SetMat4("V", view);
+			shader->SetMat4("InvP", glm::inverse(proj));
+			shader->SetMat4("InvV", glm::inverse(view));
+			
+			// Bind Samplers
+			shader->SetTexture("gLightAccum",	gBuffer.getColorAttachmentID(0),	0);
+			shader->SetTexture("gDiffuse",		gBuffer.getColorAttachmentID(1),	1);
+			shader->SetTexture("gSpecular",		gBuffer.getColorAttachmentID(2),	2);
+			shader->SetTexture("gNormal",		gBuffer.getColorAttachmentID(3),	3);
+			shader->SetTexture("gDepth",		gBuffer.getDepthAttachemntID(),		4);
+			
+			// Bind lightSBO
+			lightSBO.bindBase(0);
+
+			// Draw Light Volume Spheres for `Point Lights` and `Spot Lights`
+			for (u32 i = directLightCount; i < lightCount; i++) {
+				
+				// Set Uniforms
+				shader->SetMat4("M", glm::translate(mat4(1.0f), vec3(lights[i].positionW)) * glm::scale(mat4(1.0f), vec3(lights[i].range)));
+				shader->SetUInt("LightIndex", i);
+
+				// Draw Sphere Volume Mesh
+				mesh.vao.bind();
+				glDrawElements(GL_TRIANGLES, mesh.indices.size(), GL_UNSIGNED_INT, (const void*)0);
+				mesh.vao.unbind();
+
+			}
+		}
+
 		// Rest LightCount
 		lightCount = 0;
 		directLightCount = 0;
+		
+		glDepthMask(GL_TRUE);
+		glDepthFunc(GL_LESS);
+		glCullFace(GL_BACK);
+		glDisable(GL_BLEND);
 		
 		// Unbind the Lighting Buffer
 		unbindFrameBuffer();
@@ -563,6 +769,9 @@ namespace mk {
 
 		// Create a new GPULight
 		GPULight gpuLight = {};
+		
+		gpuLight.positionW			= vec4(transform.position, 1.0f);
+		gpuLight.directionW			= vec4(glm::normalize(glm::normalize(transform.orientation * vec3(0.0f, 0.0f, -1.0f))), 0.0f);
 		
 		gpuLight.position			= m_instance->view * vec4(transform.position, 1.0f);
 		gpuLight.direction			= vec4(glm::normalize(mat3(m_instance->view) * glm::normalize(transform.orientation * vec3(0.0f, 0.0f, -1.0f))), 0.0f);

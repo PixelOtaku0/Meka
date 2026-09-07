@@ -37,7 +37,7 @@ Entities:
     components:
       tag: Light
       transform:
-        position: [0, 0, 0]
+        position: [-3, 4, 0]
         orientation: [0.701057374, -0.0922959596, -0.701057374, -0.0922959596]
         scale: [1.00000429, 1, 1.00000429]
       node:
@@ -47,6 +47,6 @@ Entities:
         type: 1
         enabled: true
         intensity: 1
-        range: 3
+        range: 10
         halfAngle: 0
         color: [0.918918908, 0.89965862, 0.65637064]

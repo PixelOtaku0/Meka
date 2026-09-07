@@ -23,8 +23,11 @@ namespace mk {
 	*/
 	struct alignas(16) GPULight {
 
-		vec4 position	= vec4(0.0f);		// view-space position of the light + 4 byte padding
-		vec4 direction	= vec4(0.0f);		// view-space direction of the light + 4 byte padding
+		vec4 positionW	= vec4(0.0f);		// world-space position of the light
+		vec4 directionW = vec4(0.0f);		// world-space direction of the light
+
+		vec4 position	= vec4(0.0f);		// view-space position of the light
+		vec4 direction	= vec4(0.0f);		// view-space direction of the light
 
 		vec4 color		= vec4(0.0f);		// the color of the light + 4 byte padding
 
@@ -40,7 +43,7 @@ namespace mk {
 		u32 _pad2		= 0;				// 4-byte padding
 
 	};
-	static_assert(sizeof(GPULight) == 80, "Unexpected padding in the `GPULight` struct !!!");
+	static_assert(sizeof(GPULight) == 112, "Unexpected padding in the `GPULight` struct !!!");
 
 
 	// A structure representing a command to draw a single mesh. TODO: Improve this somehow
@@ -123,9 +126,11 @@ namespace mk {
 
 		// Other stuff
 		AssetHandle modelShader;																// A handle to a generic model shader.
-		AssetHandle lightingShader;
 		AssetHandle bloomShader;
 		AssetHandle finalizeShader;
+
+		AssetHandle directLightShader;															// A handle to the shader that will be used for rendering the direct lighting using a fullscreen quad
+		AssetHandle lightVolumeShader;															// A handle to the shader that will be used to render light volumes
 
 		AssetHandle sphereModel;
 
