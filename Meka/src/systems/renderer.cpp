@@ -194,15 +194,11 @@ void main() {
 namespace mk {
 
 	// Define constants
-	constexpr f32 PI				= 3.1415927f;
-	constexpr f32 TWO_PI			= 6.2831855f;
-
 	constexpr u32 SEGMENTS			= 16u;
 	constexpr u32 RINGS				= 8u;
-	constexpr f32 DPHI      		= PI / RINGS;
-	constexpr f32 DTHETA    		= TWO_PI / SEGMENTS;
-	constexpr u32 SPHERE_FLOAT_CNT	= SEGMENTS * RINGS * 4 * 3;
-	constexpr u32 SPHERE_INDEX_CNT	= SEGMENTS * RINGS * 6;
+	constexpr f32 PI				= 3.1415927f;
+
+	static u32 sphereIndexCount		= 0u;
 
 	// DrawCmd
 	DrawCmd::DrawCmd(u32 id, Ref<Model> model, const TransformComponent& transform, bool selected) : id(id), selected(selected), model(model), transform(transform) {}
@@ -253,66 +249,51 @@ namespace mk {
 			}
 			
 			// Create Sphere Mesh
-			/*
 			{
 				// Init Arrays
-				f32 vertices[ SPHERE_FLOAT_CNT ];
-				u32 indices[ SPHERE_INDEX_CNT ];
+				std::vector<f32> vertices;
+				std::vector<u32> indices;
 
 				// Generate vertices
+				for (u32 ring = 0; ring <= RINGS; ++ring) {
+					f32 v = static_cast<f32>(ring) / static_cast<f32>(RINGS);
+					f32 phi = v * PI;
 
-				u64 q = 0;	// Current quad
+					for (u32 seg; seg <= SEGMENTS; ++seg) {
+						f32 u = static_cast<f32>(seg) / static_cast<f32>(SEGMENTS);
+						f32 theta = u * 2.0f * PI;
 
-				for (u64 i = 0; i < SEGMENTS; i++) {
+						// spherical to cartesian coordinates
+						f32 x = std::sin(phi) * std::cos(theta);
+						f32 y = std::cos(phi);
+						f32 z = std::sin(phi) * std::sin(theta);
 
-					f32 phi0 = (i + 0) * DPHI;	// Current phi value
-					f32 phi1 = (i + 1) * DPHI;	// Next phi value
-
-					for (u64 j = 0; j < RINGS; j++) {
-
-						f32 theta0 = (i + 0) * DTHETA;				// Current theta value
-						f32 theta1 = ((i + 1) % SEGMENTS) * DTHETA;	// Next theta value
-
-						// Generate Vertices
-						
-						// Top-Left
-						vertices[ q*12 + 0*3 + 0] = sin(phi0) * cos(theta0);
-						vertices[ q*12 + 0*3 + 1] = cos(phi0);
-						vertices[ q*12 + 0*3 + 2] = sin(phi0) * sin(theta0);
-						
-						// Top-Right
-						vertices[ q*12 + 1*3 + 0] = sin(phi0) * cos(theta1);
-						vertices[ q*12 + 1*3 + 1] = cos(phi0);
-						vertices[ q*12 + 1*3 + 2] = sin(phi0) * sin(theta1);
-
-						// Bottom-Left
-						vertices[ q*12 + 2*3 + 0] = sin(phi1) * cos(theta0);
-						vertices[ q*12 + 2*3 + 1] = cos(phi1);
-						vertices[ q*12 + 2*3 + 2] = sin(phi1) * sin(theta0);
-						
-						// Bottom-Right
-						vertices[ q*12 + 3*3 + 0] = sin(phi1) * cos(theta1);
-						vertices[ q*12 + 3*3 + 1] = cos(phi1);
-						vertices[ q*12 + 3*3 + 2] = sin(phi1) * sin(theta1);
-
-
-						// Generate Indices
-
-						// Triangle 1
-						indices[ q*6 + 0 ] = ( q*4 + 2 );
-						indices[ q*6 + 1 ] = ( q*4 + 3 );
-						indices[ q*6 + 2 ] = ( q*4 + 1 );
-
-						// Triangle 2
-						indices[ q*6 + 3 ] = ( q*4 + 1 );
-						indices[ q*6 + 4 ] = ( q*4 + 0 );
-						indices[ q*6 + 5 ] = ( q*4 + 2 );
-
-
-						// Increment q
-						q += 1;
+						vertices.push_back(x);
+						vertices.push_back(y);
+						vertices.push_back(z);
 					}
 				}
+
+				// Generate indices
+				for (u32 ring = 0; ring <= RINGS; ++ring) {
+					for (u32 seg; seg <= SEGMENTS; ++seg) {
+
+						u32 current = ring * (SEGMENTS + 1) + seg;
+						u32 next = current + SEGMENTS + 1;
+
+						// triangle 1
+						indices.push_back(current);
+						indices.push_back(next);
+						indices.push_back(current + 1);
+						
+						// triangle 2
+						indices.push_back(current + 1);
+						indices.push_back(next);
+						indices.push_back(next + 1);
+					}
+				}
+
+				sphereIndexCount = indices.size();
 
 				// Setup VAO, VBO, and IBO
 				m_instance->sphereVAO.bind();
@@ -322,16 +303,15 @@ namespace mk {
 					{ 0, AttributeType::FLOAT3, false, 0 },
 				};
 		
-				m_instance->sphereVBO.create(vertices, SPHERE_FLOAT_CNT * sizeof(f32));
+				m_instance->sphereVBO.create(vertices.data(), vertices.size() * sizeof(f32));
 				m_instance->sphereVAO.setVertexBuffer(0, m_instance->sphereVBO, layout);
 		
-				m_instance->sphereIBO.create(indices, SPHERE_INDEX_CNT * sizeof(u32));
+				m_instance->sphereIBO.create(indices.data(), indices.size() * sizeof(u32));
 				m_instance->sphereVAO.setIndexBuffer(m_instance->sphereIBO);
 				
 				m_instance->sphereVAO.unbind();
 			}
 			
-			*/
 			// Initialize the Light Storage Buffer Object and Allocate space for the maximum number of lights in GPU memory
 			m_instance->lightSBO.create(maxLightCount * sizeof(GPULight), BufferUsage::DYNAMIC);
 
