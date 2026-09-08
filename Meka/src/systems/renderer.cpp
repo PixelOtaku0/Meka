@@ -13,14 +13,13 @@
 
 // TODO: Add a decal thingy for particles and 3D in-game UI.
 
+static const char* DirectLightShaderSource = R"(
+)";
+
 static const char* LightVolumeShaderSource = R"(
 #type vertex
 
 layout (location = 0) in vec3 inPosition;
-layout (location = 1) in vec3 inTangent;
-layout (location = 2) in vec3 inBitangent;
-layout (location = 3) in vec3 inNormal;
-layout (location = 4) in vec2 inUV;
 
 uniform mat4 V;
 uniform mat4 P;
@@ -198,8 +197,6 @@ namespace mk {
 	constexpr u32 RINGS				= 8u;
 	constexpr f32 PI				= 3.1415927f;
 
-	static u32 sphereIndexCount		= 0u;
-
 	// DrawCmd
 	DrawCmd::DrawCmd(u32 id, Ref<Model> model, const TransformComponent& transform, bool selected) : id(id), selected(selected), model(model), transform(transform) {}
 
@@ -218,34 +215,36 @@ namespace mk {
 			m_instance->directLightShader = AssetManager::makeShader("Engine/DirectLightShader", { readF("Project/shaders/LC.mksa") });
 			m_instance->lightVolumeShader = AssetManager::makeShader("Engine/LightVolumeShader", { LightVolumeShaderSource });
 
-			m_instance->sphereModel = AssetManager::loadModel("Project/models/sphere.glb", {});
-
 			// Create Fullscreen Quad Mesh
 			{
-				f32 vertices[16] {
-					 1.0f, -1.0f,		1.0f, 0.0f,
-					 1.0f,  1.0f,		1.0f, 1.0f,
-					-1.0f,  1.0f,		0.0f, 1.0f,
-					-1.0f, -1.0f,		0.0f, 0.0f,
+				std::vector<f32> vertices = {
+					 1.0f, -1.0f,
+					 1.0f,  1.0f,
+					-1.0f,  1.0f,
+					-1.0f, -1.0f,
 				};
-				u32 indices[6] = {
+				std::vector<u32> indices = {
 					0, 1, 2,
 					2, 3, 0
 				};
 				
-				m_instance->QuadVAO.bind();
-		
+				m_instance->quadIndexCount = indices.size();
+
+				
+				m_instance->quadVAO.bind();
+
 				VertexLayout layout = {};
 				layout.attributes = {
-					{ 0, AttributeType::FLOAT2, false, 0 },
-					{ 1, AttributeType::FLOAT2, false, 8 }
+					{ 0, AttributeType::FLOAT2, false, 0 }
 				};
 		
-				m_instance->QuadVBO.create(vertices, 16 * sizeof(f32));
-				m_instance->QuadVAO.setVertexBuffer(0, m_instance->QuadVBO, layout);
+				m_instance->quadVBO.create(vertices.data(), vertices.size() * sizeof(f32));
+				m_instance->quadVAO.setVertexBuffer(0, m_instance->quadVBO, layout);
 		
-				m_instance->QuadIBO.create(indices, 6 * sizeof(u32));
-				m_instance->QuadVAO.setIndexBuffer(m_instance->QuadIBO);
+				m_instance->quadIBO.create(indices.data(), indices.size() * sizeof(u32));
+				m_instance->quadVAO.setIndexBuffer(m_instance->quadIBO);
+				
+				m_instance->quadVAO.unbind();
 			}
 			
 			// Create Sphere Mesh
@@ -259,7 +258,7 @@ namespace mk {
 					f32 v = static_cast<f32>(ring) / static_cast<f32>(RINGS);
 					f32 phi = v * PI;
 
-					for (u32 seg; seg <= SEGMENTS; ++seg) {
+					for (u32 seg = 0; seg <= SEGMENTS; ++seg) {
 						f32 u = static_cast<f32>(seg) / static_cast<f32>(SEGMENTS);
 						f32 theta = u * 2.0f * PI;
 
@@ -276,7 +275,7 @@ namespace mk {
 
 				// Generate indices
 				for (u32 ring = 0; ring <= RINGS; ++ring) {
-					for (u32 seg; seg <= SEGMENTS; ++seg) {
+					for (u32 seg = 0; seg <= SEGMENTS; ++seg) {
 
 						u32 current = ring * (SEGMENTS + 1) + seg;
 						u32 next = current + SEGMENTS + 1;
@@ -293,9 +292,9 @@ namespace mk {
 					}
 				}
 
-				sphereIndexCount = indices.size();
+				m_instance->sphereIndexCount = indices.size();
+				
 
-				// Setup VAO, VBO, and IBO
 				m_instance->sphereVAO.bind();
 		
 				VertexLayout layout = {};
@@ -466,8 +465,8 @@ namespace mk {
 		Times::makeProfile("Lighting Pass");
 
 		ivec2 Size = maxBound - minBound;
-		Ref<Model> sphereRef = AssetManager::getModel(sphereModel);
-		Mesh& mesh = sphereRef->getMeshes().at("Sphere");					// TODO: Check for errors here. In fact, generate this mesh procedurally
+		// Ref<Model> sphereRef = AssetManager::getModel(sphereModel);
+		// Mesh& mesh = sphereRef->getMeshes().at("Sphere");					// TODO: Check for errors here. In fact, generate this mesh procedurally
 		
 		glEnable(GL_DEPTH_TEST);
 		
@@ -526,9 +525,9 @@ namespace mk {
 			lightSBO.bindBase(0);
 
 			// Draw Fullscreen Quad
-			QuadVAO.bind();
-			glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_INT, (const void*)0);
-			QuadVAO.unbind();
+			quadVAO.bind();
+			glDrawElements(GL_TRIANGLES, quadIndexCount, GL_UNSIGNED_INT, (const void*)0);
+			quadVAO.unbind();
 		}
 
 		glCullFace(GL_FRONT);
@@ -567,10 +566,9 @@ namespace mk {
 				shader->SetUInt("LightIndex", i);
 
 				// Draw Sphere Volume Mesh
-				mesh.vao.bind();
-				glDrawElements(GL_TRIANGLES, mesh.indices.size(), GL_UNSIGNED_INT, (const void*)0);
-				mesh.vao.unbind();
-
+				sphereVAO.bind();
+				glDrawElements(GL_TRIANGLES, sphereIndexCount, GL_UNSIGNED_INT, (const void*)0);
+				sphereVAO.bind();
 			}
 		}
 
@@ -623,9 +621,9 @@ namespace mk {
 				shader->SetTexture("u_image", firstIteration ? lBuffer.getColorAttachmentID(1) : pingpongBuffer[0].getColorAttachmentID(0), 0);
 
 				// Draw Fullscreen Quad
-				QuadVAO.bind();
-				glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_INT, (const void*)0);
-				QuadVAO.unbind();
+				quadVAO.bind();
+				glDrawElements(GL_TRIANGLES, quadIndexCount, GL_UNSIGNED_INT, (const void*)0);
+				quadVAO.unbind();
 				
 				// Unbind Ping-Pong Buffer (HORIZONTAL)
 				unbindFrameBuffer();
@@ -648,9 +646,9 @@ namespace mk {
 				shader->SetTexture("u_image", pingpongBuffer[1].getColorAttachmentID(0), 0);
 				
 				// Draw Fullscreen Quad
-				QuadVAO.bind();
-				glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_INT, (const void*)0);
-				QuadVAO.unbind();
+				quadVAO.bind();
+				glDrawElements(GL_TRIANGLES, quadIndexCount, GL_UNSIGNED_INT, (const void*)0);
+				quadVAO.unbind();
 				
 				// Unind Ping-Pong Buffer (VERTICAL)
 				unbindFrameBuffer();
@@ -688,9 +686,9 @@ namespace mk {
 			shader->SetTexture("u_bloom", pingpongBuffer[1].getColorAttachmentID(0), 1);
 
 			// Draw Fullscreen Quad
-			QuadVAO.bind();
-			glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_INT, (const void*)0);
-			QuadVAO.unbind();
+			quadVAO.bind();
+			glDrawElements(GL_TRIANGLES, quadIndexCount, GL_UNSIGNED_INT, (const void*)0);
+			quadVAO.unbind();
 				
 			// Unbind Output Buffer
 			unbindFrameBuffer();

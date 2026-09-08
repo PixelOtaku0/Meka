@@ -132,18 +132,18 @@ namespace mk {
 		AssetHandle directLightShader;															// A handle to the shader that will be used for rendering the direct lighting using a fullscreen quad
 		AssetHandle lightVolumeShader;															// A handle to the shader that will be used to render light volumes
 
-		AssetHandle sphereModel;
-
 		std::vector<DrawCmd> drawCommands;														// Stores commands collected during a frame to draw models.
 		StorageBuffer lightSBO;																	// Used for sending the light data to the GPU more efficiently.
 
-		VertexArray  QuadVAO = {};
-		VertexBuffer QuadVBO = {};
-		IndexBuffer  QuadIBO = {};
+		VertexArray  quadVAO = {};
+		VertexBuffer quadVBO = {};
+		IndexBuffer  quadIBO = {};
+		u32 quadIndexCount = 0u;
 		
 		VertexArray  sphereVAO = {};
 		VertexBuffer sphereVBO = {};
 		IndexBuffer	 sphereIBO = {};
+		u32 sphereIndexCount = 0u;
 		
 	};
 

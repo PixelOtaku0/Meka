@@ -1,80 +1,6 @@
 #include <Meka/Meka.hpp>
 #include <Editor.hpp>
 
-class Test : public mk::Layer {
-public:
-
-	virtual void OnAttach() {
-
-		mk::AssetHandle modelHandle = mk::AssetManager::loadModel("Project/models/test.glb", {});
-		mk::Ref<mk::Model> modelRef = mk::AssetManager::getModel(modelHandle);
-
-		std::stringstream ss;
-
-		if (modelRef) {
-
-			for (auto& [name, mesh] : modelRef->getMeshes()) {
-				ss << std::format("\n{0} Mesh {0}\n\n", mk::CharMul('=', 17));
-
-
-				// print out all the vertices
-				ss << std::format("// vertex count = {}\n", mesh.vertices.size());
-				ss << std::format("std::vector<f32> vertices (\n");
-				for (auto& v : mesh.vertices) {
-					ss << std::format("\t{}, {}, {},\n", v.position[0], v.position[1], v.position[2]);
-				}
-				ss << std::format(")\n\n");
-
-
-				// print out all the indices
-				ss << std::format("// index count = {}\n", mesh.indices.size());
-				ss << std::format("std::vector<u32> indices = (\n");
-				for (u64 i = 0; i < floor(mesh.indices.size() / 3); i++) {
-					ss << std::format("\t{}, {}, {},\n", mesh.indices[i * 3 + 0], mesh.indices[i * 3 + 1], mesh.indices[i * 3 + 2]);
-				}
-				ss << std::format(")\n\n");
-
-
-				ss << std::format("\n{}\n\n", mk::CharMul('=', 40));
-			}
-
-		}
-
-		str meshData = ss.str();
-		mk::writeF("meshData.txt", meshData);
-		mk::println("Done!!!");
-		
-	};
-	virtual void OnDetach() {
-
-	};
-	virtual void OnEvent(mk::Event& e) {
-		mk::EventDispatcher d(e);
-
-		d.dispatch<mk::WindowCloseEvent>([](mk::WindowCloseEvent& e) -> bool {
-			mk::Application::Terminate();
-			return false;
-		});
-	};
-	virtual void OnUpdate(f32 dt) {
-
-		// Clear default frame buffer attachments.
-		glClearColor(0.3f, 0.2f, 0.1f, 1.0f);
-		glClear(GL_COLOR_BUFFER_BIT);
-
-	};
-	virtual void OnUIRender() {
-		
-	};
-
-private:
-
-};
-
-
-
-
-
 i32 main(i32 argc, char** argv) {
 
 	// Check if the user entered the project path, and check if the project path is also a valid 'Meka' project.
@@ -83,8 +9,8 @@ i32 main(i32 argc, char** argv) {
 
 	mk::AppSpec spec = {};
 	spec.Title = "Test";
-	spec.Width = 640;
-	spec.Height = 480;
+	spec.Width = 1280;
+	spec.Height = 720;
 	spec.ProjectPath = path(argv[1]).lexically_normal();
 
 	// Init, Run, and Shutdown Application
