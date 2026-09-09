@@ -12,9 +12,53 @@
 
 namespace mk {
 	
-	class Model;
+	struct MaterialCreateConfig;
+
+	class Material : public Asset {
+	public:
+
+		enum class Pipeline {
+			DEFERRED,
+			FORWARD,
+			CUSTOM
+		};
+
+		Pipeline pipeline		= Pipeline::DEFERRED;
+		
+		f32 reflectance			= 0.0f;
+		f32 opacity				= 1.0f;
+		f32 specularPower		= 32.0f;
+		f32 IOR					= 1.0f;
+
+		f32 bumpIntensity		= 1.0f;
+		f32 specularScale		= 1.0f;
+		f32 alphaThreshold		= 0.0f;
+
+		AssetHandle ambientTexture			= {};
+		AssetHandle emissiveTexture			= {};
+		AssetHandle diffuseTexture			= {};
+		AssetHandle specularTexture			= {};
+		AssetHandle specularPowerTexture	= {};
+
+		AssetHandle normalTexture			= {};
+		AssetHandle bumpTexture				= {};
+		AssetHandle opacityTexture			= {};
+		
+		// AssetHandle shader;	TODO: Implement a custom shader thingy
+
+		vec4 ambientColor		= vec4(0.0f);
+		vec4 emissiveColor		= vec4(0.0f);
+		vec4 diffuseColor		= vec4(1.0f);
+		vec4 specularColor		= vec4(1.0f);
+		
+		Material() = default;
+		static Ref<Material> Create(const MaterialCreateConfig& createConfig);
+
+	};
 
 	struct MaterialCreateConfig {
+
+		Material::Pipeline pipeline = Material::Pipeline::DEFERRED;
 
 		f32 reflectance = 0.0f;
 		f32 opacity = 1.0f;
@@ -39,43 +83,6 @@ namespace mk {
 		vec4 emissiveColor = vec4(0.0f);
 		vec4 diffuseColor = vec4(1.0f);
 		vec4 specularColor = vec4(1.0f);
-	};
-
-	/*
-	This contains settings for how a mesh should be drawn
-	*/
-	class Material : public Asset {
-	public:
-		
-		AssetHandle ambientTexture			= {};
-		AssetHandle emissiveTexture			= {};
-		AssetHandle diffuseTexture			= {};
-		AssetHandle specularTexture			= {};
-		AssetHandle specularPowerTexture	= {};
-
-		AssetHandle normalTexture			= {};
-		AssetHandle bumpTexture				= {};
-		AssetHandle opacityTexture			= {};
-		
-		// AssetHandle shader;	TODO: Implement a custom shader thingy
-
-		f32 reflectance			= 0.0f;
-		f32 opacity				= 1.0f;
-		f32 specularPower		= 32.0f;
-		f32 IOR					= 1.0f;
-
-		f32 bumpIntensity		= 1.0f;
-		f32 specularScale		= 1.0f;
-		f32 alphaThreshold		= 0.0f;
-
-		vec4 ambientColor		= vec4(0.0f);
-		vec4 emissiveColor		= vec4(0.0f);
-		vec4 diffuseColor		= vec4(1.0f);
-		vec4 specularColor		= vec4(1.0f);
-		
-		Material() = default;
-		static Ref<Material> Create(const MaterialCreateConfig& createConfig);
-
 	};
 
 

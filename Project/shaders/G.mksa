@@ -158,11 +158,11 @@ void main() {
 		diffuse = (diffuse != vec4(0.0)) ? diffuse * diffuseTex : diffuseTex;
 	}
 
-	float alpha = 1.0;
+	float alpha = mat.opacity;
 	if (mat.hasOpacityTexture) {
-		alpha = texture(mat.opacityTexture, inUV).r;
+		alpha *= texture(mat.opacityTexture, inUV).r;
 	}
-	if (mat.alphaThreshold > 0.0 && alpha < mat.alphaThreshold) discard;
+	if (alpha < mat.alphaThreshold) discard;
 
 	vec4 ambient = mat.ambientColor;
 	if (mat.hasAmbientTexture) {

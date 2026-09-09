@@ -14,11 +14,178 @@
 // TODO: Add a decal thingy for particles and 3D in-game UI.
 
 static const char* DirectLightShaderSource = R"(
-)";
+#type vertex
+layout (location = 0) in vec2 inPosition;
+
+void main() {
+	gl_Position	= vec4(inPosition, 0.0, 1.0);
+}
+
+
+
+#type fragment
+layout (location = 0) out vec4 fragCol;
+layout (location = 1) out vec4 brightCol;
+
+#define ATTENUATION_SMOOTHNESS	0.75
+#define MAX_LIGHT_CNT			1024
+#define DIRECT_LIGHT			0
+#define POINT_LIGHT				1
+#define SPOT_LIGHT				2
+
+
+uniform sampler2D gLightAccum;
+uniform sampler2D gDiffuse;
+uniform sampler2D gSpecular;
+uniform sampler2D gNormal;
+uniform sampler2D gDepth;
+
+uniform vec2  Size;
+uniform float Near;
+uniform float Far;
+
+uniform mat4 InvP;
+uniform mat4 InvV;
+
+uniform uint LightCount;
+
+
+struct GPULight {
+	vec4 positionW;
+	vec4 directionW;
+	vec4 position;
+	vec4 direction;
+	vec4 color;
+	float halfAngle;
+	float range;
+	float intensity;
+	uint type;
+	uint enabled;
+};
+layout (std430, binding = 0) readonly buffer lightSBO {
+	GPULight lights[];
+};
+
+
+struct LightingResult {
+	vec3 diffuse;
+	vec3 specular;
+};
+
+vec3 doDiffuse(GPULight light, vec3 L, vec3 N) {
+	float NdotL = max(dot(N, L), 0.0);
+	return light.color.rgb * NdotL;
+}
+vec3 doSpecular(GPULight light, vec3 V, vec3 L, vec3 N, float specularPower) {
+
+	vec3 H = normalize(V + L);
+	float NdotH = max(dot(N, H), 0.0);
+	return light.color.rgb * pow(NdotH, specularPower);
+}
+float doAttenuation(GPULight light, float d) {
+	return 1.0 - smoothstep(light.range * ATTENUATION_SMOOTHNESS, light.range, d);
+}
+float doSpotCone(GPULight light, vec3 L) {
+	float minCos = cos(radians(light.halfAngle));
+	float maxCos = mix(minCos, 1.0, 0.5);
+	float cosAng = dot(light.direction.xyz, -L);
+	return smoothstep(minCos, maxCos, cosAng);
+}
+
+LightingResult doDirectLighting(GPULight light, vec3 V, vec3 P, vec3 N, float specularPower) {
+	LightingResult result;
+
+	vec3 L = normalize(-light.direction.xyz);
+	result.diffuse = doDiffuse(light, L, N) * light.intensity;
+	result.specular = doSpecular(light, V, L, N, specularPower) * light.intensity;
+
+	return result;
+}
+LightingResult doPointLighting(GPULight light, vec3 V, vec3 P, vec3 N, float specularPower) {
+	LightingResult result;
+
+	vec3 L = light.position.xyz - P;
+	float distance = length(L);
+	L /= distance;
+
+	float attenuation = doAttenuation(light, distance);
+
+	result.diffuse = doDiffuse(light, L, N) * attenuation * light.intensity;
+	result.specular = doSpecular(light, V, L, N, specularPower) * attenuation * light.intensity;
+
+	return result;
+}
+LightingResult doSpotLighting(GPULight light, vec3 V, vec3 P, vec3 N, float specularPower) {
+	LightingResult result;
+
+	vec3 L = light.position.xyz - P;
+	float distance = length(L);
+	L /= distance;
+
+	float attenuation = doAttenuation(light, distance);
+	float spotIntensity = doSpotCone(light, L);
+
+	result.diffuse = doDiffuse(light, L, N) * attenuation * light.intensity * spotIntensity;
+	result.specular = doSpecular(light, V, L, N, specularPower) * attenuation * light.intensity * spotIntensity;
+
+	return result;
+}
+
+
+void main() {
+
+	// ================ GET THE CURRENT UV COORD =================
+	vec2 UV = gl_FragCoord.xy / Size;
+	float depth = texture(gDepth, UV).r;
+	if (depth >= 1.0) discard;
+
+	// =============== COMPUTE VIEW-SPACE POSITION ===============
+	vec4 clipPos = vec4( UV * 2.0 - 1.0, depth * 2.0 - 1.0, 1.0 );
+	vec4 viewPos = InvP * clipPos;
+
+	// ================= GET STUFF FROM G-BUFFER ================
+	vec4 diffuse = texture(gDiffuse, UV);
+	vec4 specular = texture(gSpecular, UV);
+	vec4 lightAccum = texture(gLightAccum, UV);
+	float specularPower = min(max(pow(2.0, specular.a * 10.5), 0.0), 256.0);	// unpack specularPower
+
+	// ==================== COMPUTE LIGHTING ====================
+	vec3 P = viewPos.xyz / viewPos.w;
+	vec3 N = texture(gNormal, UV).rgb;
+	vec3 V = normalize(-P);
+
+	LightingResult lighting;
+	lighting.diffuse = vec3(0.0);
+	lighting.specular = vec3(0.0);
+
+	for ( uint i = 0; i < LightCount; i++) {
+		if ( lights[i].enabled == 0 ) continue;
+
+		LightingResult result;
+		result.diffuse = vec3(0.0);
+		result.specular = vec3(0.0);
+			
+		switch ( lights[i].type ) {
+			case DIRECT_LIGHT	: result = doDirectLighting( lights[i], V, P, N, specularPower ); break;
+			case POINT_LIGHT	: result = doPointLighting( lights[i], V, P, N, specularPower ); break;
+			case SPOT_LIGHT		: result = doSpotLighting( lights[i], V, P, N, specularPower ); break;
+			default: break;
+		};
+
+		lighting.diffuse += result.diffuse;
+		lighting.specular += result.specular;
+	}
+	
+	diffuse *= vec4( lighting.diffuse, 1.0 );
+	specular *= vec4( lighting.specular, 1.0 );
+	
+	// ==================== OUTPUT TO TEXTURES ===================
+	fragCol	= vec4(( lightAccum + diffuse + specular ).rgb, 1.0);
+	brightCol = ( dot(fragCol.rgb, vec3(0.2126, 0.7152, 0.0722) ) > 1.0) ? vec4(fragCol.rgb, 1.0) : vec4(0.0, 0.0, 0.0, 1.0);
+})";
 
 static const char* LightVolumeShaderSource = R"(
 #type vertex
-
 layout (location = 0) in vec3 inPosition;
 
 uniform mat4 V;
@@ -32,16 +199,14 @@ void main() {
 
 
 #type fragment
+layout (location = 0) out vec4 fragCol;
+layout (location = 1) out vec4 brightCol;
 
 #define ATTENUATION_SMOOTHNESS	0.75
 #define MAX_LIGHT_CNT			1024
 #define DIRECT_LIGHT			0
 #define POINT_LIGHT				1
 #define SPOT_LIGHT				2
-
-
-layout (location = 0) out vec4 fragCol;
-layout (location = 1) out vec4 brightCol;
 
 
 uniform sampler2D gLightAccum;
@@ -148,18 +313,15 @@ void main() {
 	float depth = texture(gDepth, UV).r;
 	if (depth >= 1.0) discard;
 
-
 	// =============== COMPUTE VIEW-SPACE POSITION ===============
 	vec4 clipPos = vec4( UV * 2.0 - 1.0, depth * 2.0 - 1.0, 1.0 );
 	vec4 viewPos = InvP * clipPos;
-
 
 	// ================= GET STUFF FROM G-BUFFER ================
 	vec4 diffuse = texture(gDiffuse, UV);
 	vec4 specular = texture(gSpecular, UV);
 	vec4 lightAccum = texture(gLightAccum, UV);
 	float specularPower = min(max(pow(2.0, specular.a * 10.5), 0.0), 256.0);	// unpack specularPower
-
 
 	// ==================== COMPUTE LIGHTING ====================
 	vec3 P = viewPos.xyz / viewPos.w;
@@ -186,9 +348,7 @@ void main() {
 	// ==================== OUTPUT TO TEXTURES ===================
 	fragCol	= vec4(( lightAccum + diffuse + specular ).rgb, 1.0);
 	brightCol = ( dot(fragCol.rgb, vec3(0.2126, 0.7152, 0.0722) ) > 1.0) ? vec4(fragCol.rgb, 1.0) : vec4(0.0, 0.0, 0.0, 1.0);
-
-}
-)";
+})";
 
 namespace mk {
 
@@ -196,9 +356,6 @@ namespace mk {
 	constexpr u32 SEGMENTS			= 16u;
 	constexpr u32 RINGS				= 8u;
 	constexpr f32 PI				= 3.1415927f;
-
-	// DrawCmd
-	DrawCmd::DrawCmd(u32 id, Ref<Model> model, const TransformComponent& transform, bool selected) : id(id), selected(selected), model(model), transform(transform) {}
 
 	// Initialize the global renderer instance.
 	Renderer* Renderer::m_instance = nullptr;
@@ -212,7 +369,7 @@ namespace mk {
 			m_instance->bloomShader = AssetManager::makeShader("Engine/ModelShader", { readF("Project/shaders/PP.mksa") });
 			m_instance->finalizeShader = AssetManager::makeShader("Engine/ModelShader", { readF("Project/shaders/F.mksa") });
 			
-			m_instance->directLightShader = AssetManager::makeShader("Engine/DirectLightShader", { readF("Project/shaders/LC.mksa") });
+			m_instance->directLightShader = AssetManager::makeShader("Engine/DirectLightShader", { DirectLightShaderSource });
 			m_instance->lightVolumeShader = AssetManager::makeShader("Engine/LightVolumeShader", { LightVolumeShaderSource });
 
 			// Create Fullscreen Quad Mesh
@@ -292,6 +449,7 @@ namespace mk {
 					}
 				}
 
+				// NB: Remember that the front faces of the light volumes are facing inside the UV-Sphere, so there's no need to cull the front faces.
 				m_instance->sphereIndexCount = indices.size();
 				
 
@@ -389,72 +547,68 @@ namespace mk {
 		shader->bind();
 		
 		// Set the Projection Matrix and View Matrix Uniforms
-		shader->SetMat4("P", proj);
-		shader->SetMat4("V", view);
+		shader->SetMat4("P", data.proj);
+		shader->SetMat4("V", data.view);
 		
-		// Iterate over all the Draw Commands
-		for (auto& drawCmd : drawCommands) {
+		// Process draw commands
+		while (!deferredCmdQueue.empty()) {
 
-			// Iterate over all the Meshes in the Draw Command
-			for (auto& [name, mesh] : drawCmd.model->meshes) {
+			// Pop draw command
+			DrawCmd& drawCmd = deferredCmdQueue.back();
+			deferredCmdQueue.pop_back();
 
-				// Discard incomplete geometry
-				if (mesh.indices.size() < 3) continue;
-				
-				// Set the Entity ID and Selected Uniforms
-				shader->SetUInt("u_entityID", drawCmd.id);
-				shader->SetBool("u_selected", drawCmd.selected);
+			// Discard incomplete geometry
+			if (drawCmd.mesh->indices.size() < 3) continue;
+			
+			// Set the Entity ID and Selected Uniforms
+			shader->SetUInt("u_entityID", drawCmd.id);
+			shader->SetBool("u_selected", false);
 
-				// Set the Model Matrix Uniform
-				mat4 transform = glm::translate(mat4(1.0f), drawCmd.transform.position) * glm::toMat4(drawCmd.transform.orientation) * glm::scale(mat4(1.0f), drawCmd.transform.scale);
-				shader->SetMat4("M", transform);
+			// Set the Model Matrix Uniform
+			mat4 transform = glm::translate(mat4(1.0f), drawCmd.transform.position) * glm::toMat4(drawCmd.transform.orientation) * glm::scale(mat4(1.0f), drawCmd.transform.scale);
+			shader->SetMat4("M", transform);
 
-				// Set the Material Uniform
-				Ref<Material> material = AssetManager::getMaterial(mesh.material);
-				AssetHandle defaultTexture = AssetManager::getDefaultTexture();
+			// Set the Material Uniform
+			Ref<Material> material = AssetManager::getMaterial(drawCmd.mesh->material);
+			AssetHandle defaultTexture = AssetManager::getDefaultTexture();
 
-				shader->SetFloat("mat.reflectance",				material->reflectance);
-				shader->SetFloat("mat.opacity",					material->opacity);
-				shader->SetFloat("mat.specularPower",			material->specularPower);
-				shader->SetFloat("mat.IOR",						material->IOR);
-				
-				shader->SetFloat("mat.bumpIntensity",			material->bumpIntensity);
-				shader->SetFloat("mat.specularScale",			material->specularScale);
-				shader->SetFloat("mat.alphaThreshold",			material->alphaThreshold);
+			shader->SetFloat("mat.reflectance",				material->reflectance);
+			shader->SetFloat("mat.opacity",					material->opacity);
+			shader->SetFloat("mat.specularPower",			material->specularPower);
+			shader->SetFloat("mat.IOR",						material->IOR);
+			
+			shader->SetFloat("mat.bumpIntensity",			material->bumpIntensity);
+			shader->SetFloat("mat.specularScale",			material->specularScale);
+			shader->SetFloat("mat.alphaThreshold",			material->alphaThreshold);
 
-				shader->SetBool("mat.hasAmbientTexture",		static_cast<bool>(defaultTexture != material->ambientTexture));
-				shader->SetBool("mat.hasEmissiveTexture",		static_cast<bool>(defaultTexture != material->emissiveTexture));
-				shader->SetBool("mat.hasDiffuseTexture",		static_cast<bool>(defaultTexture != material->diffuseTexture));
-				shader->SetBool("mat.hasSpecularTexture",		static_cast<bool>(defaultTexture != material->specularTexture));
-				shader->SetBool("mat.hasSpecularPowerTexture",	static_cast<bool>(defaultTexture != material->specularPowerTexture));
-				shader->SetBool("mat.hasNormalTexture",			static_cast<bool>(defaultTexture != material->normalTexture));
-				shader->SetBool("mat.hasBumpTexture",			static_cast<bool>(defaultTexture != material->bumpTexture));
-				shader->SetBool("mat.hasOpacityTexture",		static_cast<bool>(defaultTexture != material->opacityTexture));
-				
-				shader->SetTexture("mat.ambientTexture",		AssetManager::getTexture(material->ambientTexture)->getID(),		0);
-				shader->SetTexture("mat.emissiveTexture",		AssetManager::getTexture(material->emissiveTexture)->getID(),		1);
-				shader->SetTexture("mat.diffuseTexture",		AssetManager::getTexture(material->diffuseTexture)->getID(),		2);
-				shader->SetTexture("mat.specularTexture",		AssetManager::getTexture(material->specularTexture)->getID(),		3);
-				shader->SetTexture("mat.specularPowerTexture",	AssetManager::getTexture(material->specularPowerTexture)->getID(),	4);
+			shader->SetBool("mat.hasAmbientTexture",		static_cast<bool>(defaultTexture != material->ambientTexture));
+			shader->SetBool("mat.hasEmissiveTexture",		static_cast<bool>(defaultTexture != material->emissiveTexture));
+			shader->SetBool("mat.hasDiffuseTexture",		static_cast<bool>(defaultTexture != material->diffuseTexture));
+			shader->SetBool("mat.hasSpecularTexture",		static_cast<bool>(defaultTexture != material->specularTexture));
+			shader->SetBool("mat.hasSpecularPowerTexture",	static_cast<bool>(defaultTexture != material->specularPowerTexture));
+			shader->SetBool("mat.hasNormalTexture",			static_cast<bool>(defaultTexture != material->normalTexture));
+			shader->SetBool("mat.hasBumpTexture",			static_cast<bool>(defaultTexture != material->bumpTexture));
+			shader->SetBool("mat.hasOpacityTexture",		static_cast<bool>(defaultTexture != material->opacityTexture));
+			
+			shader->SetTexture("mat.ambientTexture",		AssetManager::getTexture(material->ambientTexture)->getID(),		0);
+			shader->SetTexture("mat.emissiveTexture",		AssetManager::getTexture(material->emissiveTexture)->getID(),		1);
+			shader->SetTexture("mat.diffuseTexture",		AssetManager::getTexture(material->diffuseTexture)->getID(),		2);
+			shader->SetTexture("mat.specularTexture",		AssetManager::getTexture(material->specularTexture)->getID(),		3);
+			shader->SetTexture("mat.specularPowerTexture",	AssetManager::getTexture(material->specularPowerTexture)->getID(),	4);
+			shader->SetTexture("mat.normalTexture",			AssetManager::getTexture(material->normalTexture)->getID(),			5);
+			shader->SetTexture("mat.bumpTexture",			AssetManager::getTexture(material->bumpTexture)->getID(),			6);
+			shader->SetTexture("mat.opacityTexture",		AssetManager::getTexture(material->opacityTexture)->getID(),		7);
 
-				shader->SetTexture("mat.normalTexture",			AssetManager::getTexture(material->normalTexture)->getID(),			5);
-				shader->SetTexture("mat.bumpTexture",			AssetManager::getTexture(material->bumpTexture)->getID(),			6);
-				shader->SetTexture("mat.opacityTexture",		AssetManager::getTexture(material->opacityTexture)->getID(),		7);
-
-				shader->SetVec4("mat.ambientColor",				material->ambientColor);
-				shader->SetVec4("mat.emissiveColor",			material->emissiveColor);
-				shader->SetVec4("mat.diffuseColor",				material->diffuseColor);
-				shader->SetVec4("mat.specularColor",			material->specularColor);
-				
-				// Draw Mesh
-				mesh.vao.bind();
-				glDrawElements(GL_TRIANGLES, static_cast<u32>(mesh.indices.size()), GL_UNSIGNED_INT, (const void*)0);
-				mesh.vao.unbind();
-			}
+			shader->SetVec4("mat.ambientColor",				material->ambientColor);
+			shader->SetVec4("mat.emissiveColor",			material->emissiveColor);
+			shader->SetVec4("mat.diffuseColor",				material->diffuseColor);
+			shader->SetVec4("mat.specularColor",			material->specularColor);
+			
+			// Draw Mesh
+			drawCmd.mesh->vao.bind();
+			glDrawElements(GL_TRIANGLES, static_cast<u32>(drawCmd.mesh->indices.size()), GL_UNSIGNED_INT, (const void*)0);
+			drawCmd.mesh->vao.unbind();
 		}
-
-		// Clear Command Vector
-		drawCommands.clear();
 		
 		// Unbind the Geometry Buffer
 		unbindFrameBuffer();
@@ -464,7 +618,7 @@ namespace mk {
 
 		Times::makeProfile("Lighting Pass");
 
-		ivec2 Size = maxBound - minBound;
+		ivec2 Size = data.maxBound - data.minBound;
 		// Ref<Model> sphereRef = AssetManager::getModel(sphereModel);
 		// Mesh& mesh = sphereRef->getMeshes().at("Sphere");					// TODO: Check for errors here. In fact, generate this mesh procedurally
 		
@@ -507,12 +661,12 @@ namespace mk {
 			
 			// Set Uniforms
 			shader->SetVec2("Size", Size.x, Size.y);
-			shader->SetFloat("Near", near);
-			shader->SetFloat("Far", far);
+			shader->SetFloat("Near", data.near);
+			shader->SetFloat("Far", data.far);
 			shader->SetUInt("LightCount", directLightCount);
 			
-			shader->SetMat4("InvP", glm::inverse(proj));
-			shader->SetMat4("InvV", glm::inverse(view));
+			shader->SetMat4("InvP", glm::inverse(data.proj));
+			shader->SetMat4("InvV", glm::inverse(data.view));
 			
 			// Bind Samplers
 			shader->SetTexture("gLightAccum",	gBuffer.getColorAttachmentID(0),	0);
@@ -530,8 +684,6 @@ namespace mk {
 			quadVAO.unbind();
 		}
 
-		glCullFace(GL_FRONT);
-
 		// ======== POINT-SPOT LIGHTING PASS ========
 		{
 			// Get Light Volume Shader then Bind
@@ -540,13 +692,13 @@ namespace mk {
 			
 			// Set Uniforms
 			shader->SetVec2("Size", Size.x, Size.y);
-			shader->SetFloat("Near", near);
-			shader->SetFloat("Far", far);
+			shader->SetFloat("Near", data.near);
+			shader->SetFloat("Far", data.far);
 			
-			shader->SetMat4("P", proj);
-			shader->SetMat4("V", view);
-			shader->SetMat4("InvP", glm::inverse(proj));
-			shader->SetMat4("InvV", glm::inverse(view));
+			shader->SetMat4("P", data.proj);
+			shader->SetMat4("V", data.view);
+			shader->SetMat4("InvP", glm::inverse(data.proj));
+			shader->SetMat4("InvV", glm::inverse(data.view));
 			
 			// Bind Samplers
 			shader->SetTexture("gLightAccum",	gBuffer.getColorAttachmentID(0),	0);
@@ -702,13 +854,7 @@ namespace mk {
 		if (m_instance == nullptr) return;
 
 		// Store FrameData
-		m_instance->near				= data.near;
-		m_instance->far					= data.far;
-		m_instance->eye					= data.eye;
-		m_instance->proj				= data.proj;
-		m_instance->view				= data.view;
-		m_instance->minBound			= data.minBound;
-		m_instance->maxBound			= data.maxBound;
+		m_instance->data				= data;
 		m_instance->resetSize 			= Window::getViewportSize();
 
 		// Resize FrameBuffers
@@ -751,8 +897,8 @@ namespace mk {
 		gpuLight.positionW			= vec4(transform.position, 1.0f);
 		gpuLight.directionW			= vec4(glm::normalize(glm::normalize(transform.orientation * vec3(0.0f, 0.0f, -1.0f))), 0.0f);
 		
-		gpuLight.position			= m_instance->view * vec4(transform.position, 1.0f);
-		gpuLight.direction			= vec4(glm::normalize(mat3(m_instance->view) * glm::normalize(transform.orientation * vec3(0.0f, 0.0f, -1.0f))), 0.0f);
+		gpuLight.position			= m_instance->data.view * vec4(transform.position, 1.0f);
+		gpuLight.direction			= vec4(glm::normalize(mat3(m_instance->data.view) * glm::normalize(transform.orientation * vec3(0.0f, 0.0f, -1.0f))), 0.0f);
 
 		gpuLight.color				= vec4(light.color, 0.0f);
 
@@ -777,17 +923,38 @@ namespace mk {
 
 		Ref<Model> modelRef = AssetManager::getModel(model.handle);
 		if (!modelRef) return;
+
+		// Create a new `DrawCmd` for every mesh
+		for (auto& [name, mesh] : modelRef->getMeshes()) {
+
+			// Get the mesh's material
+			Ref<Material> material = AssetManager::getMaterial(mesh.material);
+
+			// Create a new DrawCmd
+			DrawCmd cmd = {};
+			cmd.id = (u32)e;
+			cmd.mesh = &mesh;
+			cmd.transform = transform;
+			
+			// push to the appropriate CmdQueue
+			switch (material->pipeline) {
+				case Material::Pipeline::DEFERRED:
+					m_instance->deferredCmdQueue.push_back(cmd);
+					break;
+
+				case Material::Pipeline::FORWARD:
+					m_instance->forwardCmdQueue.push_back(cmd);
+					break;
+
+				case Material::Pipeline::CUSTOM:
+					// m_instance->customCmdQueue.push_back(cmd);
+					break;
+
+				default:
+					break;
+			}
+		}
 		
-		// Create a new DrawCmd
-		DrawCmd cmd = {};
-
-		cmd.id = (u32)e;
-		cmd.model = modelRef;
-		cmd.transform = transform;
-		cmd.selected = selected;
-
-		// Push the new GPULight into the lights array
-		m_instance->drawCommands.push_back(cmd);
 	}
 
 	FrameBuffer* Renderer::getFrameBuffer() {

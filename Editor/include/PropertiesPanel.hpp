@@ -69,7 +69,7 @@ namespace mk {
 		bool drawDropDown(str label, std::span<str> list, u64& selection, std::function<void()> func = nullptr);
 		bool drawTextEdit(str label, str& value);
 		bool drawCheckBox(str label, bool& value);
-		bool drawDragFloat(str label, f32& value, f32 resetValue = 0.0f);
+		bool drawDragFloat(str label, f32& value, f32 resetValue = 0.0f, f32 min = 0.0f, f32 max = 0.0f);
 		bool drawDragFloat3(str label, vec3& value, vec3 resetValue = vec3(0.0f, 0.0f, 0.0f));
 
 	private:

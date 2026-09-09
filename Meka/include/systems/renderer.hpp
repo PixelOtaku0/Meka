@@ -48,13 +48,11 @@ namespace mk {
 
 	// A structure representing a command to draw a single mesh. TODO: Improve this somehow
 	struct DrawCmd {
-		u32 id = 0;
-		bool selected = false;
-		Ref<Model> model = nullptr;													// The model to be rendered.
-		TransformComponent transform = {};											// The object's transform.
+		// bool selected = false;
 
-		DrawCmd() = default;
-		DrawCmd(u32 id, Ref<Model> model, const TransformComponent& transform, bool selected);
+		u32 id = 0;
+		Mesh* mesh = nullptr;
+		TransformComponent transform = {};
 	};
 
 
@@ -64,12 +62,15 @@ namespace mk {
 		f32 near = 0.1f;
 		f32 far = 100.0f;
 
+		f32 exposure = 1.0f;
+		f32 gamma	 = 2.2f;
+
+		ivec2 minBound = ivec2(0u);
+		ivec2 maxBound = ivec2(0u);
+
 		vec3 eye = vec3(0.0f);
 		mat4 proj = mat4(1.0f);
 		mat4 view = mat4(1.0f);
-		
-		ivec2 minBound = { 0, 0 };
-		ivec2 maxBound = { 0, 0 };
 	};
 
 
@@ -90,6 +91,7 @@ namespace mk {
 
 		// TODO: Make some API to expose these properly, or make some API to set rendering targets
 	
+		// Frame Buffer Objects
 		FrameBuffer gBuffer = {};																// The G-Buffer or the buffer that will store all the geometric information.
 		FrameBuffer lBuffer = {};																// The Lighting Buffer that's used during lighting calucalations.
 		FrameBuffer pingpongBuffer[2];															// The ping-pong buffer to be used to perform the gaussian filter for BLOOM
@@ -108,23 +110,17 @@ namespace mk {
 		Renderer();
 		static Renderer* m_instance;
 
-		// `FrameData` to be used and resetted every frame
-		f32 near = 0.1f;
-		f32 far = 100.0f;
-
-		vec3 eye = vec3(0.0f);
-		mat4 proj = mat4(1.0f);
-		mat4 view = mat4(1.0f);
-
-		ivec2 minBound = { 0, 0 };
-		ivec2 maxBound = { 0, 0 };
+		// Data required to render the frame
+		FrameData data	= {};
 		ivec2 resetSize = { 0, 0 };
 
+		// Light data
 		u64 lightCount = 0;
 		u64 directLightCount = 0;
 		std::array<GPULight, maxLightCount> lights;
-
-		// Other stuff
+		StorageBuffer lightSBO;																	// Used for sending the light data to the GPU more efficiently.
+		
+		// Shaders
 		AssetHandle modelShader;																// A handle to a generic model shader.
 		AssetHandle bloomShader;
 		AssetHandle finalizeShader;
@@ -132,14 +128,18 @@ namespace mk {
 		AssetHandle directLightShader;															// A handle to the shader that will be used for rendering the direct lighting using a fullscreen quad
 		AssetHandle lightVolumeShader;															// A handle to the shader that will be used to render light volumes
 
-		std::vector<DrawCmd> drawCommands;														// Stores commands collected during a frame to draw models.
-		StorageBuffer lightSBO;																	// Used for sending the light data to the GPU more efficiently.
+		// Mesh Draw Commands
+		std::deque<DrawCmd> deferredCmdQueue;
+		std::deque<DrawCmd> forwardCmdQueue;
+		std::deque<DrawCmd> customCmdQueue;
 
+		// Fullscreen quad mesh
 		VertexArray  quadVAO = {};
 		VertexBuffer quadVBO = {};
 		IndexBuffer  quadIBO = {};
 		u32 quadIndexCount = 0u;
 		
+		// LightVolume sphere mesh
 		VertexArray  sphereVAO = {};
 		VertexBuffer sphereVBO = {};
 		IndexBuffer	 sphereIBO = {};

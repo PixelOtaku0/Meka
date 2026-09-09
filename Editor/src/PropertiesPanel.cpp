@@ -61,7 +61,7 @@ namespace mk {
 					
 				});
 
-				drawComponent<ModelComponent>("Mesh", m_context->selectedEntity, [&](Entity &e, ModelComponent &c) -> void {
+				drawComponent<ModelComponent>("Model", m_context->selectedEntity, [&](Entity &e, ModelComponent &c) -> void {
 
 					// get the model metadata and data.
 					AssetView view = {};
@@ -115,37 +115,48 @@ namespace mk {
 						}
 					}
 
-					// draw material edit 
+					// draw material edit popup
 					if (ImGui::BeginPopup("MaterialEditPopup")) {
 
 						// get material
 						AssetView view = AssetManager::getView(edtMaterial);
 						Ref<Material> mat = std::dynamic_pointer_cast<Material>(view.asset);
+						const char* matPath = view.metadata.path.filename().string().c_str();
 
-						// ...
-						ImGui::Text("Edit Material: '%s'", view.metadata.path.c_str());
-						ImGui::Separator();
-						ImGui::Spacing();
+						// draw material stuff
+						if (ImGui::BeginChild("MaterialEditWindow", ImVec2(320, 420))) {
 
-						// edit fields
-						if (mat) {
-							
-							drawDragFloat("reflectance",	mat->reflectance,		0.0f);
-							drawDragFloat("opacity",		mat->opacity,			0.0f);
-							drawDragFloat("specularPower",	mat->specularPower,		1.0f);
-							drawDragFloat("IOR",			mat->IOR,				1.0f);
+							ImGui::Text("Edit Material: '%s'", matPath);
+							ImGui::Separator();
 							ImGui::Spacing();
-							
-							drawDragFloat("bumpIntensity",	mat->bumpIntensity,		1.0f);
-							drawDragFloat("specularScale",	mat->specularScale,		1.0f);
-							drawDragFloat("alphaThreshold",	mat->alphaThreshold,	1.0f);
-							ImGui::Spacing();
-	
-							drawColorPicker4("ambient",		mat->ambientColor);
-							drawColorPicker4("emissive",	mat->emissiveColor);
-							drawColorPicker4("diffuse",		mat->diffuseColor);
-							drawColorPicker4("specular",	mat->specularColor);
 
+							if (mat) {
+								
+								drawDragFloat("reflectance",	mat->reflectance,		0.0f, 0.0f, 1.0f);
+								drawDragFloat("opacity",		mat->opacity,			1.0f, 0.0f, 1.0f);
+								drawDragFloat("specularPower",	mat->specularPower,		32.0f, 1.0f, 256.0f);
+								drawDragFloat("IOR",			mat->IOR,				1.0f);
+								ImGui::Spacing();
+								
+								drawDragFloat("bumpIntensity",	mat->bumpIntensity,		1.0f);
+								drawDragFloat("specularScale",	mat->specularScale,		1.0f);
+								drawDragFloat("alphaThreshold",	mat->alphaThreshold,	0.0f, 0.0f, 1.0f);
+								ImGui::Spacing();
+								
+		
+								vec3 v0 = mat->ambientColor;
+								vec3 v1 = mat->emissiveColor;
+								vec3 v2 = mat->diffuseColor;
+								vec3 v3 = mat->specularColor;
+		
+								if (drawColorPicker3("ambient",		v0)) mat->ambientColor	= vec4(v0, 0.0f);
+								if (drawColorPicker3("emissive",	v1)) mat->emissiveColor	= vec4(v1, 0.0f);
+								if (drawColorPicker3("diffuse",		v2)) mat->diffuseColor	= vec4(v2, 0.0f);
+								if (drawColorPicker3("specular",	v3)) mat->specularColor = vec4(v3, 0.0f);
+
+							}
+
+							ImGui::EndChild();
 						}
 
 						// close popup
@@ -223,7 +234,7 @@ namespace mk {
 		ImVec2 buttonSize = { lineHeight, lineHeight };
 
 		ImGui::PushID(label.c_str());
-		if (ImGui::BeginTable("DropDownTable", 2)) {
+		if (ImGui::BeginTable("ColorPicker3Table", 2)) {
 
 			// Column 0: The Label
 			ImGui::TableNextColumn();
@@ -232,7 +243,7 @@ namespace mk {
 
 			// Column 1: The DropDown
 			ImGui::TableNextColumn();
-			result = ImGui::ColorEdit3("###ColorPicker", glm::value_ptr(value));
+			result = ImGui::ColorEdit3("###ColorPicker3", glm::value_ptr(value));
 
 			// End Table
 			ImGui::EndTable();
@@ -251,7 +262,7 @@ namespace mk {
 		ImVec2 buttonSize = { lineHeight, lineHeight };
 
 		ImGui::PushID(label.c_str());
-		if (ImGui::BeginTable("DropDownTable", 2)) {
+		if (ImGui::BeginTable("ColorPicker4Table", 2)) {
 
 			// Column 0: The Label
 			ImGui::TableNextColumn();
@@ -260,7 +271,7 @@ namespace mk {
 
 			// Column 1: The DropDown
 			ImGui::TableNextColumn();
-			result = ImGui::ColorEdit4("###ColorPicker", glm::value_ptr(value));
+			result = ImGui::ColorEdit4("###ColorPicker4", glm::value_ptr(value));
 
 			// End Table
 			ImGui::EndTable();
@@ -373,7 +384,7 @@ namespace mk {
 
 		return result;
 		}
-	bool PropertiesPanel::drawDragFloat(str label, f32 &value, f32 resetValue) {
+	bool PropertiesPanel::drawDragFloat(str label, f32 &value, f32 resetValue, f32 min, f32 max) {
 		bool result = false;
 
 		ImGuiIO &io = ImGui::GetIO();
@@ -384,7 +395,7 @@ namespace mk {
 
 		ImGui::PushID(label.c_str());
 
-		if (ImGui::BeginTable("FloatTable", 2)) {
+		if (ImGui::BeginTable("DragFloatTable", 2)) {
 
 			// Column 0: The Label
 			ImGui::TableNextColumn();
@@ -398,7 +409,7 @@ namespace mk {
 				value = resetValue;
 				}
 			ImGui::SameLine(0.0f, 2.0f);
-			result = result |= ImGui::DragFloat("##X", &value, 0.1f, 0.0f, 0.0f, "%.3f");
+			result = result |= ImGui::DragFloat("##X", &value, 0.1f, min, max, "%.3f");
 
 			// End Table
 			ImGui::EndTable();
@@ -419,7 +430,7 @@ namespace mk {
 
 		ImGui::PushID(label.c_str());
 
-		if (ImGui::BeginTable("Vec3Table", 2)) {
+		if (ImGui::BeginTable("DragFloat3Table", 2)) {
 
 			// Column 0: The Label
 			ImGui::TableNextColumn();

@@ -8,6 +8,8 @@ namespace mk {
 	Ref<Material> Material::Create(const MaterialCreateConfig& createConfig) {
 		Ref<Material> material = MakeRef<Material>();
 
+		material->pipeline				= createConfig.pipeline;
+
 		material->reflectance			= createConfig.reflectance;
 		material->opacity				= createConfig.opacity;
 		material->specularPower 		= createConfig.specularPower;
