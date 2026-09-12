@@ -1,35 +1,32 @@
 #include <EditorCamera.hpp>
+#include <systems/input.hpp>
 
 namespace mk {
 
 	EditorCamController::EditorCamController() {
+		// initialize the editor camera with default settings
 
-		// initialize the default camera.
 		m_camera.asp = 1.0f;
-		m_camera.fov = glm::degrees(60.0f);
+		m_camera.fov = glm::radians(60.0f);
 		m_camera.near_clip = 0.1f;
 		m_camera.far_clip = 1000.0f;
 		m_camera.delta = true;
 
-		// initialize settings
 		m_camera.is_primary = true;
 		m_camera.is_movable = true;
 		m_camera.is_rotatable = true;
 
-		// initialize the default camera transform
-		m_transform.position = vec3(0.0f, 0.0f, 0.0f);
-		m_transform.orientation = quat(1.0f, 0.0f, 0.0f, 0.0f);	// quat(-glm::sqrt(2.0f) / 2.0f, 0.0f, glm::sqrt(2.0f) / 2.0f, 0.0f);	// makes it face the negative Z direction
+		m_transform.position = vec3(-8.0f, 0.0f, 0.0f);
+		m_transform.orientation = quat(1.0f, 0.0f, 0.0f, 0.0f);
 		m_transform.scale = vec3(1.0f, 1.0f, 1.0f);
 
-		// assign active camera and transform
 		activeCamera = &m_camera;
 		activeTransform = &m_transform;
 	}
 
 	void EditorCamController::update(Ref<Scene> scene, f32 dt) {
-		//===== Get Active Camera and Transform =====
 
-		// check for an active camera in the scene
+		// fetch active camera and transform from scene
 		CameraComponent* TempCam = nullptr;
 		TransformComponent* TempTrans = nullptr;
 
@@ -37,44 +34,69 @@ namespace mk {
 			if (cam.is_primary) {
 				TempCam = &cam;
 				TempTrans = &trans;
+				break;
 			}
 		}
 
-		// if the scene has an active camera and an active camera transform use those instead of the defaults
 		if (TempCam && TempTrans) {
 			activeCamera = TempCam;
 			activeTransform = TempTrans;
-		}
-		else {
+		} else {
 			activeCamera = &m_camera;
 			activeTransform = &m_transform;
 		}
 
-		//===== Update current camera data =====
+		// handle inputs & mode selection
+		ivec2 mouseDelta = Input::GetMouseDelta();
+		vec2 scrollDelta = Input::GetMouseScroll();
 
-		// update direction vectors
-		updateDirVectors();
+		bool isRMB = Input::IsMousePressed(MOUSE_BUTTON_RIGHT);
+		bool isMMB = Input::IsMousePressed(MOUSE_BUTTON_MIDDLE);
+		bool isShift = Input::IsKeyPressed(KEY_LEFT_SHIFT) || Input::IsKeyPressed(KEY_RIGHT_SHIFT);
+		bool isAlt = Input::IsKeyPressed(KEY_LEFT_ALT) || Input::IsKeyPressed(KEY_RIGHT_ALT);
 
-		// update vantage point
-		if (m_camMode == CamMode::FLY) {
-
-			// toggle shift lock
-			if (Input::IsKeyJustPressed(KEY_LEFT_SHIFT) || Input::IsKeyJustPressed(KEY_RIGHT_SHIFT)) m_ShiftLock = !m_ShiftLock;
+		// Determine operation mode dynamically based on mouse/trackpad modifiers
+		if (m_camMode == CamMode::FLY || (isRMB && !isShift && !isAlt)) {
+			
+			m_ShiftLock = isRMB;
 			Input::SetMouseMode(m_ShiftLock ? MouseMode::CAPTURED : MouseMode::NORMAL);
 			fly(dt);
-		}
-		else {
-
-			// if 'shft' orbit
-			m_ShiftLock = Input::IsKeyPressed(KEY_LEFT_SHIFT) || Input::IsKeyPressed(KEY_RIGHT_SHIFT);
-			Input::SetMouseMode(m_ShiftLock ? MouseMode::CAPTURED : MouseMode::NORMAL);
+		} 
+		else if (isMMB || (isRMB && isShift)) {
+			
+			m_ShiftLock = true;
+			Input::SetMouseMode(MouseMode::CAPTURED);
+			pan(dt);
+		} 
+		else if (isAlt || isRMB) {
+			
+			m_ShiftLock = true;
+			Input::SetMouseMode(MouseMode::CAPTURED);
 			orbit(dt);
+		} 
+		else {
+			m_ShiftLock = false;
+			Input::SetMouseMode(MouseMode::NORMAL);
 		}
 
-		// update the view and projection matrices
+		// handle zoom
+		if (activeCamera->is_movable && scrollDelta.y != 0.0f) {
+			float zoomFactor = scrollDelta.y * 0.1f * m_distance;
+			m_distance = std::max(0.1f, m_distance - zoomFactor);
+			
+			// Adjust position relative to pivot
+			if (m_camMode != CamMode::FLY) {
+				activeTransform->position = m_pivotPos - m_forward * m_distance;
+			}
+		}
+
+		// update basis vectors & matrices
+		updateDirVectors();
+
 		m_proj = activeCamera->GetProj();
 		m_view = glm::lookAt(activeTransform->position, activeTransform->position + m_forward, m_up);
 	}
+
 	void EditorCamController::updateAspect(Ref<Scene> scene, f32 asp) {
 		m_camera.asp = asp;
 		m_camera.delta = true;
@@ -85,107 +107,95 @@ namespace mk {
 		}
 	}
 
-	vec3 EditorCamController::getPos() const {
-		if (activeTransform) {
-			return activeTransform->position;
-		}
-		return {};
-	}
-	bool EditorCamController::ShiftLock() const {
-		return m_ShiftLock;
-	}
-
-	vec3 EditorCamController::getForward() const {
-		return m_forward;
-	}
-	vec3 EditorCamController::getRight() const {
-		return m_right;
-	}
-	vec3 EditorCamController::getUp() const {
-		return m_up;
-	}
-
-	mat4 EditorCamController::getProj() const {
-		return m_proj;
-	}
-	mat4 EditorCamController::getView() const {
-		return m_view;
-	}
-
-	EditorCamController::CamMode EditorCamController::getCamMode() {
-		return m_camMode;
-	}
-	void EditorCamController::setCamMode(CamMode mode) {
-		m_camMode = mode;
-	}
-
-	void EditorCamController::setPivot(vec3 pos) {
-		m_pivotPos = pos;
-	}
+	vec3 EditorCamController::getPos() const { return activeTransform ? activeTransform->position : vec3(0.0f); }
+	bool EditorCamController::ShiftLock() const { return m_ShiftLock; }
+	vec3 EditorCamController::getForward() const { return m_forward; }
+	vec3 EditorCamController::getRight() const { return m_right; }
+	vec3 EditorCamController::getUp() const { return m_up; }
+	mat4 EditorCamController::getProj() const { return m_proj; }
+	mat4 EditorCamController::getView() const { return m_view; }
+	EditorCamController::CamMode EditorCamController::getCamMode() { return m_camMode; }
+	void EditorCamController::setCamMode(CamMode mode) { m_camMode = mode; }
+	void EditorCamController::setPivot(vec3 pos) { m_pivotPos = pos; }
 
 	void EditorCamController::updateDirVectors() {
-		// vec3 rotation = glm::eulerAngles(activeTransform->orientation);
-		// m_forward = glm::normalize(vec3(cos(rotation.x) * cos(rotation.y), sin(rotation.x), cos(rotation.x) * sin(rotation.y)));
+		
+		// Calculate forward vector from spherical angles (m_pivotRot.x = pitch, m_pivotRot.y = yaw)
+		vec3 dir;
+		dir.x = cos(m_pivotRot.y) * cos(m_pivotRot.x);
+		dir.y = sin(m_pivotRot.x);
+		dir.z = sin(m_pivotRot.y) * cos(m_pivotRot.x);
 
-		m_forward = glm::normalize(activeTransform->orientation * vec3(0.0f, 0.0f, -1.0f));
-		m_up = vec3(0.0f, 1.0f, 0.0f);
-		m_right = glm::normalize(glm::cross(m_forward, m_up));
+		m_forward = glm::normalize(dir);
+		m_right   = glm::normalize(glm::cross(m_forward, vec3(0.0f, 1.0f, 0.0f)));
+		m_up      = glm::normalize(glm::cross(m_right, m_forward));
+
+		// Keep activeTransform orientation synced for external queries
+		activeTransform->orientation = glm::quatLookAt(m_forward, m_up);
 	}
 
 	void EditorCamController::orbit(f32 dt) {
+		if (!activeCamera->is_rotatable) return;
 
-		// rotate around pivot
-		if (activeCamera->is_rotatable && m_ShiftLock) {
-			ivec2 mdelta = Input::GetMouseDelta();
-			m_pivotRot.y += mdelta.x * 0.01f;
-			m_pivotRot.x = std::clamp(m_pivotRot.x - mdelta.y * 0.01f, glm::radians(-89.0f), glm::radians(89.0f));
-		}
+		ivec2 mdelta = Input::GetMouseDelta();
+		float sensitivity = 0.005f;
 
-		// build forward from pivot rotation (NOT transform rotation)
-		m_forward.x = cos(m_pivotRot.x) * cos(m_pivotRot.y);
-		m_forward.y = sin(m_pivotRot.x);
-		m_forward.z = cos(m_pivotRot.x) * sin(m_pivotRot.y);
-		m_forward = glm::normalize(m_forward);
-		m_right = glm::normalize(glm::cross(m_forward, vec3(0, 1, 0)));
-		m_up = glm::normalize(glm::cross(m_right, m_forward));
+		// Update pitch and yaw
+		m_pivotRot.y += mdelta.x * sensitivity;
+		m_pivotRot.x -= mdelta.y * sensitivity;
+		m_pivotRot.x = std::clamp(m_pivotRot.x, glm::radians(-89.0f), glm::radians(89.0f));
 
-		// zoom (distance to pivot)
-		if (activeCamera->is_movable && m_ShiftLock) {
-			m_distance = std::max(m_distance - Input::GetMouseScroll().y * glm::sqrt(m_distance), 1.0f);
-		}
+		updateDirVectors();
 
-		// final camera position
+		// Position camera relative to orbit pivot
 		activeTransform->position = m_pivotPos - m_forward * m_distance;
 	}
+
 	void EditorCamController::pan(f32 dt) {
+		if (!activeCamera->is_movable) return;
 
-		if (activeCamera->is_movable) {
-			ivec2 mdelta = Input::GetMouseDelta();
-			float panSpeed = 0.005f * m_distance;
-
-			vec3 move = -m_right * (float)mdelta.x * panSpeed + m_up * (float)mdelta.y * panSpeed;
-			m_pivotPos += move;
-			activeTransform->position += move;
-		}
+		ivec2 mdelta = Input::GetMouseDelta();
+		float panSpeed = 0.002f * m_distance;	// pan speed scales with distance
+		vec3 deltaPos = (-m_right * (float)mdelta.x + m_up * (float)mdelta.y) * panSpeed;
+		
+		// shift both pivot and camera position in lockstep
+		m_pivotPos += deltaPos;
+		activeTransform->position += deltaPos;
 	}
-	void EditorCamController::fly(f32 dt) {
 
-		// update camera position
-		if (activeCamera->is_movable && m_ShiftLock) {
-			if (Input::IsKeyPressed(KEY_W)) activeTransform->position += m_speed * m_forward * dt;
-			if (Input::IsKeyPressed(KEY_S)) activeTransform->position -= m_speed * m_forward * dt;
-			if (Input::IsKeyPressed(KEY_D)) activeTransform->position += m_speed * m_right * dt;
-			if (Input::IsKeyPressed(KEY_A)) activeTransform->position -= m_speed * m_right * dt;
-			if (Input::IsKeyPressed(KEY_Q)) activeTransform->position += m_speed * m_up * dt;
-			if (Input::IsKeyPressed(KEY_E)) activeTransform->position -= m_speed * m_up * dt;
+	void EditorCamController::fly(f32 dt) {
+		ivec2 mdelta = Input::GetMouseDelta();
+		float sensitivity = 0.003f;
+
+		// rotation (FPS style)
+		if (activeCamera->is_rotatable && (mdelta.x != 0 || mdelta.y != 0)) {
+			m_pivotRot.y += mdelta.x * sensitivity;
+			m_pivotRot.x -= mdelta.y * sensitivity;
+			m_pivotRot.x = std::clamp(m_pivotRot.x, glm::radians(-89.0f), glm::radians(89.0f));
+			
+			updateDirVectors();
 		}
 
-		// update camera rotation
-		if (activeCamera->is_rotatable && m_ShiftLock) {
-			ivec2 mouseDelta = Input::GetMouseDelta();
-			glm::quat yaw = glm::quat(glm::angleAxis(-mouseDelta.x * 0.01f, vec3(0, 1, 0)));
-			glm::quat pitch = glm::quat(glm::angleAxis(-mouseDelta.y * 0.01f, vec3(1, 0, 0)));
-			activeTransform->orientation = glm::normalize(yaw * activeTransform->orientation * pitch);
+		// movement (WASDQE)
+		if (activeCamera->is_movable) {
+			float speed = m_speed;
+			if (Input::IsKeyPressed(KEY_LEFT_SHIFT)) speed *= 2.5f; // Fast fly modifier TODO: revise this
+
+			vec3 moveDir(0.0f);
+			if (Input::IsKeyPressed(KEY_W)) moveDir += m_forward;
+			if (Input::IsKeyPressed(KEY_S)) moveDir -= m_forward;
+			if (Input::IsKeyPressed(KEY_D)) moveDir += m_right;
+			if (Input::IsKeyPressed(KEY_A)) moveDir -= m_right;
+			if (Input::IsKeyPressed(KEY_E)) moveDir += vec3(0.0f, 1.0f, 0.0f);
+			if (Input::IsKeyPressed(KEY_Q)) moveDir -= vec3(0.0f, 1.0f, 0.0f);
+
+			if (glm::length(moveDir) > 0.0f) {
+				moveDir = glm::normalize(moveDir);
+				activeTransform->position += moveDir * speed * dt;
+				
+				// Keep pivot ahead of camera so switching back to Orbit feels seamless
+				m_pivotPos = activeTransform->position + m_forward * m_distance;
+			}
 		}
 	}
 

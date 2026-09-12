@@ -12,7 +12,7 @@ namespace mk {
 		bool isOpen = true;									// is the panel opened???
 		bool isContextual = false;							// is the panel contextual??? (does it depend on something being selected???)
 		str name = "Panel";									// panel name (will show up on the tab-bar)
-		PanelDrawFn drawFn = nullptr;							// the panel's draw function, will determine what shows up on the panel
+		PanelDrawFn drawFn = nullptr;						// the panel's draw function, will determine what shows up on the panel
 
 	};
 
@@ -31,7 +31,7 @@ namespace mk {
 		// Close all contextual panels
 		void closeContextualPanels();
 
-		// draw the menu (should be called after 'ImGui::MenuBar(...)')
+		// draw the menu (preferably should be called after 'ImGui::MenuBar(...)')
 		void drawMenu();
 
 		// draw all open panels

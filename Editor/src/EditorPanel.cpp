@@ -11,7 +11,7 @@ namespace mk {
         panel.name = name;
         panel.drawFn = drawFn;
 
-        panel.isOpen = (isContextual) ? false : true;
+        panel.isOpen = true;
         panel.isContextual = isContextual;
 
         // push panel to Panel list
@@ -33,10 +33,10 @@ namespace mk {
         }
     }
 	void EditorPanelManager::drawMenu() {
-        for (auto& panel : m_panels) {
-            if (ImGui::MenuItem(panel.name.c_str(), nullptr, &panel.isOpen)) {
-                
-            }
+        if (ImGui::BeginMenu("panels")) {
+            for (auto& panel : m_panels)
+                ImGui::MenuItem(panel.name.c_str(), nullptr, &panel.isOpen);
+            ImGui::EndMenu();
         }
     }
 	void EditorPanelManager::drawAll(struct EditorContext* context) {

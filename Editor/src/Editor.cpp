@@ -103,6 +103,8 @@ namespace mk {
 		m_editorPanelManager.registerPanel("Content Browser", ContentBrowserPanelDraw);
 		m_editorPanelManager.registerPanel("Material Edit", MaterialEditPanelDraw);
 
+		m_editorPanelManager.closeContextualPanels();
+
 	}
 	void Editor::OnDetach() {
 		m_context.scene->Shutdown();
@@ -238,8 +240,6 @@ namespace mk {
 	}
 	void Editor::OnUIRender() {
 		Times::makeProfile("Editor::OnUIRender");
-		
-		// ImGui::ShowDemoWindow();
 
 		const ImGuiViewport* viewport = ImGui::GetMainViewport();
 		ImGui::SetNextWindowPos(viewport->WorkPos);
@@ -270,7 +270,7 @@ namespace mk {
 			// Draw a menubar
 			if (ImGui::BeginMenuBar()) {
 
-				// 'file' menu
+				// 'file' menu. TODO: finish this
 				if (ImGui::BeginMenu("file")) {
 					if (ImGui::MenuItem("new", "ctrl+n"));
 					if (ImGui::MenuItem("open", "ctrl+o")) {
@@ -300,10 +300,7 @@ namespace mk {
 				ImGui::Separator();
 
 				// 'panels' menu
-				if (ImGui::BeginMenu("panels")) {
-					m_editorPanelManager.drawMenu();
-					ImGui::EndMenu();
-				}
+				m_editorPanelManager.drawMenu();
 
 				ImGui::EndMenuBar();
 			}

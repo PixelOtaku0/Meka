@@ -42,6 +42,22 @@ namespace mk {
 		Universal = Translate | Rotate | ScaleU,
 	};
 
+	enum class Tool {
+		None,
+
+		Translate,
+		Rotate,
+		Scale,
+
+		Universal,
+	};
+
+	enum class Constraint {
+		X,
+		Y,
+		Z,
+	};
+
 	struct EditorContext {
 		
 		bool alt = false;
