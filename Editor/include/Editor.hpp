@@ -2,11 +2,7 @@
 
 #include <Meka/Meka.hpp>
 #include <EditorCamera.hpp>
-#include <SceneHierarchyPanel.hpp>
-#include <PropertiesPanel.hpp>
-#include <Viewport.hpp>
-#include <ContentBrowserPanel.hpp>
-#include <MaterialEditPanel.hpp>
+#include <EditorPanel.hpp>
 
 namespace mk {
 
@@ -51,22 +47,31 @@ namespace mk {
 		bool alt = false;
 		bool ctrl = false;
 		bool shft = false;
+		Panel focused = Panel::Viewport;
 
 		bool usingGizmo = false;
 		bool gizmoIsLocal = false;
 
-		Panel focused = Panel::Viewport;
 		Gizmo gizmoMode = Gizmo::None;			// TODO: Split this into a "Tool + Constraint" system.
-
-		AssetHandle selectedMaterial = {};
-
+		
+		// scene hierarchy stuff
 		Entity selectedEntity = {};
 		Ref<Scene> scene = nullptr;
+		AssetHandle selectedMaterial = {};
+		std::deque<Entity> 
+		entityDeleteQueue;
+
+		// viewport stuff
+		ivec2 minBound = ivec2(1);
+		ivec2 maxBound = ivec2(1);
+		EditorCamController* camController = nullptr;
+
+		// content browser stuff
+		path currentDir = "";
 	};
 
 	class Editor : public mk::Layer {
 	public:
-		Editor();
 
 		virtual void OnAttach() override;
 		virtual void OnDetach() override;
@@ -79,13 +84,8 @@ namespace mk {
 		// State
 		EditorContext m_context = {};
 		EditorCamController m_camController = {};
+		EditorPanelManager m_editorPanelManager = {};
 
-		// Panels
-		SceneHierarchyPanel m_sceneHierarcgyPanel;
-		PropertiesPanel m_propertiesPanel;
-		Viewport m_viewport;
-		ContentBrowserPanel m_contentBrowserPanel;
-		MaterialEditPanel m_matEditPanel;
 	};
 
 } // mk

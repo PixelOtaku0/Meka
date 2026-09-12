@@ -4,23 +4,20 @@
 #include <imgui.h>
 
 namespace mk {
-    
-	MaterialEditPanel::MaterialEditPanel(EditorContext* context) : EditorPanel(context) {}
+	
 
-	void MaterialEditPanel::draw() {
-		if (ImGui::Begin("Material Edit Panel")) {
+	void MaterialEditPanelDraw(EditorContext* context) {
+		// if (ImGui::Begin("Material Edit")) {
             
-			if (ImGui::IsWindowHovered())
-				m_context->focused = Panel::MaterialEdit;
+			if (ImGui::IsWindowHovered()) context->focused = Panel::MaterialEdit;
 
-            if (!m_context->selectedMaterial) {
+            if (!context->selectedMaterial) {
                 ImGui::Text("No Material Selected");
-                ImGui::End();
                 return;
             }
 
 			// get material
-			AssetView view = AssetManager::getView(m_context->selectedMaterial);
+			AssetView view = AssetManager::getView(context->selectedMaterial);
 			Ref<Material> mat = std::dynamic_pointer_cast<Material>(view.asset);
 			const char* matPath = view.metadata.path.filename().string().c_str();
             
@@ -51,8 +48,7 @@ namespace mk {
 				if (drawColorPicker3("specular",	v3)) mat->specularColor = vec4(v3, 0.0f);
             }
 
-		}
-        ImGui::End();
+		// } ImGui::End();
     }
 
 } // mk

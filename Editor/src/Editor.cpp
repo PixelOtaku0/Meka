@@ -4,15 +4,13 @@
 #include <IconsFontAwesome7.h>
 #include <Themes.hpp>
 
+#include <SceneHierarchyPanel.hpp>
+#include <PropertiesPanel.hpp>
+#include <Viewport.hpp>
+#include <ContentBrowserPanel.hpp>
+#include <MaterialEditPanel.hpp>
+
 namespace mk {
-	
-	Editor::Editor():
-		m_sceneHierarcgyPanel(&m_context),
-		m_propertiesPanel(&m_context),
-		m_viewport(&m_context),
-		m_contentBrowserPanel(&m_context),
-		m_matEditPanel(&m_context)
-	{}
 
 	void Editor::OnAttach() {
 
@@ -92,9 +90,18 @@ namespace mk {
 		gizmo_style.Colors[ImGuizmo::COLOR::TEXT] = ImVec4(0.9019608f, 0.8862745f, 0.8745098f, 1.0f);
 
 
-		// Create empty root scene
+		// setup context
+		m_context.currentDir = ProjectManager::getProjectPath();
+		m_context.camController = &m_camController;
 		m_context.scene = MakeRef<Scene>();
 		m_context.scene->Init();
+
+		// Register panels
+		m_editorPanelManager.registerPanel("Scene", SceneHierarchyPanelDraw);
+		m_editorPanelManager.registerPanel("Properties", PropertiesPanelDraw);
+		m_editorPanelManager.registerPanel("Viewport", ViewportDraw);
+		m_editorPanelManager.registerPanel("Content Browser", ContentBrowserPanelDraw);
+		m_editorPanelManager.registerPanel("Material Edit", MaterialEditPanelDraw);
 
 	}
 	void Editor::OnDetach() {
@@ -210,8 +217,8 @@ namespace mk {
 		data.eye = m_camController.getPos();
 		data.proj = m_camController.getProj();
 		data.view = m_camController.getView();
-		data.minBound = m_viewport.getMinBound();
-		data.maxBound = m_viewport.getMaxBound();
+		data.minBound = m_context.minBound;
+		data.maxBound = m_context.maxBound;
 
 		// draw stuff
 		Renderer::begin(data);
@@ -278,7 +285,7 @@ namespace mk {
 					if (ImGui::MenuItem("close", "ctrl+q")) Application::Terminate();
 					ImGui::EndMenu();
 				}
-				
+
 				// 'theme' menu
 				if (ImGui::BeginMenu("theme")) {
 					if (ImGui::MenuItem("classic")) setTheme(EditorTheme::CLASSIC);
@@ -290,16 +297,19 @@ namespace mk {
 					ImGui::EndMenu();
 				}
 
+				ImGui::Separator();
+
+				// 'panels' menu
+				if (ImGui::BeginMenu("panels")) {
+					m_editorPanelManager.drawMenu();
+					ImGui::EndMenu();
+				}
+
 				ImGui::EndMenuBar();
 			}
 
 			// Draw the panels
-			m_sceneHierarcgyPanel.draw();
-			m_propertiesPanel.draw();
-			m_viewport.draw(m_camController);
-			m_contentBrowserPanel.draw();
-			m_matEditPanel.draw();
-
+			m_editorPanelManager.drawAll(&m_context);
 		}
 		ImGui::PopStyleVar(2);
 		ImGui::End();

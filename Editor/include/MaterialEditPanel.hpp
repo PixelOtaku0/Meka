@@ -4,13 +4,7 @@
 #include <EditorPanel.hpp>
 
 namespace mk {
-
-    class MaterialEditPanel : public EditorPanel {
-    public:
-		MaterialEditPanel(EditorContext* context);
-		virtual void draw() override;
-
-    private:
-    };
+    
+    void MaterialEditPanelDraw(struct EditorContext* context);
 
 } // mk

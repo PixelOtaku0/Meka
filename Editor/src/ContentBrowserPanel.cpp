@@ -4,29 +4,25 @@
 #include <IconsFontAwesome7.h>
 
 namespace mk {
-
-	ContentBrowserPanel::ContentBrowserPanel(EditorContext* context) : EditorPanel(context) {
-		m_currentDir = ProjectManager::getProjectPath();
-	}
-
-	void ContentBrowserPanel::draw() {
-		if (ImGui::Begin("Content Browser")) {
+	
+	void ContentBrowserPanelDraw(EditorContext* context) {
+		// if (ImGui::Begin("Content Browser")) {
 
 			// update state.
-			if (ImGui::IsWindowHovered()) m_context->focused = Panel::ContentBrowser;
+			if (ImGui::IsWindowHovered()) context->focused = Panel::ContentBrowser;
 
 			// button to move up a directory.
-			if (m_currentDir != ProjectManager::getProjectPath()) {
+			if (context->currentDir != ProjectManager::getProjectPath()) {
 				if (ImGui::Button("^")) {
-					m_currentDir = m_currentDir.parent_path();
+					context->currentDir = context->currentDir.parent_path();
 				}
 				ImGui::SameLine();
 			}
-			ImGui::Text("%s", m_currentDir.string().c_str());
+			ImGui::Text("%s", context->currentDir.string().c_str());
 			ImGui::Separator();
 
 			// go through all the filenames and directories.
-			for (auto& entry : std::filesystem::directory_iterator(m_currentDir)) {
+			for (auto& entry : std::filesystem::directory_iterator(context->currentDir)) {
 
 				// extra information
 				path absolute_path = std::filesystem::absolute(entry).lexically_normal();
@@ -80,7 +76,7 @@ namespace mk {
 
 					// draw button
 					ImGui::PushStyleVar(ImGuiStyleVar_SeparatorTextAlign, ImVec2(0.0f, 0.5f));
-					if (ImGui::Selectable(iconAndName.c_str(), false, 0, buttonSize)) m_currentDir /= entry.path().filename();
+					if (ImGui::Selectable(iconAndName.c_str(), false, 0, buttonSize)) context->currentDir /= entry.path().filename();
 					ImGui::PopStyleVar();
 
 				}
@@ -129,8 +125,7 @@ namespace mk {
 					}
 				}
 			}
-		}
-		ImGui::End();
+		// } ImGui::End();
 	}
 
 } // mk

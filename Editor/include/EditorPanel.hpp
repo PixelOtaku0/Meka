@@ -1,23 +1,44 @@
 #pragma once
 
+#include <Meka/Meka.hpp>
+
 namespace mk {
 
-	struct EditorContext;
+	using PanelDrawFn = std::function<void(struct EditorContext*)>;
 
-	class EditorPanel {
-	public:
-		EditorPanel(EditorContext* context) : m_context(context) {}
-
-		virtual ~EditorPanel() = default;
-		EditorPanel(const EditorPanel&) = delete;
-		EditorPanel& operator=(const EditorPanel&) = delete;
-		EditorPanel(EditorPanel&&) noexcept = delete;
-		EditorPanel& operator=(EditorPanel&&) noexcept = delete;
-
-		virtual void draw() {}
+	// contains state of a genericc panel
+	struct EditorPanel {
 		
-	protected:
-		EditorContext* m_context = nullptr;
+		bool isOpen = true;									// is the panel opened???
+		bool isContextual = false;							// is the panel contextual??? (does it depend on something being selected???)
+		str name = "Panel";									// panel name (will show up on the tab-bar)
+		PanelDrawFn drawFn = nullptr;							// the panel's draw function, will determine what shows up on the panel
+
+	};
+
+
+	// manages all the panels
+	class EditorPanelManager {
+	public:
+		EditorPanelManager() = default;
+
+		// Add a panel into the registry
+		void registerPanel(str name, PanelDrawFn drawFn, bool isContextual = false);
+
+		// Set a panel's open state to true/false
+		void setPanelOpen(str name, bool isOpen);
+
+		// Close all contextual panels
+		void closeContextualPanels();
+
+		// draw the menu (should be called after 'ImGui::MenuBar(...)')
+		void drawMenu();
+
+		// draw all open panels
+		void drawAll(struct EditorContext* context);
+
+	private:
+		std::vector<EditorPanel> m_panels;
 	};
 
 } // mk

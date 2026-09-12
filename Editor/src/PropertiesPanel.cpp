@@ -4,24 +4,70 @@
 #include <ContentBrowserPanel.hpp>
 
 namespace mk {
+	
+	template<typename T>
+	void drawComponent(const char* name, Entity& e, std::function<void(Entity&, T&)> func = nullptr) {
 
-	PropertiesPanel::PropertiesPanel(EditorContext *context) : EditorPanel(context) {}
+		ImGuiTreeNodeFlags treeNodeFlags = 0;
+		treeNodeFlags |= ImGuiTreeNodeFlags_DefaultOpen;
+		treeNodeFlags |= ImGuiTreeNodeFlags_SpanAvailWidth;
+		treeNodeFlags |= ImGuiTreeNodeFlags_FramePadding;
 
-	void PropertiesPanel::draw() {
-		if (ImGui::Begin("Properties")) {
+		T* ptrComponent = e.TryGetComponent<T>();
+		if (ptrComponent) {
 
-			if (ImGui::IsWindowHovered())
-				m_context->focused = Panel::Properties;
+			// ID unique to this component specific type
+			u64 __id = typeid(T).hash_code();
 
-			if (m_context->selectedEntity) {
+			// draw the tree node
+			T& component = *ptrComponent;
+			if (ImGui::TreeNodeEx((void*)__id, treeNodeFlags, name)) {
+
+				bool componentRemoved = false;
+					
+				// open popup on right click.
+				const char* popupID = "ComponentRemovePopup";
+				if (ImGui::IsItemClicked(ImGuiMouseButton_Right)) ImGui::OpenPopup(popupID);
+				if (ImGui::BeginPopup(popupID)) {
+						
+					ImGui::Text("Remove Component???");
+					ImGui::Spacing();
+
+						if (ImGui::Button("Y")) {
+						e.RemoveComponent<T>();
+						componentRemoved = true;
+						ImGui::CloseCurrentPopup();
+					}
+					ImGui::SameLine();
+					if (ImGui::Button("N")) {
+						ImGui::CloseCurrentPopup();
+					}
+
+					ImGui::EndPopup();
+				}
+
+				if (func && !componentRemoved) func(e, component);
+				ImGui::TreePop();
+			}
+		}
+
+		ImGui::Spacing();
+	}
+
+	void PropertiesPanelDraw(struct EditorContext* context) {
+		// if (ImGui::Begin("Properties")) {
+
+			if (ImGui::IsWindowHovered()) context->focused = Panel::Properties;
+
+			if (context->selectedEntity) {
 
 				// Tag Component
-				TagComponent& tagComponent = m_context->selectedEntity.GetComponent<TagComponent>();
+				TagComponent& tagComponent = context->selectedEntity.GetComponent<TagComponent>();
 				drawTextEdit("Tag", tagComponent.tag);
 				ImGui::Spacing();
 
 				// Transform Component
-				TransformComponent& transformComponent = m_context->selectedEntity.GetComponent<TransformComponent>();
+				TransformComponent& transformComponent = context->selectedEntity.GetComponent<TransformComponent>();
 				drawDragFloat3("Position", transformComponent.position);
 				if (drawDragFloat3("Rotation", transformComponent.eulerCache)) transformComponent.orientation = glm::normalize(quat(glm::radians(transformComponent.eulerCache)));
 				drawDragFloat3("Scale", transformComponent.scale, vec3(1.0f));
@@ -29,7 +75,7 @@ namespace mk {
 
 
 				// Camera Component
-				drawComponent<CameraComponent>("Camera", m_context->selectedEntity, [&](Entity &e, CameraComponent &c) -> void {
+				drawComponent<CameraComponent>("Camera", context->selectedEntity, [&](Entity &e, CameraComponent &c) -> void {
 
 					// Toggle basic settings
 					drawCheckBox("IsMovable", c.is_movable);
@@ -44,7 +90,7 @@ namespace mk {
 				});
 
 					// Light Component
-				drawComponent<LightComponent>("Light", m_context->selectedEntity, [&](Entity &e, LightComponent &c) -> void {
+				drawComponent<LightComponent>("Light", context->selectedEntity, [&](Entity &e, LightComponent &c) -> void {
 
 					// Type DropDown
 					u64 selection = c.type;
@@ -61,7 +107,7 @@ namespace mk {
 					
 				});
 
-				drawComponent<ModelComponent>("Model", m_context->selectedEntity, [&](Entity &e, ModelComponent &c) -> void {
+				drawComponent<ModelComponent>("Model", context->selectedEntity, [&](Entity &e, ModelComponent &c) -> void {
 
 					// get the model metadata and data.
 					AssetView view = {};
@@ -109,7 +155,7 @@ namespace mk {
 
 							// Select the material
 							str btnLabel = std::format(" ###{}", k);
-							if (ImGui::Button(btnLabel.c_str())) m_context->selectedMaterial = v.material;
+							if (ImGui::Button(btnLabel.c_str())) context->selectedMaterial = v.material;
 						}
 					}
 				});
@@ -149,9 +195,9 @@ namespace mk {
 							if (ImGui::Selectable(components[i], selected)) {
 
 								switch (i) {
-								case 0: if (!m_context->selectedEntity.HasComponent<CameraComponent>())		m_context->selectedEntity.AddComponent<CameraComponent>();	break;
-								case 1: if (!m_context->selectedEntity.HasComponent<LightComponent>())		m_context->selectedEntity.AddComponent<LightComponent>();	break;
-								case 2: if (!m_context->selectedEntity.HasComponent<ModelComponent>())		m_context->selectedEntity.AddComponent<ModelComponent>();	break;
+								case 0: if (!context->selectedEntity.HasComponent<CameraComponent>())		context->selectedEntity.AddComponent<CameraComponent>();	break;
+								case 1: if (!context->selectedEntity.HasComponent<LightComponent>())		context->selectedEntity.AddComponent<LightComponent>();	break;
+								case 2: if (!context->selectedEntity.HasComponent<ModelComponent>())		context->selectedEntity.AddComponent<ModelComponent>();	break;
 								default: break;
 								}
 
@@ -165,10 +211,7 @@ namespace mk {
 				ImGui::EndPopup();
 				}
 			}
-		}
-
-		// End the `Properties` panel window
-		ImGui::End();	
+		// } ImGui::End();	
 	}
 
 } // mk
