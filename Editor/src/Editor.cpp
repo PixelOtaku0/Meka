@@ -10,7 +10,9 @@ namespace mk {
 		m_sceneHierarcgyPanel(&m_context),
 		m_propertiesPanel(&m_context),
 		m_viewport(&m_context),
-		m_contentBrowserPanel(&m_context) {}
+		m_contentBrowserPanel(&m_context),
+		m_matEditPanel(&m_context)
+	{}
 
 	void Editor::OnAttach() {
 
@@ -292,22 +294,11 @@ namespace mk {
 			}
 
 			// Draw the panels
-			{
-				Times::makeProfile("Scene Hierarchy Panel Draw");
-				m_sceneHierarcgyPanel.draw();
-			}
-			{
-				Times::makeProfile("Properties Panel Draw");
-				m_propertiesPanel.draw();
-			}
-			{
-				Times::makeProfile("Viewport Draw");
-				m_viewport.draw(m_camController);
-			}
-			{
-				Times::makeProfile("Content Browser Panel Draw");
-				m_contentBrowserPanel.draw();
-			}
+			m_sceneHierarcgyPanel.draw();
+			m_propertiesPanel.draw();
+			m_viewport.draw(m_camController);
+			m_contentBrowserPanel.draw();
+			m_matEditPanel.draw();
 
 		}
 		ImGui::PopStyleVar(2);

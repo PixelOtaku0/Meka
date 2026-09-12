@@ -1,11 +1,12 @@
 #pragma once
 
 #include <Meka/Meka.hpp>
-#include "EditorCamera.hpp"
-#include "SceneHierarchyPanel.hpp"
-#include "PropertiesPanel.hpp"
-#include "Viewport.hpp"
-#include "ContentBrowserPanel.hpp"
+#include <EditorCamera.hpp>
+#include <SceneHierarchyPanel.hpp>
+#include <PropertiesPanel.hpp>
+#include <Viewport.hpp>
+#include <ContentBrowserPanel.hpp>
+#include <MaterialEditPanel.hpp>
 
 namespace mk {
 
@@ -14,6 +15,7 @@ namespace mk {
 		Properties,
 		Viewport,
 		ContentBrowser,
+		MaterialEdit
 	};
 
 	enum Gizmo : u32 {
@@ -55,6 +57,9 @@ namespace mk {
 
 		Panel focused = Panel::Viewport;
 		Gizmo gizmoMode = Gizmo::None;			// TODO: Split this into a "Tool + Constraint" system.
+
+		AssetHandle selectedMaterial = {};
+
 		Entity selectedEntity = {};
 		Ref<Scene> scene = nullptr;
 	};
@@ -80,6 +85,7 @@ namespace mk {
 		PropertiesPanel m_propertiesPanel;
 		Viewport m_viewport;
 		ContentBrowserPanel m_contentBrowserPanel;
+		MaterialEditPanel m_matEditPanel;
 	};
 
 } // mk

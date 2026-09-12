@@ -619,8 +619,6 @@ namespace mk {
 		Times::makeProfile("Lighting Pass");
 
 		ivec2 Size = data.maxBound - data.minBound;
-		// Ref<Model> sphereRef = AssetManager::getModel(sphereModel);
-		// Mesh& mesh = sphereRef->getMeshes().at("Sphere");					// TODO: Check for errors here. In fact, generate this mesh procedurally
 		
 		glEnable(GL_DEPTH_TEST);
 		

@@ -1,11 +1,11 @@
 #include <Editor.hpp>
+#include <Widgets.hpp>
 #include <PropertiesPanel.hpp>
 #include <ContentBrowserPanel.hpp>
 
 namespace mk {
 
-	PropertiesPanel::PropertiesPanel(EditorContext *context)
-		: EditorPanel(context) {}
+	PropertiesPanel::PropertiesPanel(EditorContext *context) : EditorPanel(context) {}
 
 	void PropertiesPanel::draw() {
 		if (ImGui::Begin("Properties")) {
@@ -107,62 +107,11 @@ namespace mk {
 							ImGui::Text("%s", k.c_str());
 							ImGui::SameLine();
 
+							// Select the material
 							str btnLabel = std::format(" ###{}", k);
-							if (ImGui::Button(btnLabel.c_str())) {
-								edtMaterial = v.material;
-								ImGui::OpenPopup("MaterialEditPopup");
-							}
+							if (ImGui::Button(btnLabel.c_str())) m_context->selectedMaterial = v.material;
 						}
 					}
-
-					// draw material edit popup
-					if (ImGui::BeginPopup("MaterialEditPopup")) {
-
-						// get material
-						AssetView view = AssetManager::getView(edtMaterial);
-						Ref<Material> mat = std::dynamic_pointer_cast<Material>(view.asset);
-						const char* matPath = view.metadata.path.filename().string().c_str();
-
-						// draw material stuff
-						if (ImGui::BeginChild("MaterialEditWindow", ImVec2(320, 420))) {
-
-							ImGui::Text("Edit Material: '%s'", matPath);
-							ImGui::Separator();
-							ImGui::Spacing();
-
-							if (mat) {
-								
-								drawDragFloat("reflectance",	mat->reflectance,		0.0f, 0.0f, 1.0f);
-								drawDragFloat("opacity",		mat->opacity,			1.0f, 0.0f, 1.0f);
-								drawDragFloat("specularPower",	mat->specularPower,		32.0f, 1.0f, 256.0f);
-								drawDragFloat("IOR",			mat->IOR,				1.0f);
-								ImGui::Spacing();
-								
-								drawDragFloat("bumpIntensity",	mat->bumpIntensity,		1.0f);
-								drawDragFloat("specularScale",	mat->specularScale,		1.0f);
-								drawDragFloat("alphaThreshold",	mat->alphaThreshold,	0.0f, 0.0f, 1.0f);
-								ImGui::Spacing();
-								
-		
-								vec3 v0 = mat->ambientColor;
-								vec3 v1 = mat->emissiveColor;
-								vec3 v2 = mat->diffuseColor;
-								vec3 v3 = mat->specularColor;
-		
-								if (drawColorPicker3("ambient",		v0)) mat->ambientColor	= vec4(v0, 0.0f);
-								if (drawColorPicker3("emissive",	v1)) mat->emissiveColor	= vec4(v1, 0.0f);
-								if (drawColorPicker3("diffuse",		v2)) mat->diffuseColor	= vec4(v2, 0.0f);
-								if (drawColorPicker3("specular",	v3)) mat->specularColor = vec4(v3, 0.0f);
-
-							}
-
-							ImGui::EndChild();
-						}
-
-						// close popup
-						ImGui::EndPopup();
-					}
-
 				});
 
 
@@ -186,7 +135,7 @@ namespace mk {
 				if (ImGui::BeginPopup(popupId)) {
 
 					// titlebar.
-					ImGui::Text("Select a compoenent");
+					ImGui::Text("Select a component");
 
 					// list of components.
 					const char *components[] = { "Camera", "Light", "Model", "RigidBody", "Collider", "Script" }; // TODO: find a more centralized place for this.
@@ -221,274 +170,5 @@ namespace mk {
 		// End the `Properties` panel window
 		ImGui::End();	
 	}
-	
-
-
-	bool PropertiesPanel::drawColorPicker3(str label, vec3& value) {
-		bool result = false;
-
-		ImGuiIO &io = ImGui::GetIO();
-		ImGuiStyle &style = ImGui::GetStyle();
-
-		f32 lineHeight = io.Fonts->Fonts[0]->FontSize + style.FramePadding.y * 2.0f;
-		ImVec2 buttonSize = { lineHeight, lineHeight };
-
-		ImGui::PushID(label.c_str());
-		if (ImGui::BeginTable("ColorPicker3Table", 2)) {
-
-			// Column 0: The Label
-			ImGui::TableNextColumn();
-			ImGui::AlignTextToFramePadding();
-			ImGui::TextUnformatted(label.c_str());
-
-			// Column 1: The DropDown
-			ImGui::TableNextColumn();
-			result = ImGui::ColorEdit3("###ColorPicker3", glm::value_ptr(value));
-
-			// End Table
-			ImGui::EndTable();
-		}
-		ImGui::PopID();
-
-		return result;
-	}
-	bool PropertiesPanel::drawColorPicker4(str label, vec4& value) {
-		bool result = false;
-
-		ImGuiIO &io = ImGui::GetIO();
-		ImGuiStyle &style = ImGui::GetStyle();
-
-		f32 lineHeight = io.Fonts->Fonts[0]->FontSize + style.FramePadding.y * 2.0f;
-		ImVec2 buttonSize = { lineHeight, lineHeight };
-
-		ImGui::PushID(label.c_str());
-		if (ImGui::BeginTable("ColorPicker4Table", 2)) {
-
-			// Column 0: The Label
-			ImGui::TableNextColumn();
-			ImGui::AlignTextToFramePadding();
-			ImGui::TextUnformatted(label.c_str());
-
-			// Column 1: The DropDown
-			ImGui::TableNextColumn();
-			result = ImGui::ColorEdit4("###ColorPicker4", glm::value_ptr(value));
-
-			// End Table
-			ImGui::EndTable();
-		}
-		ImGui::PopID();
-
-		return result;
-	}
-	bool PropertiesPanel::drawDropDown(str label, std::span<str> list, u64& selection, std::function<void()> func) {
-		bool result = false;
-
-		ImGuiIO &io = ImGui::GetIO();
-		ImGuiStyle &style = ImGui::GetStyle();
-
-		f32 lineHeight = io.Fonts->Fonts[0]->FontSize + style.FramePadding.y * 2.0f;
-		ImVec2 buttonSize = { lineHeight, lineHeight };
-
-		ImGui::PushID(label.c_str());
-		if (ImGui::BeginTable("DropDownTable", 2)) {
-
-			// Column 0: The Label
-			ImGui::TableNextColumn();
-			ImGui::AlignTextToFramePadding();
-			ImGui::TextUnformatted(label.c_str());
-
-			// Column 1: The DropDown
-			ImGui::TableNextColumn();
-
-			if (ImGui::BeginCombo("###ComboBox", (*(list.begin() + selection)).c_str())) {
-				for (u64 i = 0; i < list.size(); i++) {
-					const bool isSelected = (i == selection);
-					if (ImGui::Selectable(list[i].c_str(), isSelected)) {
-						selection = i;
-						result = true;
-					}
-					if (isSelected) ImGui::SetItemDefaultFocus();
-				}
-				ImGui::EndCombo();
-			}
-
-			// End Table
-			ImGui::EndTable();
-		}
-		ImGui::PopID();
-
-		return result;
-	}
-	bool PropertiesPanel::drawTextEdit(str label, str& value) {
-		bool result = false;
-
-		ImGuiIO &io = ImGui::GetIO();
-		ImGuiStyle &style = ImGui::GetStyle();
-
-		f32 lineHeight = io.Fonts->Fonts[0]->FontSize + style.FramePadding.y * 2.0f;
-		ImVec2 buttonSize = { lineHeight, lineHeight };
-
-		ImGui::PushID(label.c_str());
-		if (ImGui::BeginTable("TextEditTable", 2)) {
-
-			// Column 0: The Label
-			ImGui::TableNextColumn();
-			ImGui::AlignTextToFramePadding();
-			ImGui::TextUnformatted(label.c_str());
-
-			// Column 1: The Text Edit
-			ImGui::TableNextColumn();
-
-			char buf[256];
-			memset(buf, 0, sizeof(buf));
-			strcpy_s(buf, sizeof(buf), value.c_str());
-
-			if (ImGui::InputText("###TextEdit", buf, sizeof(buf))) {
-				value = str(buf);
-				result = true;
-			}
-
-			// End Table
-			ImGui::EndTable();
-		}
-		ImGui::PopID();
-
-		return result;
-	}
-	bool PropertiesPanel::drawCheckBox(str label, bool &value) {
-		bool result = false;
-
-		ImGuiIO &io = ImGui::GetIO();
-		ImGuiStyle &style = ImGui::GetStyle();
-
-		f32 lineHeight = io.Fonts->Fonts[0]->FontSize + style.FramePadding.y * 2.0f;
-		ImVec2 buttonSize = { lineHeight, lineHeight };
-
-		ImGui::PushID(label.c_str());
-		if (ImGui::BeginTable("CheckBoxTable", 2)) {
-
-			// Column 0: The Label
-			ImGui::TableNextColumn();
-			ImGui::AlignTextToFramePadding();
-			ImGui::TextUnformatted(label.c_str());
-
-			// Column 1: The XYZ controllers
-			ImGui::TableNextColumn();
-			if (ImGui::Checkbox("##CheckBox", &value))
-				result = true;
-
-			// End Table
-			ImGui::EndTable();
-		}
-		ImGui::PopID();
-
-		return result;
-		}
-	bool PropertiesPanel::drawDragFloat(str label, f32 &value, f32 resetValue, f32 min, f32 max) {
-		bool result = false;
-
-		ImGuiIO &io = ImGui::GetIO();
-		ImGuiStyle &style = ImGui::GetStyle();
-
-		f32 lineHeight = io.Fonts->Fonts[0]->FontSize + style.FramePadding.y * 2.0f;
-		ImVec2 buttonSize = { lineHeight, lineHeight };
-
-		ImGui::PushID(label.c_str());
-
-		if (ImGui::BeginTable("DragFloatTable", 2)) {
-
-			// Column 0: The Label
-			ImGui::TableNextColumn();
-			ImGui::AlignTextToFramePadding();
-			ImGui::TextUnformatted(label.c_str());
-
-			// Column 1: The XYZ controllers
-			ImGui::TableNextColumn();
-
-			if (ImGui::Button("##Reset", buttonSize)) {
-				value = resetValue;
-				}
-			ImGui::SameLine(0.0f, 2.0f);
-			result = result |= ImGui::DragFloat("##X", &value, 0.1f, min, max, "%.3f");
-
-			// End Table
-			ImGui::EndTable();
-		}
-
-		ImGui::PopID();
-
-		return result;
-	}
-	bool PropertiesPanel::drawDragFloat3(str label, vec3 &value, vec3 resetValue) {
-		bool result = false;
-
-		ImGuiIO &io = ImGui::GetIO();
-		ImGuiStyle &style = ImGui::GetStyle();
-
-		f32 lineHeight = io.Fonts->Fonts[0]->FontSize + style.FramePadding.y * 2.0f;
-		ImVec2 buttonSize = { lineHeight, lineHeight };
-
-		ImGui::PushID(label.c_str());
-
-		if (ImGui::BeginTable("DragFloat3Table", 2)) {
-
-			// Column 0: The Label
-			ImGui::TableNextColumn();
-			ImGui::AlignTextToFramePadding();
-			ImGui::TextUnformatted(label.c_str());
-
-			// Column 1: The XYZ controllers
-
-			//--- X ---
-			ImGui::TableNextColumn();
-			ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.886f, 0.357f, 0.357f, 1.0f));
-			ImGui::PushStyleColor(ImGuiCol_ButtonHovered, ImVec4(0.925f, 0.416f, 0.416f, 1.0f));
-			ImGui::PushStyleColor(ImGuiCol_ButtonActive, ImVec4(0.729f, 0.290f, 0.290f, 1.0f));
-			if (ImGui::Button("X", buttonSize)) {
-				value.x = resetValue.x;
-				}
-			ImGui::PopStyleColor(3);
-			ImGui::SameLine(0.0f, 2.0f);
-			result |= ImGui::DragFloat("##X", &value.x, 0.1f, 0.0f, 0.0f, "%.2f");
-
-			ImGui::TableNextRow();
-			ImGui::TableNextColumn();
-
-			//--- Y ---
-			ImGui::TableNextColumn();
-			ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.298f, 0.686f, 0.314f, 1.0f));
-			ImGui::PushStyleColor(ImGuiCol_ButtonHovered, ImVec4(0.373f, 0.784f, 0.380f, 1.0f));
-			ImGui::PushStyleColor(ImGuiCol_ButtonActive, ImVec4(0.247f, 0.557f, 0.259f, 1.0f));
-			if (ImGui::Button("Y", buttonSize)) {
-				value.y = resetValue.y;
-				}
-			ImGui::PopStyleColor(3);
-			ImGui::SameLine(0.0f, 2.0f);
-			result |= ImGui::DragFloat("##Y", &value.y, 0.1f, 0.0f, 0.0f, "%.2f");
-
-			ImGui::TableNextRow();
-			ImGui::TableNextColumn();
-
-			//--- Z ---
-			ImGui::TableNextColumn();
-			ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.302f, 0.651f, 0.722f, 1.0f));
-			ImGui::PushStyleColor(ImGuiCol_ButtonHovered, ImVec4(0.353f, 0.745f, 0.824f, 1.0f));
-			ImGui::PushStyleColor(ImGuiCol_ButtonActive, ImVec4(0.243f, 0.545f, 0.600f, 1.0f));
-			if (ImGui::Button("Z", buttonSize)) {
-				value.z = resetValue.z;
-				}
-			ImGui::PopStyleColor(3);
-			ImGui::SameLine(0.0f, 2.0f);
-			result |= ImGui::DragFloat("##Z", &value.z, 0.1f, 0.0f, 0.0f, "%.2f");
-
-			// End Table
-			ImGui::EndTable();
-			}
-
-		// The end
-		ImGui::PopID();
-
-		return result;
-		}
 
 } // mk
