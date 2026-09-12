@@ -1,73 +1,82 @@
 #pragma once
 
-#include <systems/application.hpp>
-
 #include <core.hpp>
 
-// Make a scoped timer within 'Times' with the current function's function signature as a name. TODO: make it prettier.
-#define ProfileScope() Times::ScopeTimer __scopeTimer__##__LINE__ = Times::makeProfile(__FUNC__)
+#define PROFILE_CONCAT_IMPL(x, y) x##y
+#define PROFILE_CONCAT(x, y) PROFILE_CONCAT_IMPL(x, y)
 
-// TODO: Rework a lot of this because I'm not too sure whether or not this actually works or not
+#define ProfileFunction() ::mk::Times::ScopeTimer PROFILE_CONCAT(__scopeTimer_, __LINE__)(__func__)
+#define ProfileScope(name) ::mk::Times::ScopeTimer PROFILE_CONCAT(__scopeTimer_, __LINE__)(name)
 
 namespace mk {
 
-	// time step. TODO: finish this
-	struct TimeStep {
+    constexpr u64 PROFILE_HISTORY_SIZE = 8;
 
-	private:
-		f64 asFloat = 0.0;
-	};
+    // ...
+    class Times {
+        friend class Application;
+    public:
 
-	// TODO: I might want to adjust this?
-	static constexpr u64 profileSampleHistorySize = 8;
+        // ...
+        struct ScopeTimer {
+            const char* name;
+            f64 startTime;
 
-	// The Meka Global Time Manager.
-	class Times {
-		friend struct ScopeTimer;
-		friend class Application;
-	public:
-		
-		// Generates a profile sample
-		struct  ScopeTimer {
-			str name = "ScopeTimer";
-			f64 start = 0.0;
+            ScopeTimer(const char* name);
+            ~ScopeTimer();
+        };
 
-			ScopeTimer(const str& name);
-			~ScopeTimer();
-		};
+        static f64 getTime();
+        static f64 getDeltaTime();
+        static f64 getUnclampedDeltaTime();
+        static f64 getActiveTime();
 
-		static f64 getTime();													// Returns the current time since epoch. Uses 'chrono'
-		static f64 getDeltaTime();												// Returns the delta time.
-		static f64 getUnclampedDeltaTime();										// Returns the delta time (That is not clamped between 0.001 and 0.033)
-		static f64 getActiveTime();												// Returns the time since 'Times' was initialized.
+        static const std::unordered_map<std::string_view, u64>* getProfileIDs();
+        static f64 getProfile(u64 id);
+        static void SwapBuffers();
 
+    private:
+        static void Init();
+        static void Shutdown();
+        static void Update();
 
-		static ScopeTimer makeProfile(const char* name);						// create a new profile
-		static const std::unordered_map<str, u64>* getProfileIDs();				// 
-		static f64 getProfile(u64 ID);
-		static void SwapBuffers();
+        u64 getOrCreateProfileID(std::string_view name);
 
-	private:
-		static void Init();														// Initialize TimeManager singleton
-		static void Shutdown();													// Shutdown TimeManager singleton
-		static void Update();
-		
+    private:
+        static Times* m_instance;
 
-	private:
-		Times() = default;
-		static Times* m_instance;
+        f64 m_totalTime = 0.0;
+        f64 m_lastFrameTime = 0.0;
+        f64 m_deltaTimeUnclamped = 0.0;
+        f64 m_deltaTime = 0.0;
+        u64 m_frameCnt = 0;
 
-		f64 m_totalTime = 0.0;													// Total time since start of program.
-		f64 m_lastFrameTime = 0.0;												// start time of previous frame.
-		f64 m_deltaTimeUnclamped = 0.0f;										// time difference from last frame but NOT clamped
-		f64 m_deltaTime = 0.0;													// time differance from last frame.
-		u64 m_frameCnt = 0;														// the number of frames since start of program.
+        u8 m_readIndex = 0;
+        u8 m_writeIndex = 1;
 
-		u8 m_readIndex = 0;														// index of buffer to be read from.
-		u8 m_writeIndex = 1;													// index of buffer to store to.
-		std::vector<f64> m_profileSamples = {};									// perf sample values for both 'active' and 'storage' buffers.
-		std::vector<std::vector<f64>> m_profileSampleHistory = {};				// perf sample history.
-		std::unordered_map<str, u64> m_profileIDs = {};							// string to perf sample index.
-	};
+        struct ProfileHistory {
+
+            f64 samples[PROFILE_HISTORY_SIZE] = {};
+            u32 count = 0;
+            u32 writeHead = 0;
+
+            void add(f64 value) {
+                samples[writeHead] = value;
+                writeHead = (writeHead + 1) % PROFILE_HISTORY_SIZE;
+                if (count < PROFILE_HISTORY_SIZE) count++;
+            }
+
+            f64 average() const {
+                if (count == 0) return 0.0;
+                f64 sum = 0.0;
+                for (u32 i = 0; i < count; ++i) sum += samples[i];
+                return sum / count;
+            }
+        };
+
+        std::vector<f64> m_profileSamples; 
+        std::vector<ProfileHistory> m_profileSampleHistory;
+        std::unordered_map<std::string_view, u64> m_profileIDs;
+    };
 
 } // mk

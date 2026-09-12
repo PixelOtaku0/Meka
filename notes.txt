@@ -1,282 +1,272 @@
-I need some help with my 'Camera Controller', it's wonky. I wrote this ages ago, It kinda works?
-Actually, the only one that works is the ORBIT mode (I basically use that exclusively), the
-others don't work at all. I don't even remember why I wrote it like this. Combined with the fact
-that my linear algebra needs some help I've cooked up quite the disaster.
+I need some help with my Time Manager Singleton. This was one of the first things I wrote (about 5 months ago).
+So, I wanted to be a centralized place that handled both real and game time (I myself still don't fully understand
+the difference between the two or why we need to make the distinction). Like I said, I made this a while back but
+I was never too sure whether or not it actually worked. I tried to use it to profile my editer a few days ago and
+I got unexpected values. Also, it might be slow, idk??? It's really hard to profile a profiler :). Either way,
+here's the code (NB: I'm going for simplicity and functionality):
 
-I'd like for you to suggest better controls for the camera controller that play nice for both a
-mouse and a trackpad (since I'm using my laptop and I don't have a mouse right now). I need help
-fixing the FLY and PAN modes. I also need help making this a lot simpler and maintainable. I don't
-want to change the methods just yet (because I don't want to refactor too much stuff today as I
-already have) just the implementation.
-
-Here's the code:
-
-EditorCamera.hpp
+times.hpp
 ```
 #pragma once
 
-#include <Meka/Meka.hpp>
-#include <Components.hpp>
+#include <systems/application.hpp>
+#include <core.hpp>
+
+// Make a scoped timer within 'Times' with the current function's function signature as a name. TODO: make it prettier.
+#define ProfileScope() Times::ScopeTimer __scopeTimer__##__LINE__ = Times::makeProfile(__FUNC__)
+
+// TODO: Rework a lot of this because I'm not too sure whether or not this actually works or not
 
 namespace mk {
 
-	class EditorCamController {
-	public:
+	// time step. TODO: finish this
+	struct TimeStep {
 
-		enum class CamMode : u8 {
-			ORBIT,
-			PAN,
-			FLY
+	private:
+		f64 asFloat = 0.0;
+	};
+
+	// TODO: I might want to adjust this?
+	static constexpr u64 profileSampleHistorySize = 8;
+
+	// The Meka Global Time Manager.
+	class Times {
+		friend struct ScopeTimer;
+		friend class Application;
+	public:
+		
+		// Generates a profile sample
+		struct  ScopeTimer {
+			str name = "ScopeTimer";
+			f64 start = 0.0;
+
+			ScopeTimer(const str& name);
+			~ScopeTimer();
 		};
 
-		EditorCamController();
+		static f64 getTime();													// Returns the current time since epoch. Uses 'chrono'
+		static f64 getDeltaTime();												// Returns the delta time.
+		static f64 getUnclampedDeltaTime();										// Returns the delta time (That is not clamped between 0.001 and 0.033)
+		static f64 getActiveTime();												// Returns the time since 'Times' was initialized.
 
-		CameraComponent* activeCamera = nullptr;			// The current active camera.
-		TransformComponent* activeTransform = nullptr;		// The current active camera transform.
 
-		void update(Ref<Scene>, f32 dt);					// Update the camera controller.
-
-		void updateAspect(Ref<Scene>, f32 asp);				// update the aspect ratio for all cameras
-		
-		bool ShiftLock() const;
-
-		vec3 getPos() const;
-
-		vec3 getForward() const;
-		vec3 getRight() const;
-		vec3 getUp() const;
-
-		mat4 getProj() const;
-		mat4 getView() const;
-
-		CamMode getCamMode();
-		void setCamMode(CamMode mode);
-
-		void setPivot(vec3 pos);
+		static ScopeTimer makeProfile(const char* name);						// create a new profile
+		static const std::unordered_map<str, u64>* getProfileIDs();				// 
+		static f64 getProfile(u64 ID);
+		static void SwapBuffers();
 
 	private:
-		void updateDirVectors();
-
-		void orbit(f32 dt);
-		void pan(f32 dt);
-		void fly(f32 dt);
+		static void Init();														// Initialize TimeManager singleton
+		static void Shutdown();													// Shutdown TimeManager singleton
+		static void Update();
+		
 
 	private:
+		Times() = default;
+		static Times* m_instance;
 
-		bool m_ShiftLock = false;							// is mouse captured?
-		CamMode m_camMode = CamMode::ORBIT;					// determines how u change your vantage point. TODO: make functions to edit this.
+		f64 m_totalTime = 0.0;													// Total time since start of program.
+		f64 m_lastFrameTime = 0.0;												// start time of previous frame.
+		f64 m_deltaTimeUnclamped = 0.0f;										// time difference from last frame but NOT clamped
+		f64 m_deltaTime = 0.0;													// time differance from last frame.
+		u64 m_frameCnt = 0;														// the number of frames since start of program.
 
-		f32 m_speed = 10.0f;								// TODO: rethink this entire thing.
-		f32 m_distance = 8.0f;								// the distance from the pivot.
-		vec3 m_pivotPos = { 0.0f, 0.0f, 0.0f };				// the pivot the camera orbits around in ORBIT mode.
-		vec3 m_pivotRot = { 0.0f, 0.0f, 0.0f };				// the direction from the pivot the camera is in ORBIT mode.
-		
-		vec3 m_forward = { 0.0f,  0.0f, -1.0f };			// The forward direction of the camera
-		vec3 m_right = { 1.0f,  0.0f,  0.0f };				// The right direction of the camera
-		vec3 m_up = { 0.0f,  1.0f,  0.0f };					// The up vector of the camera (just gonna be the world up vector, roll might not be implemented).
-
-		mat4 m_proj = mat4(1.0f);							// projection matrix
-		mat4 m_view = mat4(1.0f);							// view matrix
-
-		CameraComponent m_camera;							// The editor camera
-		TransformComponent m_transform;						// The editor camera's transform
+		u8 m_readIndex = 0;														// index of buffer to be read from.
+		u8 m_writeIndex = 1;													// index of buffer to store to.
+		std::vector<f64> m_profileSamples = {};									// perf sample values for both 'active' and 'storage' buffers.
+		std::vector<std::vector<f64>> m_profileSampleHistory = {};				// perf sample history.
+		std::unordered_map<str, u64> m_profileIDs = {};							// string to perf sample index.
 	};
 
 } // mk
 ```
 
-EditorCamera.cpp
+times.cpp
 ```
-#include <EditorCamera.hpp>
+#include <systems/times.hpp>
 
 namespace mk {
 
-	EditorCamController::EditorCamController() {
+	// Initialize TimeManager Singleton
+	Times* Times::m_instance = nullptr;
 
-		// initialize the default camera.
-		m_camera.asp = 1.0f;
-		m_camera.fov = glm::degrees(60.0f);
-		m_camera.near_clip = 0.1f;
-		m_camera.far_clip = 1000.0f;
-		m_camera.delta = true;
-
-		// initialize settings
-		m_camera.is_primary = true;
-		m_camera.is_movable = true;
-		m_camera.is_rotatable = true;
-
-		// initialize the default camera transform
-		m_transform.position = vec3(0.0f, 0.0f, 0.0f);
-		m_transform.orientation = quat(1.0f, 0.0f, 0.0f, 0.0f);	// quat(-glm::sqrt(2.0f) / 2.0f, 0.0f, glm::sqrt(2.0f) / 2.0f, 0.0f);	// makes it face the negative Z direction
-		m_transform.scale = vec3(1.0f, 1.0f, 1.0f);
-
-		// assign active camera and transform
-		activeCamera = &m_camera;
-		activeTransform = &m_transform;
+	void Times::Init() {
+		if (m_instance == nullptr) {
+			m_instance = new Times();
+		}
+	}
+	void Times::Shutdown() {
+		if (m_instance) {
+			delete m_instance;
+			m_instance = nullptr;
+		}
 	}
 
-	void EditorCamController::update(Ref<Scene> scene, f32 dt) {
-		//===== Get Active Camera and Transform =====
+	void Times::Update() {
+		if (m_instance) {
 
-		// check for an active camera in the scene
-		CameraComponent* TempCam = nullptr;
-		TransformComponent* TempTrans = nullptr;
+			// Update delta time
+			f64 current_time = getTime();
+			m_instance->m_deltaTimeUnclamped = std::max(current_time - m_instance->m_lastFrameTime, 1e-30);
+			m_instance->m_deltaTime = std::clamp(m_instance->m_deltaTimeUnclamped, 0.001, 0.0333);		// clamp between 30FPS and 1000FPS
+			m_instance->m_lastFrameTime = current_time;
 
-		for (auto [entity, cam, trans] : scene->get().view<CameraComponent, TransformComponent>().each()) {
-			if (cam.is_primary) {
-				TempCam = &cam;
-				TempTrans = &trans;
+			// Accumulate timers
+			m_instance->m_totalTime += m_instance->m_deltaTime;
+			m_instance->m_frameCnt += 1;
+		}
+	}
+
+
+	f64 Times::getTime() {
+		return std::chrono::duration<f64>(std::chrono::steady_clock::now().time_since_epoch()).count();
+	}
+	f64 Times::getDeltaTime() {
+		if (m_instance) return m_instance->m_deltaTime;
+		return 0.0;
+	}
+	f64 Times::getActiveTime() {
+		if (m_instance) return m_instance->m_totalTime;
+		return 0.0;
+	}
+	f64 Times::getUnclampedDeltaTime() {
+		if (m_instance) return m_instance->m_deltaTimeUnclamped;
+		return 0.0;
+	}
+
+	Times::ScopeTimer Times::makeProfile(const char* name) {
+		return ScopeTimer(name);
+	}
+	const std::unordered_map<str, u64>* Times::getProfileIDs() {
+		if (m_instance) return &(m_instance->m_profileIDs);
+		return nullptr;
+	}
+	f64 Times::getProfile(u64 id) {
+		if (m_instance) {
+			ASSERT(((id * 2) < m_instance->m_profileSamples.size()), "PerfID out of range!");
+
+			// generate smoothed profile
+			auto& ProfileHistoryBuffer = m_instance->m_profileSampleHistory[id];
+			if (ProfileHistoryBuffer.size() == 0) return 0.0;
+
+			f64 sum = 0.0;
+			for (auto& value : ProfileHistoryBuffer) {
+				sum += value;
+			}
+
+			// return arithmetic mean/average of the values in the history buffer.
+			return sum / ProfileHistoryBuffer.size();
+		}
+		return 0.0;
+	}
+	void Times::SwapBuffers() {
+		if (m_instance) {
+
+			// swap read and write index
+			m_instance->m_readIndex ^= 1;
+			m_instance->m_writeIndex ^= 1;
+
+			// update buffer values
+			for (u64 id = 0; (id * 2) < m_instance->m_profileSamples.size(); id++) {
+
+				// 1. reset write buffer
+				m_instance->m_profileSamples[id * 2 + m_instance->m_writeIndex] = 0.0f;
+
+				// 2. save read data in history buffer
+				auto& ProfileHistoryBuffer = m_instance->m_profileSampleHistory[id];
+
+				// add current read value to the history buffer. no need to validate ID, it's already been done.
+				ProfileHistoryBuffer.push_back(m_instance->m_profileSamples[id * 2 + m_instance->m_readIndex]);
+
+				// if history buffer size is above maximum, remove the least recent profile.
+				if (ProfileHistoryBuffer.size() > profileSampleHistorySize) {
+					ProfileHistoryBuffer.erase(ProfileHistoryBuffer.begin());
+				}
 			}
 		}
-
-		// if the scene has an active camera and an active camera transform use those instead of the defaults
-		if (TempCam && TempTrans) {
-			activeCamera = TempCam;
-			activeTransform = TempTrans;
-		}
-		else {
-			activeCamera = &m_camera;
-			activeTransform = &m_transform;
-		}
-
-		//===== Update current camera data =====
-
-		// update direction vectors
-		updateDirVectors();
-
-		// update vantage point
-		if (m_camMode == CamMode::FLY) {
-
-			// toggle shift lock
-			if (Input::IsKeyJustPressed(KEY_LEFT_SHIFT) || Input::IsKeyJustPressed(KEY_RIGHT_SHIFT)) m_ShiftLock = !m_ShiftLock;
-			Input::SetMouseMode(m_ShiftLock ? MouseMode::CAPTURED : MouseMode::NORMAL);
-			fly(dt);
-		}
-		else {
-
-			// if 'shft' orbit
-			m_ShiftLock = Input::IsKeyPressed(KEY_LEFT_SHIFT) || Input::IsKeyPressed(KEY_RIGHT_SHIFT);
-			Input::SetMouseMode(m_ShiftLock ? MouseMode::CAPTURED : MouseMode::NORMAL);
-			orbit(dt);
-		}
-
-		// update the view and projection matrices
-		m_proj = activeCamera->GetProj();
-		m_view = glm::lookAt(activeTransform->position, activeTransform->position + m_forward, m_up);
-	}
-	void EditorCamController::updateAspect(Ref<Scene> scene, f32 asp) {
-		m_camera.asp = asp;
-		m_camera.delta = true;
-
-		for (auto [entity, cam] : scene->get().view<CameraComponent>().each()) {
-			cam.asp = asp;
-			cam.delta = true;
-		}
 	}
 
-	vec3 EditorCamController::getPos() const {
-		if (activeTransform) {
-			return activeTransform->position;
-		}
-		return {};
+	Times::ScopeTimer::ScopeTimer(const str& name) : name(name) {
+		start = (m_instance) ? Times::getTime() : 0.0f;
 	}
-	bool EditorCamController::ShiftLock() const {
-		return m_ShiftLock;
-	}
+	Times::ScopeTimer::~ScopeTimer() {
+		if (m_instance) {
 
-	vec3 EditorCamController::getForward() const {
-		return m_forward;
-	}
-	vec3 EditorCamController::getRight() const {
-		return m_right;
-	}
-	vec3 EditorCamController::getUp() const {
-		return m_up;
-	}
+			auto& ProfileIDs = m_instance->m_profileIDs;
+			auto& ProfileSamples = m_instance->m_profileSamples;
+			auto& ProfileHistory = m_instance->m_profileSampleHistory;
 
-	mat4 EditorCamController::getProj() const {
-		return m_proj;
-	}
-	mat4 EditorCamController::getView() const {
-		return m_view;
-	}
+			// add perf sample if it doesn't exist yet
+			if (ProfileIDs.find(name) == ProfileIDs.end()) {
+				ProfileIDs[name] = static_cast<u64>(ProfileSamples.size() / 2);		// return to the new perfID
+				ProfileSamples.resize(ProfileSamples.size() + 2, 0.0);				// resize perfSample array size such that there's two extra slots for the new perfID
+				ProfileHistory.emplace_back().reserve(profileSampleHistorySize);
+			}
 
-	EditorCamController::CamMode EditorCamController::getCamMode() {
-		return m_camMode;
-	}
-	void EditorCamController::setCamMode(CamMode mode) {
-		m_camMode = mode;
-	}
-
-	void EditorCamController::setPivot(vec3 pos) {
-		m_pivotPos = pos;
-	}
-
-	void EditorCamController::updateDirVectors() {
-		// vec3 rotation = glm::eulerAngles(activeTransform->orientation);
-		// m_forward = glm::normalize(vec3(cos(rotation.x) * cos(rotation.y), sin(rotation.x), cos(rotation.x) * sin(rotation.y)));
-
-		m_forward = glm::normalize(activeTransform->orientation * vec3(0.0f, 0.0f, -1.0f));
-		m_up = vec3(0.0f, 1.0f, 0.0f);
-		m_right = glm::normalize(glm::cross(m_forward, m_up));
-	}
-
-	void EditorCamController::orbit(f32 dt) {
-
-		// rotate around pivot
-		if (activeCamera->is_rotatable && m_ShiftLock) {
-			ivec2 mdelta = Input::GetMouseDelta();
-			m_pivotRot.y += mdelta.x * 0.01f;
-			m_pivotRot.x = std::clamp(m_pivotRot.x - mdelta.y * 0.01f, glm::radians(-89.0f), glm::radians(89.0f));
-		}
-
-		// build forward from pivot rotation (NOT transform rotation)
-		m_forward.x = cos(m_pivotRot.x) * cos(m_pivotRot.y);
-		m_forward.y = sin(m_pivotRot.x);
-		m_forward.z = cos(m_pivotRot.x) * sin(m_pivotRot.y);
-		m_forward = glm::normalize(m_forward);
-		m_right = glm::normalize(glm::cross(m_forward, vec3(0, 1, 0)));
-		m_up = glm::normalize(glm::cross(m_right, m_forward));
-
-		// zoom (distance to pivot)
-		if (activeCamera->is_movable && m_ShiftLock) {
-			m_distance = std::max(m_distance - Input::GetMouseScroll().y * glm::sqrt(m_distance), 1.0f);
-		}
-
-		// final camera position
-		activeTransform->position = m_pivotPos - m_forward * m_distance;
-	}
-	void EditorCamController::pan(f32 dt) {
-
-		if (activeCamera->is_movable) {
-			ivec2 mdelta = Input::GetMouseDelta();
-			float panSpeed = 0.005f * m_distance;
-
-			vec3 move = -m_right * (float)mdelta.x * panSpeed + m_up * (float)mdelta.y * panSpeed;
-			m_pivotPos += move;
-			activeTransform->position += move;
-		}
-	}
-	void EditorCamController::fly(f32 dt) {
-
-		// update camera position
-		if (activeCamera->is_movable && m_ShiftLock) {
-			if (Input::IsKeyPressed(KEY_W)) activeTransform->position += m_speed * m_forward * dt;
-			if (Input::IsKeyPressed(KEY_S)) activeTransform->position -= m_speed * m_forward * dt;
-			if (Input::IsKeyPressed(KEY_D)) activeTransform->position += m_speed * m_right * dt;
-			if (Input::IsKeyPressed(KEY_A)) activeTransform->position -= m_speed * m_right * dt;
-			if (Input::IsKeyPressed(KEY_Q)) activeTransform->position += m_speed * m_up * dt;
-			if (Input::IsKeyPressed(KEY_E)) activeTransform->position -= m_speed * m_up * dt;
-		}
-
-		// update camera rotation
-		if (activeCamera->is_rotatable && m_ShiftLock) {
-			ivec2 mouseDelta = Input::GetMouseDelta();
-			glm::quat yaw = glm::quat(glm::angleAxis(-mouseDelta.x * 0.01f, vec3(0, 1, 0)));
-			glm::quat pitch = glm::quat(glm::angleAxis(-mouseDelta.y * 0.01f, vec3(1, 0, 0)));
-			activeTransform->orientation = glm::normalize(yaw * activeTransform->orientation * pitch);
+			// update the perf sample in the current/inactive/back. Add because the function may be called multiple times in a frame.
+			f64 end = Times::getTime();
+			ProfileSamples[ProfileIDs[name] * 2 + m_instance->m_writeIndex] += ( end - start );
 		}
 	}
 
 } // mk
+```
+
+Another thing I did with this was add a small profile window kinda like what minecraft has, I'll add a lot more to it.
+Here's the code (NB: this is called after calling `OnUpdate(dt)` for all the layers as well as `OnUIRender()`):
+
+application
+```
+...
+
+// toggle profiler window.
+if (Input::IsKeyJustPressed(KEY_F3)) m_instance->m_profilerOpen = !m_instance->m_profilerOpen;
+
+// show profiler overlay.
+	if (m_instance->m_profilerOpen) {
+		ImGuiIO& io = ImGui::GetIO();
+
+		ImGuiWindowFlags window_flags = 0;
+		window_flags |= ImGuiWindowFlags_NoMove;
+		window_flags |= ImGuiWindowFlags_NoDecoration;
+		window_flags |= ImGuiWindowFlags_NoDocking;
+		window_flags |= ImGuiWindowFlags_AlwaysAutoResize;
+		window_flags |= ImGuiWindowFlags_NoSavedSettings;
+		window_flags |= ImGuiWindowFlags_NoFocusOnAppearing;
+		window_flags |= ImGuiWindowFlags_NoNav;
+
+		const ImGuiViewport* viewport = ImGui::GetMainViewport();
+		ImVec2 work_pos = viewport->WorkPos;
+		ImVec2 work_size = viewport->WorkSize;
+		ImVec2 window_pos, window_pos_pivot;
+		window_pos.x = work_pos.x + 8.0f;
+		window_pos.y = work_pos.y + 8.0f;
+		window_pos_pivot.x = 0.0f;
+		window_pos_pivot.y = 0.0f;
+
+		ImGui::SetNextWindowPos(window_pos, ImGuiCond_Always, window_pos_pivot);
+		ImGui::SetNextWindowViewport(viewport->ID);
+		ImGui::SetNextWindowBgAlpha(0.6f);
+
+		if (ImGui::Begin("ScopeProfilerWindow", (bool*)0, window_flags)) {
+			f64 _dt = Times::getDeltaTime();
+			f64 _dtc= Times::getUnclampedDeltaTime();
+
+			ImGui::Text("Current FPS (CLAMPED)   : %f", 1.0f / _dt);
+			ImGui::Text("Current FPS (UNCLAMPED) : %f", 1.0f / _dtc);
+			
+			ImGui::Separator();
+			ImGui::Text("Scope Profiles:");
+			auto profileIDs = Times::getProfileIDs();
+			if (profileIDs) {
+				for (auto& [k, v] : (*profileIDs)) {
+					f64 t = Times::getProfile(v);
+					ImGui::Text("%-48s: %f ms (%f%)", k.c_str(), t * 1000.0, (t / _dtc) * 100.0);
+				}
+			}
+		}
+		ImGui::End();
+	}
+
+...
 ```

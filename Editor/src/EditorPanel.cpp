@@ -44,13 +44,14 @@ namespace mk {
             if (panel.isOpen) {
                 const char* name = panel.name.c_str();
 
-                // Add a scope profiler
-                Times::makeProfile(name);
-
-                // Draw the imgui stuff
-                if (ImGui::Begin(name, &panel.isOpen)) panel.drawFn(context);
-                ImGui::End();
-
+                {
+                    // Add a scope profiler
+                    ProfileScope(name);
+    
+                    // Draw the imgui stuff
+                    if (ImGui::Begin(name, &panel.isOpen)) panel.drawFn(context);
+                    ImGui::End();
+                }
             }
         }
     }

@@ -10,6 +10,7 @@
 #include "include/systems/physics.hpp"
 #include "include/systems/renderer.hpp"
 #include "include/systems/window.hpp"
+#include "include/systems/times.hpp"
 
 // Other
 #include "include/core.hpp"

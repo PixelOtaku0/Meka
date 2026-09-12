@@ -101,7 +101,7 @@ namespace mk {
 		m_editorPanelManager.registerPanel("Properties", PropertiesPanelDraw);
 		m_editorPanelManager.registerPanel("Viewport", ViewportDraw);
 		m_editorPanelManager.registerPanel("Content Browser", ContentBrowserPanelDraw);
-		m_editorPanelManager.registerPanel("Material Edit", MaterialEditPanelDraw);
+		m_editorPanelManager.registerPanel("Material Edit", MaterialEditPanelDraw, true);
 
 		m_editorPanelManager.closeContextualPanels();
 
@@ -239,7 +239,7 @@ namespace mk {
 
 	}
 	void Editor::OnUIRender() {
-		Times::makeProfile("Editor::OnUIRender");
+		ProfileScope("Editor::OnUIRender");
 
 		const ImGuiViewport* viewport = ImGui::GetMainViewport();
 		ImGui::SetNextWindowPos(viewport->WorkPos);

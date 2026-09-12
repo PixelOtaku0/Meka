@@ -76,30 +76,36 @@ namespace mk {
 				const ImGuiViewport* viewport = ImGui::GetMainViewport();
 				ImVec2 work_pos = viewport->WorkPos;
 				ImVec2 work_size = viewport->WorkSize;
-				ImVec2 window_pos, window_pos_pivot;
-				window_pos.x = work_pos.x + 8.0f;
-				window_pos.y = work_pos.y + 8.0f;
+				ImVec2 window_pos, window_pos_pivot, window_size;
+				window_pos.x = work_pos.x + 4.0f;
+				window_pos.y = work_pos.y + 4.0f;
 				window_pos_pivot.x = 0.0f;
 				window_pos_pivot.y = 0.0f;
+				window_size.x = Window::getSize().x - 4.0f;
+				window_size.x = Window::getSize().y - 4.0f;
 				ImGui::SetNextWindowPos(window_pos, ImGuiCond_Always, window_pos_pivot);
+				ImGui::SetNextWindowSize(window_size);
 				ImGui::SetNextWindowViewport(viewport->ID);
 
 				ImGui::SetNextWindowBgAlpha(0.6f);
-				if (ImGui::Begin("ScopeProfilerWindow", (bool*)0, window_flags)) {
-
+				if (ImGui::Begin("ScopeProfilerWindow", nullptr, window_flags)) {
 					f64 _dt = Times::getDeltaTime();
-					f64 _dtc= Times::getUnclampedDeltaTime();
+					f64 _dtc = Times::getUnclampedDeltaTime();
 
-					ImGui::Text("Current FPS (CLAMPED)   : %f", 1.0f / _dt);
-					ImGui::Text("Current FPS (UNCLAMPED) : %f", 1.0f / _dtc);
-
+					ImGui::Text("Current FPS (CLAMPED)   : %.2f", 1.0 / _dt);
+					ImGui::Text("Current FPS (UNCLAMPED) : %.2f", 1.0 / _dtc);
+					
 					ImGui::Separator();
 					ImGui::Text("Scope Profiles:");
+
 					auto profileIDs = Times::getProfileIDs();
 					if (profileIDs) {
-						for (auto& [k, v] : (*profileIDs)) {
-							f64 t = Times::getProfile(v);
-							ImGui::Text("%-48s: %f ms (%f%)", k.c_str(), t * 1000.0, (t / _dtc) * 100.0);
+						for (const auto& [name, id] : *profileIDs) {
+							f64 durationSec = Times::getProfile(id);
+							f64 durationMs = durationSec * 1000.0;
+							f64 percent = (durationSec / _dtc) * 100.0;
+	
+							ImGui::Text("%-48.*s: %.3f ms (%.2f%%)", static_cast<int>(name.size()), name.data(), durationMs, percent);
 						}
 					}
 				}

@@ -523,7 +523,7 @@ namespace mk {
 
 	void Renderer::GeometryPass() {
 
-		Times::makeProfile("Geometry Pass");
+		ProfileScope("Geometry Pass");
 
 		// Configure OpenGL state
 		glEnable(GL_DEPTH_TEST);
@@ -616,7 +616,7 @@ namespace mk {
 	}
 	void Renderer::LightingPass() {
 
-		Times::makeProfile("Lighting Pass");
+		ProfileScope("Lighting Pass");
 
 		ivec2 Size = data.maxBound - data.minBound;
 		
@@ -744,7 +744,7 @@ namespace mk {
 		// ============================== BLOOM ==============================
 		{
 			
-			Times::makeProfile("Post Process Pass - BLOOM");
+			ProfileScope("Post Process Pass - BLOOM");
 
 			bool firstIteration = true;
 			constexpr u32 amount = 0;
@@ -815,7 +815,7 @@ namespace mk {
 
 		// ============================== FINALIZE ==============================
 		{
-			Times::makeProfile("Post Process Pass - OUT");
+			ProfileScope("Post Process Pass - OUT");
 
 			// Bind Output Buffer
 			bindFrameBuffer(outBuffer);
@@ -871,7 +871,7 @@ namespace mk {
 	void Renderer::end() {
 		if (m_instance == nullptr) return;
 		
-		Times::makeProfile("Renderer Flush");
+		ProfileScope("Renderer Flush");
 
 		m_instance->GeometryPass();
 		m_instance->LightingPass();

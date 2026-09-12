@@ -4,24 +4,24 @@
 namespace mk {
 
 	EditorCamController::EditorCamController() {
+
 		// initialize the editor camera with default settings
+		m_camera.asp			= 1.0f;
+		m_camera.fov			= glm::radians(60.0f);
+		m_camera.near_clip		= 0.1f;
+		m_camera.far_clip		= 1000.0f;
+		m_camera.delta			= true;
+		m_camera.is_primary 	= true;
+		m_camera.is_movable 	= true;
+		m_camera.is_rotatable	= true;
 
-		m_camera.asp = 1.0f;
-		m_camera.fov = glm::radians(60.0f);
-		m_camera.near_clip = 0.1f;
-		m_camera.far_clip = 1000.0f;
-		m_camera.delta = true;
-
-		m_camera.is_primary = true;
-		m_camera.is_movable = true;
-		m_camera.is_rotatable = true;
-
-		m_transform.position = vec3(-8.0f, 0.0f, 0.0f);
+		m_transform.position	= vec3(-8.0f, 0.0f, 0.0f);
 		m_transform.orientation = quat(1.0f, 0.0f, 0.0f, 0.0f);
-		m_transform.scale = vec3(1.0f, 1.0f, 1.0f);
+		m_transform.scale		= vec3(1.0f, 1.0f, 1.0f);
 
-		activeCamera = &m_camera;
-		activeTransform = &m_transform;
+		// set default active camera and transfom
+		activeCamera			= &m_camera;
+		activeTransform			= &m_transform;
 	}
 
 	void EditorCamController::update(Ref<Scene> scene, f32 dt) {
