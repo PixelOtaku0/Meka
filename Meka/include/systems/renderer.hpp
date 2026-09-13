@@ -13,6 +13,13 @@
 #include <graphics/framebuffer.hpp>
 
 namespace mk {
+	
+	struct LineVertex {
+		vec3 pos = vec3(0.0f);
+		vec3 col = vec3(1.0f);
+	};
+	constexpr u64 MAX_LINE_COUNT		= 2560u;
+	constexpr u64 MAX_LINE_VERTEX_COUNT	= MAX_LINE_COUNT * 2;
 
 	// The maximum number of lights to be sent to the GPU via the lightSBO (Storage Buffer Object)
 	constexpr u32 maxLightCount = 1024;
@@ -48,8 +55,6 @@ namespace mk {
 
 	// A structure representing a command to draw a single mesh. TODO: Improve this somehow
 	struct DrawCmd {
-		// bool selected = false;
-
 		u32 id = 0;
 		Mesh* mesh = nullptr;
 		TransformComponent transform = {};
@@ -79,13 +84,15 @@ namespace mk {
 		friend class Application;
 	public:
 
-		static Renderer* get() { return m_instance; }
+		static Renderer* get() { return m_instance; }											// TODO: remove this
 	
 		static void begin(const FrameData& data);												// begin render data collection for the frame.
 		static void end();																		// end renderer data collection and draw.
 
 		static void submitLight(Entity e);														// submit a light for rendering
 		static void submitModel(Entity e, bool selected);										// submit a model for rendering
+
+		static void drawLine(vec3 s, vec3 e, vec3 col = vec3(1.0f));
 
 		static FrameBuffer* getFrameBuffer();
 
@@ -107,8 +114,10 @@ namespace mk {
 		void PostProcessPass();
 
 	private:
-		Renderer();
+		Renderer() = default;
 		static Renderer* m_instance;
+
+		bool active = false;
 
 		// Data required to render the frame
 		FrameData data	= {};
@@ -122,28 +131,41 @@ namespace mk {
 		
 		// Shaders
 		AssetHandle modelShader;																// A handle to a generic model shader.
-		AssetHandle bloomShader;
-		AssetHandle finalizeShader;
 
+		AssetHandle lineShader;
+
+		AssetHandle bloomShader;
+		AssetHandle postProcessShader;
 		AssetHandle directLightShader;															// A handle to the shader that will be used for rendering the direct lighting using a fullscreen quad
 		AssetHandle lightVolumeShader;															// A handle to the shader that will be used to render light volumes
+
 
 		// Mesh Draw Commands
 		std::deque<DrawCmd> deferredCmdQueue;
 		std::deque<DrawCmd> forwardCmdQueue;
 		std::deque<DrawCmd> customCmdQueue;
 
+
 		// Fullscreen quad mesh
 		VertexArray  quadVAO = {};
 		VertexBuffer quadVBO = {};
 		IndexBuffer  quadIBO = {};
 		u32 quadIndexCount = 0u;
+
 		
 		// LightVolume sphere mesh
 		VertexArray  sphereVAO = {};
 		VertexBuffer sphereVBO = {};
 		IndexBuffer	 sphereIBO = {};
 		u32 sphereIndexCount = 0u;
+
+
+		// LineBatch buffer
+		VertexArray	 linesVAO = {};
+		VertexBuffer linesVBO = {};
+
+		u32 lineVertexCount = 0u;
+		std::array<LineVertex, MAX_LINE_VERTEX_COUNT> lineVerts;
 		
 	};
 

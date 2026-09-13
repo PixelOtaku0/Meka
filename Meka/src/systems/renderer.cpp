@@ -13,6 +13,107 @@
 
 // TODO: Add a decal thingy for particles and 3D in-game UI.
 
+static const char* LineShader = R"(
+#type vertex
+layout (location = 0) in vec3 inPosition;
+layout (location = 1) in vec3 inColor;
+
+layout (location = 0) out vec3 outColor;
+
+uniform mat4 V;
+uniform mat4 P;
+
+void main() {
+	gl_Position	= P * V * vec4(inPosition, 1.0);
+    outColor = inColor;
+}
+
+
+
+#type fragment
+layout (location = 0) in vec3 inColor;
+layout (location = 0) out vec4 fragCol;
+layout (location = 1) out vec4 brightCol;
+
+void main() {
+	fragCol	= vec4(inColor, 1.0);
+})";
+
+static const char* BloomShader = R"(
+#type vertex
+layout (location = 0) in vec2 inPosition;
+
+void main() {
+	gl_Position	= vec4(inPosition, 0.0, 1.0);
+}
+
+
+
+#type fragment
+layout (location = 0) out vec4 fragCol;
+
+uniform sampler2D Image;
+uniform bool Horizontal;
+uniform vec2 Size;
+
+float weight[5] = float[] ( 0.2270276, 0.1945946, 0.1216216, 0.054054, 0.016216 );
+
+void main() {
+	
+	vec2 UV = gl_FragCoord.xy / Size;
+	vec2 texOffset = 1.0 / textureSize( Image, 0 );
+	vec3 outCol	= texture( Image, UV ).rgb * weight[0];
+
+	if( Horizontal ) {
+		for(int i = 1 ; i < 5; i++) {
+			outCol += texture( Image, UV - vec2(texOffset.x * i, 0.0 )).rgb * weight[i];
+			outCol += texture( Image, UV + vec2(texOffset.x * i, 0.0 )).rgb * weight[i];
+		}
+	} else {
+		for(int i = 1 ; i < 5; i++) {
+			outCol += texture( Image, UV - vec2(0.0, texOffset.y * i )).rgb * weight[i];
+			outCol += texture( Image, UV + vec2(0.0, texOffset.y * i )).rgb * weight[i];
+		}
+	}
+
+	fragCol	= vec4(outCol, 1.0);
+})";
+
+static const char* PostProcessShader = R"(
+#type vertex
+layout (location = 0) in vec2 inPosition;
+
+void main() {
+	gl_Position	= vec4(inPosition, 0.0, 1.0);
+}
+
+
+
+#type fragment
+layout (location = 0) out vec4 fragCol;
+
+uniform sampler2D HDR;
+uniform sampler2D Bloom;
+uniform float Exposure;
+uniform float Gamma;
+uniform vec2 Size;
+
+void main() {
+
+	vec2 UV = gl_FragCoord.xy / Size;
+
+	vec3 outCol = vec3(0.0);
+	vec3 hdrColor = texture(HDR, UV).rgb;
+	vec3 bloomColor = texture(Bloom, UV).rgb;
+
+	outCol = hdrColor + bloomColor;
+	outCol = vec3(1.0) - exp( -outCol * Exposure );
+	outCol = pow(outCol, vec3(1.0 / Gamma));
+	
+	fragCol	= vec4(outCol, 1.0);
+
+})";
+
 static const char* DirectLightShaderSource = R"(
 #type vertex
 layout (location = 0) in vec2 inPosition;
@@ -365,12 +466,13 @@ namespace mk {
 			m_instance = new Renderer();
 
 			// Load Shaders
-			m_instance->modelShader = AssetManager::makeShader("Engine/ModelShader", { readF("Project/shaders/G.mksa") });
-			m_instance->bloomShader = AssetManager::makeShader("Engine/ModelShader", { readF("Project/shaders/PP.mksa") });
-			m_instance->finalizeShader = AssetManager::makeShader("Engine/ModelShader", { readF("Project/shaders/F.mksa") });
-			
-			m_instance->directLightShader = AssetManager::makeShader("Engine/DirectLightShader", { DirectLightShaderSource });
-			m_instance->lightVolumeShader = AssetManager::makeShader("Engine/LightVolumeShader", { LightVolumeShaderSource });
+			m_instance->modelShader			= AssetManager::makeShader("Engine/ModelShader", { readF("Project/shaders/G.mksa") });
+
+			m_instance->lineShader			= AssetManager::makeShader("Engine/LineShader",			{ LineShader });
+			m_instance->bloomShader			= AssetManager::makeShader("Engine/BloomShader",		{ BloomShader });
+			m_instance->postProcessShader	= AssetManager::makeShader("Engine/PostProcessShader",	{ PostProcessShader });
+			m_instance->directLightShader	= AssetManager::makeShader("Engine/DirectLightShader",	{ DirectLightShaderSource });
+			m_instance->lightVolumeShader	= AssetManager::makeShader("Engine/LightVolumeShader",	{ LightVolumeShaderSource });
 
 			// Create Fullscreen Quad Mesh
 			{
@@ -469,6 +571,22 @@ namespace mk {
 				m_instance->sphereVAO.unbind();
 			}
 			
+			// Create LineBatch Buffer
+			{
+				m_instance->linesVAO.bind();
+
+				VertexLayout layout = {};
+				layout.attributes = {
+					{ 0, AttributeType::FLOAT3, false, offsetof(LineVertex, pos) },
+					{ 1, AttributeType::FLOAT3, false, offsetof(LineVertex, col) }
+				};
+		
+				m_instance->linesVBO.create(nullptr, MAX_LINE_VERTEX_COUNT * sizeof(LineVertex), BufferUsage::DYNAMIC);
+				m_instance->linesVAO.setVertexBuffer(0, m_instance->linesVBO, layout);
+				
+				m_instance->linesVAO.unbind();
+			}
+
 			// Initialize the Light Storage Buffer Object and Allocate space for the maximum number of lights in GPU memory
 			m_instance->lightSBO.create(maxLightCount * sizeof(GPULight), BufferUsage::DYNAMIC);
 
@@ -476,7 +594,7 @@ namespace mk {
 			{
 				FrameBufferCreateConfig fbcc0 = {};
 				fbcc0.depthTexture = true;
-				fbcc0.depthAttachment = TextureFormat::D32;
+				fbcc0.depthAttachment = TextureFormat::D24S8;
 				fbcc0.colorAttachments = {
 					TextureFormat::RGBA16F,		// 0 - Light Accumulation
 					TextureFormat::RGBA,		// 1 - Diffuse
@@ -501,6 +619,7 @@ namespace mk {
 				m_instance->pingpongBuffer[1].setData(fbcc2);
 				
 				FrameBufferCreateConfig fbcc3 = {};
+				fbcc3.depthAttachment = TextureFormat::D24S8;
 				fbcc3.colorAttachments = {
 					TextureFormat::RGBA,		// 9 - Color
 				};
@@ -508,16 +627,11 @@ namespace mk {
 			}
 		}
 	}
-
 	void Renderer::Shutdown() {
 		if (m_instance != nullptr) {
 			delete m_instance;
 			m_instance = nullptr;
 		}
-	}
-
-	Renderer::Renderer() {
-		
 	}
 	
 
@@ -726,13 +840,16 @@ namespace mk {
 		lightCount = 0;
 		directLightCount = 0;
 		
+		
+		// Unbind the Lighting Buffer
+		unbindFrameBuffer();
+		
+		// Reset OpenGL state
 		glDepthMask(GL_TRUE);
 		glDepthFunc(GL_LESS);
 		glCullFace(GL_BACK);
 		glDisable(GL_BLEND);
-		
-		// Unbind the Lighting Buffer
-		unbindFrameBuffer();
+		glDisable(GL_DEPTH_TEST);
 
 	}
 	void Renderer::TransparentPass() {
@@ -740,6 +857,7 @@ namespace mk {
 	}
 	void Renderer::PostProcessPass() {
 
+		ivec2 Size = data.maxBound - data.minBound;
 
 		// ============================== BLOOM ==============================
 		{
@@ -747,7 +865,7 @@ namespace mk {
 			ProfileScope("Post Process Pass - BLOOM");
 
 			bool firstIteration = true;
-			constexpr u32 amount = 0;
+			constexpr u32 amount = 2;
 			
 			// Get Geometry Shader then Bind
 			Ref<Shader> shader = AssetManager::getShader(bloomShader);
@@ -764,11 +882,12 @@ namespace mk {
 					glClear(GL_COLOR_BUFFER_BIT);
 				}
 
-				// Set Horizontal Uniform to True
-				shader->SetBool("u_horizontal", true);
+				// Set Uniforms
+				shader->SetBool("Horizontal", true);
+				shader->SetVec2("Size", Size.x, Size.y);
 
 				// Bind Sampler (use the Lighting Buffer's bright color texture if this is the first iteration, otherwise use the vertical ping-pong's texture)
-				shader->SetTexture("u_image", firstIteration ? lBuffer.getColorAttachmentID(1) : pingpongBuffer[0].getColorAttachmentID(0), 0);
+				shader->SetTexture("Image", firstIteration ? lBuffer.getColorAttachmentID(1) : pingpongBuffer[0].getColorAttachmentID(0), 0);
 
 				// Draw Fullscreen Quad
 				quadVAO.bind();
@@ -789,11 +908,12 @@ namespace mk {
 					glClear(GL_COLOR_BUFFER_BIT);
 				}
 
-				// Set Horizontal Uniform to False
-				shader->SetBool("u_horizontal", false);
+				// Set Uniforms
+				shader->SetBool("Horizontal", false);
+				shader->SetVec2("Size", Size.x, Size.y);
 
 				// Bind Sampler (use the horizontal ping-pong's texture)
-				shader->SetTexture("u_image", pingpongBuffer[1].getColorAttachmentID(0), 0);
+				shader->SetTexture("Image", pingpongBuffer[1].getColorAttachmentID(0), 0);
 				
 				// Draw Fullscreen Quad
 				quadVAO.bind();
@@ -816,24 +936,27 @@ namespace mk {
 		// ============================== FINALIZE ==============================
 		{
 			ProfileScope("Post Process Pass - OUT");
+			
+			glEnable(GL_DEPTH_TEST);
 
 			// Bind Output Buffer
 			bindFrameBuffer(outBuffer);
 
 			glClearColor(0.0, 0.0f, 0.0f, 1.0f);
-			glClear(GL_COLOR_BUFFER_BIT);
+			glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 			
 			// Get Geometry Shader then Bind
-			Ref<Shader> shader = AssetManager::getShader(bloomShader);
+			Ref<Shader> shader = AssetManager::getShader(postProcessShader);
 			shader->bind();
 
 			// Set Uniforms
-			shader->SetFloat("u_exposure", 1.0f);
-			shader->SetFloat("u_gamma", 2.2f);
+			shader->SetFloat("Exposure", data.exposure);
+			shader->SetFloat("Gamma", data.gamma);
+			shader->SetVec2("Size", Size.x, Size.y);
 
 			// Bind Samplers
-			shader->SetTexture("u_hdr", lBuffer.getColorAttachmentID(0), 0);
-			shader->SetTexture("u_bloom", pingpongBuffer[1].getColorAttachmentID(0), 1);
+			shader->SetTexture("HDR", lBuffer.getColorAttachmentID(0), 0);
+			shader->SetTexture("Bloom", pingpongBuffer[1].getColorAttachmentID(0), 1);
 
 			// Draw Fullscreen Quad
 			quadVAO.bind();
@@ -843,13 +966,15 @@ namespace mk {
 			// Unbind Output Buffer
 			unbindFrameBuffer();
 
+			glDisable(GL_DEPTH_TEST);
+
 		}
 
 	}
 
 
 	void Renderer::begin(const FrameData& data) {
-		if (m_instance == nullptr) return;
+		if (m_instance == nullptr && !m_instance->active) return;
 
 		// Store FrameData
 		m_instance->data				= data;
@@ -867,6 +992,8 @@ namespace mk {
 		// Set the viewport
 		Window::setViewport(boundSize.x, boundSize.y);
 
+		m_instance->active = true;
+
 	}
 	void Renderer::end() {
 		if (m_instance == nullptr) return;
@@ -875,10 +1002,37 @@ namespace mk {
 
 		m_instance->GeometryPass();
 		m_instance->LightingPass();
-		// m_instance->PostProcessPass();
+		
+		// draw lines
+		if (m_instance->lineVertexCount >= 2) {
+			glEnable(GL_DEPTH_TEST);
+
+			bindFrameBuffer(m_instance->lBuffer);
+
+			Ref<Shader> shader = AssetManager::getShader(m_instance->lineShader);
+			shader->bind();
+			
+			shader->SetMat4("P", m_instance->data.proj);
+			shader->SetMat4("V", m_instance->data.view);
+
+			m_instance->linesVAO.bind();
+			m_instance->linesVBO.setData(m_instance->lineVerts.data(), m_instance->lineVertexCount * sizeof(LineVertex));
+			glDrawArrays(GL_LINES, 0, static_cast<GLsizei>(m_instance->lineVertexCount));
+			m_instance->linesVAO.unbind();
+
+			
+			unbindFrameBuffer();
+			m_instance->lineVertexCount = 0u;
+			
+			glDisable(GL_DEPTH_TEST);
+		}
+	
+		m_instance->PostProcessPass();
 		
 		// Reset Viewport size
-		Window::setViewport(m_instance->resetSize.x, m_instance->resetSize.y);		
+		Window::setViewport(m_instance->resetSize.x, m_instance->resetSize.y);
+
+		m_instance->active = false;	
 	}
 
 
@@ -941,7 +1095,7 @@ namespace mk {
 					break;
 
 				case Material::Pipeline::FORWARD:
-					m_instance->forwardCmdQueue.push_back(cmd);
+					// m_instance->forwardCmdQueue.push_back(cmd);
 					break;
 
 				case Material::Pipeline::CUSTOM:
@@ -953,6 +1107,15 @@ namespace mk {
 			}
 		}
 		
+	}
+
+	void Renderer::drawLine(vec3 s, vec3 e, vec3 col) {
+		if (!m_instance) return;
+		if ((m_instance->lineVertexCount + 2) >= MAX_LINE_VERTEX_COUNT) return;
+
+		// push line vertices
+		m_instance->lineVerts[m_instance->lineVertexCount++] = { s, col };
+		m_instance->lineVerts[m_instance->lineVertexCount++] = { e, col };
 	}
 
 	FrameBuffer* Renderer::getFrameBuffer() {

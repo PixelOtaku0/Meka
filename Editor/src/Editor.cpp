@@ -10,6 +10,9 @@
 #include <ContentBrowserPanel.hpp>
 #include <MaterialEditPanel.hpp>
 
+static f32 exposure = 1.0f;
+static f32 gamma = 2.2f;
+
 namespace mk {
 
 	void Editor::OnAttach() {
@@ -219,8 +222,12 @@ namespace mk {
 		data.eye = m_camController.getPos();
 		data.proj = m_camController.getProj();
 		data.view = m_camController.getView();
+
 		data.minBound = m_context.minBound;
 		data.maxBound = m_context.maxBound;
+
+		data.exposure = exposure;
+		data.gamma = gamma;
 
 		// draw stuff
 		Renderer::begin(data);
@@ -234,6 +241,10 @@ namespace mk {
 			Entity e = {id, m_context.scene.get()};
 			Renderer::submitModel(e, e == m_context.selectedEntity);
 		}
+
+		// Renderer::drawLine({-9.0f, 0.0f, 0.0f }, { 9.0f, 0.0f, 0.0f }, { 1.0f, 0.8f, 0.2f });
+		// Renderer::drawLine({ 9.0f, 0.0f, 0.0f }, { 0.0f, 9.0f, 0.0f }, { 1.0f, 0.8f, 0.2f });
+		// Renderer::drawLine({ 0.0f, 9.0f, 0.0f }, {-9.0f, 0.0f, 0.0f }, { 1.0f, 0.8f, 0.2f });
 		
 		Renderer::end();
 
@@ -304,6 +315,12 @@ namespace mk {
 
 				ImGui::EndMenuBar();
 			}
+
+			if (ImGui::Begin("Test")) {
+				ImGui::DragFloat("exposure", &exposure, 0.1f);
+				ImGui::DragFloat("gamma", &gamma, 0.1f);
+			}
+			ImGui::End();
 
 			// Draw the panels
 			m_editorPanelManager.drawAll(&m_context);
