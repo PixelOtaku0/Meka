@@ -1,4 +1,5 @@
 #include <systems/physics.hpp>
+#include <systems/renderer.hpp>
 #include <utils.hpp>
 
 
@@ -99,16 +100,28 @@ namespace mk {
     }
 
 	// ==================== ==================== ==================== ==================== ====================
-
+	
+    DebugRendererImpl::DebugRendererImpl() {
+		Initialize();
+	}
     void DebugRendererImpl::DrawLine(JPH::RVec3Arg inFrom, JPH::RVec3Arg inTo, JPH::ColorArg inColor) {
 
+		vec3 s = vec3( inFrom.GetX(), inFrom.GetY(), inFrom.GetZ() );
+		vec3 e = vec3( inTo.GetX(), inTo.GetY(), inTo.GetZ() );
+
+		Vec4 jc = inColor.ToVec4();
+		vec3 col = vec3( jc.GetX(), jc.GetY(), jc.GetZ() );
+
+		Renderer::drawLine(s, e, col);
 	}
     void DebugRendererImpl::DrawTriangle(JPH::RVec3Arg inV1, JPH::RVec3Arg inV2, JPH::RVec3Arg inV3, JPH::ColorArg inColor, ECastShadow inCastShadow) {
-
+		// ...
 	}
     void DebugRendererImpl::DrawText3D(JPH::RVec3Arg inPosition, const string_view &inString, JPH::ColorArg inColor, float inHeight) {
-		
+		// ...
 	}
+
+	// ==================== ==================== ==================== ==================== ====================
     
 
 	
@@ -129,11 +142,11 @@ namespace mk {
 		BodyInterface &body_interface = physics_system.GetBodyInterface();
 
 		// create box body
-		BodyCreationSettings floor_settings(new BoxShape(Vec3(100.0f, 0.5f, 100.0f)), RVec3(0.0_r, -1.0_r, 0.0_r), Quat::sIdentity(), EMotionType::Static, Layers::NON_MOVING);
+		BodyCreationSettings floor_settings(new BoxShape(Vec3(10.0f, 0.5f, 10.0f)), RVec3(0.0_r, -1.0_r, 0.0_r), Quat::sIdentity(), EMotionType::Static, Layers::NON_MOVING);
 		floor_id = body_interface.CreateAndAddBody(floor_settings, EActivation::DontActivate);
 
 		// create sphere body
-		BodyCreationSettings sphere_settings(new SphereShape(0.5f), RVec3(0.0_r, 2.0_r, 0.0_r), Quat::sIdentity(), EMotionType::Dynamic, Layers::MOVING);
+		BodyCreationSettings sphere_settings(new SphereShape(1.0f), RVec3(0.0_r, 5.0_r, 0.0_r), Quat::sIdentity(), EMotionType::Dynamic, Layers::MOVING);
 		sphere_id = body_interface.CreateAndAddBody(sphere_settings, EActivation::Activate);
 
 		body_interface.AddLinearVelocity(sphere_id, Vec3(0.0_r, 2.0_r, 0.0_r));
@@ -179,34 +192,44 @@ namespace mk {
 	PhysicsManager::PhysicsManager() {}
 
 	void PhysicsManager::Init() {
-		if (m_instance == nullptr) {
-			m_instance = new PhysicsManager();
+		if (m_instance) return;
 
-            // Initialize Jolt
-            RegisterDefaultAllocator();
-            Trace = TraceImpl;
-            JPH_IF_ENABLE_ASSERTS(AssertFailed = AssertFailedImpl;)
+		m_instance = new PhysicsManager();
 
-            Factory::sInstance = new Factory();
-            RegisterTypes();
+        // Initialize Jolt
+        RegisterDefaultAllocator();
+        Trace = TraceImpl;
+        JPH_IF_ENABLE_ASSERTS(AssertFailed = AssertFailedImpl;)
 
-			m_instance->m_physicsWorld = MakeScoped<PhysicsWorld>();
-		}
+        Factory::sInstance = new Factory();
+        RegisterTypes();
+
+		m_instance->m_physicsWorld = MakeScoped<PhysicsWorld>();
+		m_instance->m_debugRenderer = MakeScoped<DebugRendererImpl>();
 	}
 
 	void PhysicsManager::Shutdown() {
-		if (m_instance != nullptr) {
+		if (!m_instance) return;
 			
-			m_instance->m_physicsWorld = nullptr;
+		m_instance->m_physicsWorld = nullptr;
 
-            // Uninitialize Jolt
-            UnregisterTypes();
-            delete Factory::sInstance;
-            Factory::sInstance = nullptr;
+        // Uninitialize Jolt
+        UnregisterTypes();
+        delete Factory::sInstance;
+        Factory::sInstance = nullptr;
 
-			delete m_instance;
-			m_instance = nullptr;
-		}
+		delete m_instance;
+		m_instance = nullptr;
+	}
+	
+	void PhysicsManager::drawBodies() {
+		if (!m_instance) return;
+
+		BodyManager::DrawSettings settings = {};
+		settings.mDrawShape = true;
+		settings.mDrawBoundingBox = true;
+
+		m_instance->m_physicsWorld->physics_system.DrawBodies(settings, m_instance->m_debugRenderer.get());
 	}
 
 } // mk

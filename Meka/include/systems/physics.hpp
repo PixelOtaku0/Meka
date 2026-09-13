@@ -21,6 +21,8 @@ using namespace JPH::literals;
 
 namespace mk {
 
+    class PhysicsManager;
+
     // Layer that objects can be in, determines which other objects it can collide with
     // Typically you at least want to have 1 layer for moving bodies and 1 layer for static bodies, but you can have more
     // layers if you want. E.g. you could have a layer for high detail collision (which is not used by the physics simulation
@@ -95,6 +97,9 @@ namespace mk {
     // Debug renderer
     class DebugRendererImpl : public JPH::DebugRendererSimple {
     public:
+        DebugRendererImpl();
+        virtual ~DebugRendererImpl() override = default;
+
         virtual void DrawLine(JPH::RVec3Arg inFrom, JPH::RVec3Arg inTo, JPH::ColorArg inColor) override;
         virtual void DrawTriangle(JPH::RVec3Arg inV1, JPH::RVec3Arg inV2, JPH::RVec3Arg inV3, JPH::ColorArg inColor, ECastShadow inCastShadow) override;
         virtual void DrawText3D(JPH::RVec3Arg inPosition, const string_view &inString, JPH::ColorArg inColor, float inHeight) override;
@@ -105,8 +110,8 @@ namespace mk {
     A wrapper around JOLT's `PhysicsSystem` class
     */
     class PhysicsWorld {
+        friend class PhysicsManager;
     public:
-
         PhysicsWorld();
         ~PhysicsWorld();
 
@@ -138,6 +143,8 @@ namespace mk {
     class PhysicsManager {
         friend class Application;
     public:
+
+        static void drawBodies();
 	
     private:
         static void Init();
@@ -147,7 +154,8 @@ namespace mk {
         PhysicsManager();
         static PhysicsManager* m_instance;
 
-        Scoped<PhysicsWorld> m_physicsWorld;
+        Scoped<PhysicsWorld> m_physicsWorld = nullptr;
+        Scoped<DebugRendererImpl> m_debugRenderer = nullptr;
     };
 
 } // mk
