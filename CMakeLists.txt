@@ -1,19 +1,10 @@
-#--------------------------------------------------------------------------------#
 cmake_minimum_required(VERSION 3.15...4.1)
-project(MekaEngine)
+project(MekaEngine C CXX)
 
-#--------------------------------------------------------------------------------#
-#                                 GLOBAL SETTINGS                                #
-#--------------------------------------------------------------------------------#
-
+# Global Standard Settings
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
-
-#--------------------------------------------------------------------------------#
-#                               ADD SUB-DIECTORIES                               #
-#--------------------------------------------------------------------------------#
-
-# Project Sub-directories
+# Add Engine and Editor Subdirectories
 add_subdirectory(Meka)
 add_subdirectory(Editor)

@@ -1,6 +1,7 @@
 #pragma once
 
 #include <core.hpp>
+#include <span>
 
 namespace mk {
 

@@ -4,7 +4,6 @@
 #include <vector>
 #include <array>
 #include <span>
-#include <memory>
 #include <fstream>
 #include <functional>
 #include <filesystem>
@@ -24,12 +23,13 @@
 #include <map>
 #include <thread>
 #include <concepts>
-
-#include <string>
-#include <cstdint>
 #include <cstddef>
 #include <limits>
+
+#include <cstdint>
 #include <cmath>
+#include <string>
+#include <memory>
 
 #include <glm/glm.hpp>
 #include <glm/gtc/matrix_transform.hpp>

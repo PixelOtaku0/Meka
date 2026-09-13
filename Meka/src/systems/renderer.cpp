@@ -858,6 +858,7 @@ namespace mk {
 	void Renderer::PostProcessPass() {
 
 		ivec2 Size = data.maxBound - data.minBound;
+		ivec2 BloomSize = Size / 2;
 
 		// ============================== BLOOM ==============================
 		{
@@ -866,6 +867,8 @@ namespace mk {
 
 			bool firstIteration = true;
 			constexpr u32 amount = 2;
+			
+			Window::setViewport(BloomSize.x, BloomSize.y);
 			
 			// Get Geometry Shader then Bind
 			Ref<Shader> shader = AssetManager::getShader(bloomShader);
@@ -884,7 +887,7 @@ namespace mk {
 
 				// Set Uniforms
 				shader->SetBool("Horizontal", true);
-				shader->SetVec2("Size", Size.x, Size.y);
+				shader->SetVec2("Size", BloomSize.x, BloomSize.y);
 
 				// Bind Sampler (use the Lighting Buffer's bright color texture if this is the first iteration, otherwise use the vertical ping-pong's texture)
 				shader->SetTexture("Image", firstIteration ? lBuffer.getColorAttachmentID(1) : pingpongBuffer[0].getColorAttachmentID(0), 0);
@@ -910,7 +913,7 @@ namespace mk {
 
 				// Set Uniforms
 				shader->SetBool("Horizontal", false);
-				shader->SetVec2("Size", Size.x, Size.y);
+				shader->SetVec2("Size", BloomSize.x, BloomSize.y);
 
 				// Bind Sampler (use the horizontal ping-pong's texture)
 				shader->SetTexture("Image", pingpongBuffer[1].getColorAttachmentID(0), 0);
@@ -929,6 +932,8 @@ namespace mk {
 				if (firstIteration) firstIteration = false;
 
 			}
+			
+			Window::setViewport(Size.x, Size.y);
 
 		}
 		
@@ -985,8 +990,8 @@ namespace mk {
 
 		m_instance->gBuffer				.tryResize(boundSize.x, boundSize.y);
 		m_instance->lBuffer				.tryResize(boundSize.x, boundSize.y);
-		m_instance->pingpongBuffer[0]	.tryResize(boundSize.x, boundSize.y);
-		m_instance->pingpongBuffer[1]	.tryResize(boundSize.x, boundSize.y);
+		m_instance->pingpongBuffer[0]	.tryResize(boundSize.x / 2, boundSize.y / 2);
+		m_instance->pingpongBuffer[1]	.tryResize(boundSize.x / 2, boundSize.y / 2);
 		m_instance->outBuffer			.tryResize(boundSize.x, boundSize.y);
 
 		// Set the viewport

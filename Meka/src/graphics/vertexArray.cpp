@@ -2,6 +2,8 @@
 #include <graphics/buffers.hpp>
 #include <graphics/vertexArray.hpp>
 
+#include <span>
+
 namespace mk {
 
     // Returns the number of components in the type, e.g. FLOAT2 (vec2) has 2 components.

@@ -242,9 +242,9 @@ namespace mk {
 			Renderer::submitModel(e, e == m_context.selectedEntity);
 		}
 
-		// Renderer::drawLine({-9.0f, 0.0f, 0.0f }, { 9.0f, 0.0f, 0.0f }, { 1.0f, 0.8f, 0.2f });
-		// Renderer::drawLine({ 9.0f, 0.0f, 0.0f }, { 0.0f, 9.0f, 0.0f }, { 1.0f, 0.8f, 0.2f });
-		// Renderer::drawLine({ 0.0f, 9.0f, 0.0f }, {-9.0f, 0.0f, 0.0f }, { 1.0f, 0.8f, 0.2f });
+		Renderer::drawLine({-9.0f, 0.0f, 0.0f }, { 9.0f, 0.0f, 0.0f }, { 1.0f, 0.8f, 0.2f });
+		Renderer::drawLine({ 9.0f, 0.0f, 0.0f }, { 0.0f, 9.0f, 0.0f }, { 1.0f, 0.8f, 0.2f });
+		Renderer::drawLine({ 0.0f, 9.0f, 0.0f }, {-9.0f, 0.0f, 0.0f }, { 1.0f, 0.8f, 0.2f });
 		
 		Renderer::end();
 

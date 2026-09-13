@@ -1,6 +1,8 @@
 #include <glad/glad.h>
 #include <graphics/buffers.hpp>
 
+#include <span>
+
 namespace mk {
 
     static GLenum ToGLUsage(BufferUsage usage) {

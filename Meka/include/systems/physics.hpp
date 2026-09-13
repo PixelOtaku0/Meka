@@ -14,6 +14,8 @@
 #include <Jolt/Physics/Body/BodyCreationSettings.h>
 #include <Jolt/Physics/Body/BodyActivationListener.h>
 
+#include <Jolt/Renderer/DebugRendererSimple.h>
+
 using namespace JPH;
 using namespace JPH::literals;
 
@@ -89,16 +91,14 @@ namespace mk {
         virtual void OnBodyActivated(const BodyID &inBodyID, uint64 inBodyUserData) override;
         virtual void OnBodyDeactivated(const BodyID &inBodyID, uint64 inBodyUserData) override;
     };
-
+    
     // Debug renderer
-    /*
-    class DebugRendererImpl : public DebugRendererSimple {
+    class DebugRendererImpl : public JPH::DebugRendererSimple {
     public:
-		virtual void DrawLine(JPH::RVec3Arg inFrom, JPH::RVec3Arg inTo, JPH::ColorArg inColor) override;
-		virtual void DrawTriangle(JPH::RVec3Arg inV1, JPH::RVec3Arg inV2, JPH::RVec3Arg inV3, JPH::ColorArg inColor, ECastShadow inCastShadow) override;
-		virtual void DrawText3D(JPH::RVec3Arg inPosition, const string_view &inString, JPH::ColorArg inColor, float inHeight) override;
+        virtual void DrawLine(JPH::RVec3Arg inFrom, JPH::RVec3Arg inTo, JPH::ColorArg inColor) override;
+        virtual void DrawTriangle(JPH::RVec3Arg inV1, JPH::RVec3Arg inV2, JPH::RVec3Arg inV3, JPH::ColorArg inColor, ECastShadow inCastShadow) override;
+        virtual void DrawText3D(JPH::RVec3Arg inPosition, const string_view &inString, JPH::ColorArg inColor, float inHeight) override;
     };
-    */
     
 
     /*

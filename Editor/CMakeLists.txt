@@ -1,6 +1,11 @@
 
 # create the 'Editor.exe' executable
 add_executable(Editor)
+target_compile_features(Editor PUBLIC cxx_std_20)
+set_target_properties(Editor PROPERTIES
+    CMAKE_CXX_STANDARD 20
+    CMAKE_CXX_STANDARD_REQUIRED ON
+)
 
 # target the source files
 file(GLOB SRC CONFIGURE_DEPENDS
