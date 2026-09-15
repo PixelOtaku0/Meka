@@ -213,6 +213,7 @@ namespace mk {
 
 		// Update 
 		m_camController.update(m_context.scene, dt);
+		// PhysicsManager::update(dt);
 
 		// Clear default frame buffer attachments.
 		glClearColor(0.0f, 0.0f, 0.0f, 1.0f);
@@ -242,7 +243,7 @@ namespace mk {
 			Renderer::submitModel(e, e == m_context.selectedEntity);
 		}
 		
-		PhysicsManager::drawBodies();
+		// PhysicsManager::drawBodies();
 		
 		Renderer::end();
 

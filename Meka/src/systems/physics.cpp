@@ -5,6 +5,8 @@
 
 namespace mk {
 
+	static constexpr Real physicsTimeStep = 0.016_r;	// TODO: I might wanna change this at some point in time
+
 	// ==================== TRACE/ASSERT FUNCTIONS ====================
 
 	static void TraceImpl(const char* fmt, ...) {
@@ -106,16 +108,26 @@ namespace mk {
 	}
     void DebugRendererImpl::DrawLine(JPH::RVec3Arg inFrom, JPH::RVec3Arg inTo, JPH::ColorArg inColor) {
 
-		vec3 s = vec3( inFrom.GetX(), inFrom.GetY(), inFrom.GetZ() );
-		vec3 e = vec3( inTo.GetX(), inTo.GetY(), inTo.GetZ() );
+		vec3 v1 = vec3( inFrom.GetX(), inFrom.GetY(), inFrom.GetZ() );
+		vec3 v2 = vec3( inTo.GetX(), inTo.GetY(), inTo.GetZ() );
 
 		Vec4 jc = inColor.ToVec4();
 		vec3 col = vec3( jc.GetX(), jc.GetY(), jc.GetZ() );
 
-		Renderer::drawLine(s, e, col);
+		Renderer::drawLine(v1, v2, col);
 	}
     void DebugRendererImpl::DrawTriangle(JPH::RVec3Arg inV1, JPH::RVec3Arg inV2, JPH::RVec3Arg inV3, JPH::ColorArg inColor, ECastShadow inCastShadow) {
-		// ...
+		
+		vec3 v1 = vec3( inV1.GetX(), inV1.GetY(), inV1.GetZ() );
+		vec3 v2 = vec3( inV2.GetX(), inV2.GetY(), inV2.GetZ() );
+		vec3 v3 = vec3( inV3.GetX(), inV3.GetY(), inV3.GetZ() );
+
+		Vec4 jc = inColor.ToVec4();
+		vec3 col = vec3( jc.GetX(), jc.GetY(), jc.GetZ() );
+		
+		Renderer::drawLine(v1, v2, col);
+		Renderer::drawLine(v2, v3, col);
+		Renderer::drawLine(v3, v1, col);
 	}
     void DebugRendererImpl::DrawText3D(JPH::RVec3Arg inPosition, const string_view &inString, JPH::ColorArg inColor, float inHeight) {
 		// ...
@@ -146,32 +158,12 @@ namespace mk {
 		floor_id = body_interface.CreateAndAddBody(floor_settings, EActivation::DontActivate);
 
 		// create sphere body
-		BodyCreationSettings sphere_settings(new SphereShape(1.0f), RVec3(0.0_r, 5.0_r, 0.0_r), Quat::sIdentity(), EMotionType::Dynamic, Layers::MOVING);
+		BodyCreationSettings sphere_settings(new SphereShape(1.0f), RVec3(0.0_r, 10.0_r, 0.0_r), Quat::sIdentity(), EMotionType::Dynamic, Layers::MOVING);
 		sphere_id = body_interface.CreateAndAddBody(sphere_settings, EActivation::Activate);
 
 		body_interface.AddLinearVelocity(sphere_id, Vec3(0.0_r, 2.0_r, 0.0_r));
 
 		physics_system.OptimizeBroadPhase();
-
-		/*
-		uint step = 0;
-	
-		while (body_interface.IsActive(sphere_id)) {
-			++step;
-	
-			// Output current position and velocity of the sphere
-			RVec3 position = body_interface.GetCenterOfMassPosition(sphere_id);
-			Vec3 velocity = body_interface.GetLinearVelocity(sphere_id);
-			
-			mk::println("Step {}: Position = ({}, {}, {}), Velocity = ({}, {}, {})", step, position.GetX(), position.GetY(), position.GetZ(), velocity.GetX(), velocity.GetY(), velocity.GetZ());
-			
-			// If you take larger steps than 1 / 60th of a second you need to do multiple collision steps in order to keep the simulation stable. Do 1 collision step per 1 / 60th of a second (round up).
-			const int cCollisionSteps = 1;
-			
-			// Step the world
-			physics_system.Update(0.016_r, cCollisionSteps, &temp_allocator, &job_system);
-		}
-		*/
 		
 	}
     PhysicsWorld::~PhysicsWorld() {
@@ -221,7 +213,19 @@ namespace mk {
 		delete m_instance;
 		m_instance = nullptr;
 	}
-	
+
+    void PhysicsManager::update(f32 dt) {
+		if (!m_instance) return;
+
+		// increment the accumulator by delta time
+		m_instance->m_accumulator += dt;
+
+		// update the phyiscs world a certain number of times with a fixed time step. since the physics and the rest of the game work at different rates, this is necessary to synchronize them
+		while (m_instance->m_accumulator >= physicsTimeStep) {
+			m_instance->m_physicsWorld->physics_system.Update(physicsTimeStep, 1, &m_instance->m_physicsWorld->temp_allocator, &m_instance->m_physicsWorld->job_system);
+			m_instance->m_accumulator -= physicsTimeStep;
+		}
+	}
 	void PhysicsManager::drawBodies() {
 		if (!m_instance) return;
 

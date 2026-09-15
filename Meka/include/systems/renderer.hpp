@@ -18,7 +18,7 @@ namespace mk {
 		vec3 pos = vec3(0.0f);
 		vec3 col = vec3(1.0f);
 	};
-	constexpr u64 MAX_LINE_COUNT		= 2560u;
+	constexpr u64 MAX_LINE_COUNT		= 10240u;
 	constexpr u64 MAX_LINE_VERTEX_COUNT	= MAX_LINE_COUNT * 2;
 
 	// The maximum number of lights to be sent to the GPU via the lightSBO (Storage Buffer Object)

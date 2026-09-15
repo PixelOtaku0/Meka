@@ -115,7 +115,10 @@ namespace mk {
         PhysicsWorld();
         ~PhysicsWorld();
 
-        private:TempAllocatorImpl temp_allocator = TempAllocatorImpl( MiB(10) );
+    private:
+        // TODO: Find less abitrary values to use when initializing the physics world
+
+        TempAllocatorImpl temp_allocator = TempAllocatorImpl( MiB(10) );
 
         JobSystemThreadPool job_system = JobSystemThreadPool(cMaxPhysicsJobs, cMaxPhysicsBarriers, std::max(thread::hardware_concurrency() - 1, 1U));
 
@@ -144,6 +147,7 @@ namespace mk {
         friend class Application;
     public:
 
+        static void update(f32 dt);
         static void drawBodies();
 	
     private:
@@ -153,6 +157,8 @@ namespace mk {
     private:
         PhysicsManager();
         static PhysicsManager* m_instance;
+
+        f32 m_accumulator = 0.0f;
 
         Scoped<PhysicsWorld> m_physicsWorld = nullptr;
         Scoped<DebugRendererImpl> m_debugRenderer = nullptr;
