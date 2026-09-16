@@ -458,6 +458,8 @@ namespace mk {
 	constexpr u32 RINGS				= 8u;
 	constexpr f32 PI				= 3.1415927f;
 
+	constexpr i32 BloomDownscale	= 2;
+
 	// Initialize the global renderer instance.
 	Renderer* Renderer::m_instance = nullptr;
 
@@ -858,7 +860,9 @@ namespace mk {
 	void Renderer::PostProcessPass() {
 
 		ivec2 Size = data.maxBound - data.minBound;
-		ivec2 BloomSize = Size / 2;
+		ivec2 BloomSize = Size / BloomDownscale;
+
+		if (Input::IsKeyJustPressed(KEY_P)) println("set viewport to [{}, {}]", BloomSize.x, BloomSize.y);
 
 		// ============================== BLOOM ==============================
 		{
@@ -987,11 +991,14 @@ namespace mk {
 
 		// Resize FrameBuffers
 		ivec2 boundSize = ivec2( data.maxBound.x - data.minBound.x, data.maxBound.y - data.minBound.y );
+		ivec2 bloomSize = boundSize / BloomDownscale;
+
+		if (Input::IsKeyJustPressed(KEY_P)) println(" resize to [{}, {}]", bloomSize.x, bloomSize.y);
 
 		m_instance->gBuffer				.tryResize(boundSize.x, boundSize.y);
 		m_instance->lBuffer				.tryResize(boundSize.x, boundSize.y);
-		m_instance->pingpongBuffer[0]	.tryResize(boundSize.x / 2, boundSize.y / 2);
-		m_instance->pingpongBuffer[1]	.tryResize(boundSize.x / 2, boundSize.y / 2);
+		m_instance->pingpongBuffer[0]	.tryResize(bloomSize.x, bloomSize.y);
+		m_instance->pingpongBuffer[1]	.tryResize(bloomSize.x, bloomSize.y);
 		m_instance->outBuffer			.tryResize(boundSize.x, boundSize.y);
 
 		// Set the viewport

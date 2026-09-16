@@ -29,7 +29,10 @@ namespace mk {
         m_instance->m_totalTime += m_instance->m_deltaTime;
         m_instance->m_frameCnt++;
     }
-
+    
+    const TimeStep Times::getTimeStep() {
+        return m_instance ? TimeStep( m_instance->m_deltaTime, m_instance->m_deltaTimeUnclamped ) : TimeStep();
+    }
     f64 Times::getTime() {
         using namespace std::chrono;
         return duration<f64>(steady_clock::now().time_since_epoch()).count();

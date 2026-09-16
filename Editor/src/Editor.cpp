@@ -220,15 +220,13 @@ namespace mk {
 		glClear(GL_COLOR_BUFFER_BIT);
 
 		FrameData data = {};
-		data.eye = m_camController.getPos();
-		data.proj = m_camController.getProj();
-		data.view = m_camController.getView();
-
-		data.minBound = m_context.minBound;
-		data.maxBound = m_context.maxBound;
-
-		data.exposure = exposure;
-		data.gamma = gamma;
+		data.eye		= m_camController.getPos();
+		data.proj		= m_camController.getProj();
+		data.view		= m_camController.getView();
+		data.minBound	= m_context.minBound;
+		data.maxBound	= m_context.maxBound;
+		data.exposure	= exposure;
+		data.gamma		= gamma;
 
 		// draw stuff
 		Renderer::begin(data);

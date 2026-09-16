@@ -11,6 +11,15 @@
 namespace mk {
 
     constexpr u64 PROFILE_HISTORY_SIZE = 8;
+    
+    // ... TODO: make this better somehow
+    struct TimeStep {
+        f32 gameTime = 0.0f;
+        f32 realTime = 0.0f;
+
+        TimeStep() = default;
+        TimeStep(f32 gameTime, f32 realTime) : gameTime(gameTime), realTime(realTime) {}
+    };
 
     // ...
     class Times {
@@ -26,6 +35,7 @@ namespace mk {
             ~ScopeTimer();
         };
 
+        static const TimeStep getTimeStep();
         static f64 getTime();
         static f64 getDeltaTime();
         static f64 getUnclampedDeltaTime();

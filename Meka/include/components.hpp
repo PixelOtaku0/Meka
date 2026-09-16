@@ -108,7 +108,7 @@ namespace mk {
 	// ...
 	struct ColliderComponent {
 
-		enum class CollisionShape {
+		enum CollisionShape: u32 {
 			NONE,
 			SPHERE,
 			BOX,

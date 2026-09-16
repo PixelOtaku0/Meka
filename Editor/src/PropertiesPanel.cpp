@@ -164,7 +164,25 @@ namespace mk {
 			
 			// Collider Component
 			drawComponent<ColliderComponent>("Collider", context->selectedEntity, [&](Entity &e, ColliderComponent &c) -> void {
-				
+
+				// CollisionShape DropDown
+				u64 selection = c.shape;
+				std::array<str, 7> collisionShapeTypes = { 
+					"NONE",
+					"SPHERE",
+					"BOX",
+					"CAPSULE",
+					"CYLINDER",
+					"HEIGHTMAP",
+					"PLANE",
+				};
+
+				if (drawDropDown("Type", collisionShapeTypes, selection)) {
+
+					// update the shape thingy
+					c.shape = (ColliderComponent::CollisionShape)selection;
+				}
+
 			});
 
 
@@ -192,20 +210,20 @@ namespace mk {
 				ImGui::Text("Select a component");
 
 				// list of components.
-				const char *components[] = { "Camera", "Light", "Model", "RigidBody", "Collider", "Script" }; // TODO: find a more centralized place for this.
+				const char *components[] = { "Camera", "Light", "Model", "RigidBody", "Collider" }; // TODO: find a more centralized place for this.
 				bool selected = false;
 
 				// component list window.
-				if (ImGui::BeginChild("ComponentList", ImVec2(320, 240))) {
+				if (ImGui::BeginChild("ComponentList")) {
 					
 					// iterate over all the presets and pick something
-					for (i32 i = 0; i < 6; i++) {
+					for (i32 i = 0; i < 5; i++) {
 						if (ImGui::Selectable(components[i], selected)) {
 							switch (i) {
-								case 0: if (!context->selectedEntity.HasComponent<CameraComponent>())		context->selectedEntity.AddComponent<CameraComponent>();break;
-								case 1: if (!context->selectedEntity.HasComponent<LightComponent>())		context->selectedEntity.AddComponent<LightComponent>();	break;
-								case 2: if (!context->selectedEntity.HasComponent<ModelComponent>())		context->selectedEntity.AddComponent<ModelComponent>();	break;
-								case 3: if (!context->selectedEntity.HasComponent<BodyComponent>())			context->selectedEntity.AddComponent<BodyComponent>();	break;
+								case 0: if (!context->selectedEntity.HasComponent<CameraComponent>())		context->selectedEntity.AddComponent<CameraComponent>();	break;
+								case 1: if (!context->selectedEntity.HasComponent<LightComponent>())		context->selectedEntity.AddComponent<LightComponent>();		break;
+								case 2: if (!context->selectedEntity.HasComponent<ModelComponent>())		context->selectedEntity.AddComponent<ModelComponent>();		break;
+								case 3: if (!context->selectedEntity.HasComponent<BodyComponent>())			context->selectedEntity.AddComponent<BodyComponent>();		break;
 								case 4: if (!context->selectedEntity.HasComponent<ColliderComponent>())		context->selectedEntity.AddComponent<ColliderComponent>();	break;
 								default: break;
 							}
