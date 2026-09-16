@@ -3,7 +3,7 @@
 namespace mk {
 	
 	void CameraComponent::Recalculate() {
-		m_projection = glm::perspective(fov, asp, near_clip, far_clip);
+		m_projection = (is_ortho) ? glm::ortho(-0.5f * zoom * asp, 0.5f * zoom * asp, 0.5f * zoom, -0.5f * zoom) : glm::perspective(fov, asp, near_clip, far_clip);
 		delta = false;
 	}
 	mat4 CameraComponent::GetProj() {
@@ -11,11 +11,8 @@ namespace mk {
 		return m_projection;
 	}
 
-
-	TagComponent::TagComponent(const str& tag) : tag(tag) {}
-
-	TransformComponent::TransformComponent(const vec3& pos, const quat& orientation, const vec3& scale) : position(pos), orientation(orientation), scale(scale) {}
-
-	ModelComponent::ModelComponent(const AssetHandle& handle) : handle(handle) {}
+	BodyComponent::~BodyComponent() {
+		
+	}
 
 } // mk

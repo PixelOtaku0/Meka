@@ -151,8 +151,8 @@ namespace mk {
 		);
 		physics_system.SetBodyActivationListener(&body_activation_listener);
 		physics_system.SetContactListener(&contact_listener);
-		BodyInterface &body_interface = physics_system.GetBodyInterface();
 
+		/*
 		// create box body
 		BodyCreationSettings floor_settings(new BoxShape(Vec3(10.0f, 0.5f, 10.0f)), RVec3(0.0_r, -1.0_r, 0.0_r), Quat::sIdentity(), EMotionType::Static, Layers::NON_MOVING);
 		floor_id = body_interface.CreateAndAddBody(floor_settings, EActivation::DontActivate);
@@ -164,17 +164,19 @@ namespace mk {
 		body_interface.AddLinearVelocity(sphere_id, Vec3(0.0_r, 2.0_r, 0.0_r));
 
 		physics_system.OptimizeBroadPhase();
-		
+		*/
+	
 	}
     PhysicsWorld::~PhysicsWorld() {
-		
+		/*
 		BodyInterface &body_interface = physics_system.GetBodyInterface();
-
+	
 		body_interface.RemoveBody(sphere_id);
 		body_interface.DestroyBody(sphere_id);
-
+	
 		body_interface.RemoveBody(floor_id);
 		body_interface.DestroyBody(floor_id);
+		*/
 	}
 
 
@@ -213,7 +215,18 @@ namespace mk {
 		delete m_instance;
 		m_instance = nullptr;
 	}
-
+	
+	BodyInterface& PhysicsManager::getBodyInterface() {
+		ASSERT(m_instance, "ERROR");
+		return m_instance->m_physicsWorld->physics_system.GetBodyInterface();
+	}
+	BodyID PhysicsManager::createBody() {
+		Body* body = getBodyInterface().CreateBody({ });
+		return ( body ) ? body->GetID() : BodyID();
+	}
+	void PhysicsManager::destroyBody(BodyID id) {
+		getBodyInterface().DestroyBody(id);
+	}
     void PhysicsManager::update(f32 dt) {
 		if (!m_instance) return;
 

@@ -141,12 +141,33 @@ namespace mk {
 
 				// draw the meshes and stuff
 				if (model) {
-					ImGui::Text("Meshes:");
-					for (auto& [name, mesh] : model->getMeshes()) {
-						if (ImGui::Selectable(name.c_str())) context->selectedMaterial = mesh.material;
+					ImVec2 contentRegion = ImGui::GetContentRegionAvail();
+					
+					if (ImGui::BeginChild("Meshes")) {
+						for (auto& [name, mesh] : model->getMeshes()) {
+							if (ImGui::Selectable(name.c_str())) {
+								context->selectedMaterial = mesh.material;
+							}
+						}
+						ImGui::EndChild();
 					}
 				}
 			});
+			
+			// RigidBody Component
+			drawComponent<BodyComponent>("RigidBody", context->selectedEntity, [&](Entity &e, BodyComponent &c) -> void {
+				if (!e.HasComponent<ColliderComponent>()) {
+					ImGui::TextColored(ImVec4(0.9f, 0.9f, 0.3f, 1.0f), "Add a Collider");
+					return;
+				}
+			});
+			
+			// Collider Component
+			drawComponent<ColliderComponent>("Collider", context->selectedEntity, [&](Entity &e, ColliderComponent &c) -> void {
+				
+			});
+
+
 
 			// Add Component
 			ImGui::Spacing();
@@ -181,15 +202,16 @@ namespace mk {
 					for (i32 i = 0; i < 6; i++) {
 						if (ImGui::Selectable(components[i], selected)) {
 							switch (i) {
-							case 0: if (!context->selectedEntity.HasComponent<CameraComponent>())		context->selectedEntity.AddComponent<CameraComponent>();break;
-							case 1: if (!context->selectedEntity.HasComponent<LightComponent>())		context->selectedEntity.AddComponent<LightComponent>();	break;
-							case 2: if (!context->selectedEntity.HasComponent<ModelComponent>())		context->selectedEntity.AddComponent<ModelComponent>();	break;
-							default: break;
+								case 0: if (!context->selectedEntity.HasComponent<CameraComponent>())		context->selectedEntity.AddComponent<CameraComponent>();break;
+								case 1: if (!context->selectedEntity.HasComponent<LightComponent>())		context->selectedEntity.AddComponent<LightComponent>();	break;
+								case 2: if (!context->selectedEntity.HasComponent<ModelComponent>())		context->selectedEntity.AddComponent<ModelComponent>();	break;
+								case 3: if (!context->selectedEntity.HasComponent<BodyComponent>())			context->selectedEntity.AddComponent<BodyComponent>();	break;
+								case 4: if (!context->selectedEntity.HasComponent<ColliderComponent>())		context->selectedEntity.AddComponent<ColliderComponent>();	break;
+								default: break;
 							}
 
 						ImGui::CloseCurrentPopup();
 						}
-						
 					}
 
 				ImGui::EndChild();

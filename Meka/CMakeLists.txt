@@ -1,5 +1,5 @@
 # ==============================================================================
-# 1. EXTERNAL DEPENDENCY CONFIGURATIONS (Must be set BEFORE add_subdirectory)
+# EXTERNAL DEPENDENCY CONFIGURATIONS
 # ==============================================================================
 
 # Assimp Options
@@ -22,7 +22,7 @@ set(YAML_CPP_BUILD_TESTS OFF CACHE BOOL "" FORCE)
 set(YAML_CPP_BUILD_TOOLS OFF CACHE BOOL "" FORCE)
 
 # ==============================================================================
-# 2. ADD EXTERNAL LIBRARIES
+# ADD EXTERNAL LIBRARIES
 # ==============================================================================
 
 # GLM (Header-only target)
@@ -53,7 +53,7 @@ include("${PHYSICS_REPO_ROOT}/Jolt/Jolt.cmake")
 target_link_libraries(ImGui PRIVATE glfw)
 
 # ==============================================================================
-# 3. DEFINE MEKA STATIC LIBRARY
+# DEFINE MEKA STATIC LIBRARY
 # ==============================================================================
 
 add_library(Meka STATIC)
@@ -111,7 +111,7 @@ endif()
 target_precompile_headers(Meka PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/src/mekaPCH.hpp")
 
 # ==============================================================================
-# 4. DEPENDENCY OPTIMIZER & TARGET LINKING
+# DEPENDENCY OPTIMIZER & TARGET LINKING
 # ==============================================================================
 
 # Force optimization on third-party libraries so debug runs remain fast

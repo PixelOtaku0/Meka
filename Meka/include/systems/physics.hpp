@@ -118,7 +118,7 @@ namespace mk {
     private:
         // TODO: Find less abitrary values to use when initializing the physics world
 
-        TempAllocatorImpl temp_allocator = TempAllocatorImpl( MiB(10) );
+        TempAllocatorImpl temp_allocator = TempAllocatorImpl( MiB(4) );
 
         JobSystemThreadPool job_system = JobSystemThreadPool(cMaxPhysicsJobs, cMaxPhysicsBarriers, std::max(thread::hardware_concurrency() - 1, 1U));
 
@@ -136,8 +136,8 @@ namespace mk {
         BodyActivationListenerImpl body_activation_listener;
         ContactListenerImpl contact_listener;
 
-        BodyID floor_id = {};
-        BodyID sphere_id = {};
+        // BodyID floor_id = {};
+        // BodyID sphere_id = {};
     };
 
     /*
@@ -147,6 +147,11 @@ namespace mk {
         friend class Application;
     public:
 
+        static BodyInterface& getBodyInterface();
+
+        static BodyID createBody();
+        static void destroyBody(BodyID id);
+    
         static void update(f32 dt);
         static void drawBodies();
 	

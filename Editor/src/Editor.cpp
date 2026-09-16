@@ -243,7 +243,7 @@ namespace mk {
 			Renderer::submitModel(e, e == m_context.selectedEntity);
 		}
 		
-		// PhysicsManager::drawBodies();
+		PhysicsManager::drawBodies();
 		
 		Renderer::end();
 

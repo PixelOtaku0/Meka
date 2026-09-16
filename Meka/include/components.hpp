@@ -11,15 +11,17 @@ namespace mk {
 	// These act like a your 'eyes' in the game world. It contains the FOV, clipping info, projection, etc. all required for the renderer to know what to draw and from what vantage point.
 	struct CameraComponent {
 
-		bool delta			= false;
-		bool is_primary		= false;
-		bool is_movable		= false;
-		bool is_rotatable	= false;
+		bool delta			= false;		// have any of the camera properties changed?
+		bool is_ortho		= false;		// is the camera orthographic?
+		bool is_primary		= false;		// is this the primary camera?
+		bool is_movable		= false;		// is this camera moveable by the editor's camera controller?
+		bool is_rotatable	= false;		// is this camera rotatable by the editor's camera controller?
 
-		f32 asp				= 1.0f;
-		f32 fov				= 60.0f;
-		f32 near_clip		= 0.1f;
-		f32 far_clip		= 1000.0f;
+		f32 asp				= 1.0f;			// the aspect ratio of the camera (width / height)
+		f32 fov				= 60.0f;		// the field of view (in degrees)
+		f32 zoom			= 1.0f;			// the zoom/height of the camera (orthographic camera)
+		f32 near_clip		= 0.1f;			// the near clipping plane
+		f32 far_clip		= 100.0f;		// the far clipping plane
 		
 		mat4 GetProj();
 		
@@ -35,10 +37,11 @@ namespace mk {
 
 	// Used to give a name that is not necesserily universally unique. Added by default
 	struct TagComponent {
-		str tag = "Unnamed";
+
+		str tag = "Unnamed";				// the name of the entity, it does not need to be unique
 
 		TagComponent() = default;
-		TagComponent(const str& tag);
+		TagComponent(const str& tag) : tag(tag) {}
 	};
 
 	// Used to establish relationships within the scene heirarchy.
@@ -52,6 +55,8 @@ namespace mk {
 
 	// This describes 'where' and object is in space, it's orientation as well as it's scale.
 	struct TransformComponent {
+
+		// the transformations
 		vec3 position = vec3(0.0f);
 		quat orientation = quat(1.0f, 0.0f, 0.0f, 0.0f);
 		vec3 scale = vec3(1.0f);
@@ -60,21 +65,21 @@ namespace mk {
 		vec3 eulerCache = vec3(0.0f, 0.0f, 0.0f);
 
 		TransformComponent() = default;
-		TransformComponent(const vec3& pos, const quat& orientation, const vec3& scale);
+		TransformComponent(const vec3& pos, const quat& orientation, const vec3& scale) : position(pos), orientation(orientation), scale(scale) {}
 	};
 
 
 	// Serves as a form of lighting for the scene
 	struct LightComponent {
 		
-		u32 type			= 0;				// { 0: DIRECTIONAL_LIGHT, 1: POINT_LIGHT, 2: SPOT_LIGHT }
-		bool enabled		= true;
+		u32 type			= 0;				// the light type, 0 = DIRECTIONAL, 1 = POINT, and 2 = SPOT
+		bool enabled		= true;				// should the light have an affect on the scene?
 
-		float intensity		= 0.0f;
-		float halfAngle		= 0.0f;
-		float range			= 0.0f;
+		float intensity		= 0.0f;				// the strength of the light
+		float halfAngle		= 0.0f;				// the half angle of the spot light cone (spot light)
+		float range			= 0.0f;				// the maximum distance the light can affect
 
-		vec3 color			= vec3(0.0f);
+		vec3 color			= vec3(0.0f);		// the color of the light
 
 		LightComponent() = default;
 	};
@@ -82,34 +87,41 @@ namespace mk {
 
 	// The 'visible skin' of the entity. This holds references to 3D geometry, textures, etc. that the renderer uses to draw the object on the screen.
 	struct ModelComponent {
-		AssetHandle handle = {};
+		
+		AssetHandle handle = {};				// the handle of the model in the asset manager
 
 		ModelComponent() = default;
-		ModelComponent(const AssetHandle& handle);
+		ModelComponent(const AssetHandle& handle) : handle(handle) {}
 	};
 
 
 	// ...
 	struct BodyComponent {
-		BodyID bodyID = {};
+
+		BodyID bodyID = {};						// the handle of the Jolt Body attached to the entity
 
 		BodyComponent() = default;
+		~BodyComponent();
 	};
 
 
 	// ...
-	struct CollisionShapeComponent {
+	struct ColliderComponent {
 
 		enum class CollisionShape {
+			NONE,
 			SPHERE,
 			BOX,
 			CAPSULE,
 			CYLINDER,
 			HEIGHTMAP,
-			PLANE
+			PLANE,
 		};
 
-		CollisionShapeComponent() = default;
+		CollisionShape shape = CollisionShape::NONE;
+		Shape* collider = nullptr;
+
+		ColliderComponent() = default;
 	};
 
 
