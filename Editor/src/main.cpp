@@ -8,9 +8,9 @@ i32 main(i32 argc, char** argv) {
 	ASSERT((std::filesystem::exists(path(argv[1]) / ".meka")), "Expected the first arguement to be a valid project path. Try ./executable.exe <path to project>");
 
 	mk::AppSpec spec = {};
-	spec.Title = "Test";
-	spec.Width = 1280;
-	spec.Height = 720;
+	spec.Title = "Editor";
+	spec.Width = 800;
+	spec.Height = 600;
 	spec.ProjectPath = path(argv[1]).lexically_normal();
 
 	// Init, Run, and Shutdown Application

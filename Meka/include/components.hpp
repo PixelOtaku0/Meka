@@ -100,7 +100,7 @@ namespace mk {
 
 		BodyID bodyID = {};						// the handle of the Jolt Body attached to the entity
 
-		BodyComponent() = default;
+		BodyComponent();
 		~BodyComponent();
 	};
 

@@ -27,6 +27,7 @@ namespace mk {
 			// End Table
 			ImGui::EndTable();
 		}
+		// println("calling TreePop in {} at {}", __FILE__, __LINE__);
 		ImGui::PopID();
 
 		return result;
@@ -55,6 +56,8 @@ namespace mk {
 			// End Table
 			ImGui::EndTable();
 		}
+
+		// println("calling TreePop in {} at {}", __FILE__, __LINE__);
 		ImGui::PopID();
 
 		return result;
@@ -95,6 +98,8 @@ namespace mk {
 			// End Table
 			ImGui::EndTable();
 		}
+
+		// println("calling TreePop in {} at {}", __FILE__, __LINE__);
 		ImGui::PopID();
 
 		return result;
@@ -131,6 +136,8 @@ namespace mk {
 			// End Table
 			ImGui::EndTable();
 		}
+
+		// println("calling TreePop in {} at {}", __FILE__, __LINE__);
 		ImGui::PopID();
 
 		return result;
@@ -160,6 +167,8 @@ namespace mk {
 			// End Table
 			ImGui::EndTable();
 		}
+
+		// println("calling TreePop in {} at {}", __FILE__, __LINE__);
 		ImGui::PopID();
 
 		return result;
@@ -195,6 +204,7 @@ namespace mk {
 			ImGui::EndTable();
 		}
 
+		// println("calling TreePop in {} at {}", __FILE__, __LINE__);
 		ImGui::PopID();
 
 		return result;
@@ -266,6 +276,7 @@ namespace mk {
 			}
 
 		// The end
+		// println("calling TreePop in {} at {}", __FILE__, __LINE__);
 		ImGui::PopID();
 
 		return result;

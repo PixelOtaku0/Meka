@@ -197,7 +197,7 @@ void main() {
 
 	// Do Normal Mapping
 	if (mat.hasNormalTexture) {
-		mat3 TBN = mat3(normalize(inTangent), normalize(-inBitangent), normalize(inNormal));
+		mat3 TBN = mat3(normalize(inTangent), normalize(inBitangent), normalize(inNormal));
 
 		vec3 n = texture(mat.normalTexture, inUV).xyz;										// get the normal at the current UV
 		n = n * 2.0 - 1.0;																	// expand the normal
@@ -206,7 +206,7 @@ void main() {
 	}
 	// Do Bump Mapping
 	else if (mat.hasBumpTexture) {
-		mat3 TBN = mat3(normalize(inTangent), normalize(-inBitangent), normalize(inNormal));
+		mat3 TBN = mat3(normalize(inTangent), normalize(inBitangent), normalize(inNormal));
 
 		float hC = texture(mat.bumpTexture, inUV).r * mat.bumpIntensity;					// sample bumMap at the current UV to get the height
 		float hU = textureOffset(mat.bumpTexture, inUV, ivec2(1, 0)).r * mat.bumpIntensity;	// sample bumMap at the current UV int the U direction to get the height

@@ -1,4 +1,5 @@
 #include <components.hpp>
+#include <utils.hpp>
 
 namespace mk {
 	
@@ -11,8 +12,11 @@ namespace mk {
 		return m_projection;
 	}
 
+	BodyComponent::BodyComponent() {
+		println("constructing BodyComponent");
+	}
 	BodyComponent::~BodyComponent() {
-		
+		println("destroying BodyComponent");
 	}
 
 } // mk

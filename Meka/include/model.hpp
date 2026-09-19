@@ -46,10 +46,10 @@ namespace mk {
 		
 		// AssetHandle shader;	TODO: Implement a custom shader thingy
 
-		vec4 ambientColor		= vec4(0.0f);
-		vec4 emissiveColor		= vec4(0.0f);
-		vec4 diffuseColor		= vec4(1.0f);
-		vec4 specularColor		= vec4(1.0f);
+		vec4 ambientColor		= { 0.05f, 0.05f, 0.05f, 1.00f };
+		vec4 emissiveColor		= { 0.00f, 0.00f, 0.00f, 1.00f };
+		vec4 diffuseColor		= { 1.00f, 1.00f, 1.00f, 1.00f };
+		vec4 specularColor		= { 1.00f, 1.00f, 1.00f, 1.00f };
 		
 		Material() = default;
 		static Ref<Material> Create(const MaterialCreateConfig& createConfig);
@@ -79,10 +79,10 @@ namespace mk {
 		AssetHandle bumpTexture = {};
 		AssetHandle opacityTexture = {};
 
-		vec4 ambientColor = vec4(0.0f);
-		vec4 emissiveColor = vec4(0.0f);
-		vec4 diffuseColor = vec4(1.0f);
-		vec4 specularColor = vec4(1.0f);
+		vec4 ambientColor		= { 0.05f, 0.05f, 0.05f, 1.00f };
+		vec4 emissiveColor		= { 0.00f, 0.00f, 0.00f, 1.00f };
+		vec4 diffuseColor		= { 1.00f, 1.00f, 1.00f, 1.00f };
+		vec4 specularColor		= { 1.00f, 1.00f, 1.00f, 1.00f };
 	};
 
 

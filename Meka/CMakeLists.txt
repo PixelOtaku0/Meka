@@ -102,9 +102,9 @@ target_compile_definitions(Meka PUBLIC
 # Debug vs Release Flag Setup
 if(CMAKE_BUILD_TYPE STREQUAL "Debug")
     target_compile_definitions(Meka PUBLIC __DEBUG__)
-    target_compile_options(Meka PRIVATE -g )
+    # target_compile_options(Meka PRIVATE -g )
 else()
-    target_compile_options(Meka PRIVATE -s )
+    # target_compile_options(Meka PRIVATE -s )
 endif()
 
 # Precompiled Header
@@ -117,7 +117,7 @@ target_precompile_headers(Meka PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/src/mekaPCH.h
 # Force optimization on third-party libraries so debug runs remain fast
 function(optimize_third_party target_name)
     if(TARGET ${target_name})
-        target_compile_options(${target_name} PRIVATE -O2)
+        # target_compile_options(${target_name} PRIVATE -O2)
     endif()
 endfunction()
 

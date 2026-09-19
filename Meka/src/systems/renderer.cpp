@@ -13,6 +13,8 @@
 
 // TODO: Add a decal thingy for particles and 3D in-game UI.
 
+#pragma region SHADERS
+
 static const char* LineShader = R"(
 #type vertex
 layout (location = 0) in vec3 inPosition;
@@ -38,6 +40,7 @@ layout (location = 1) out vec4 brightCol;
 void main() {
 	fragCol	= vec4(inColor, 1.0);
 })";
+
 
 static const char* BloomShader = R"(
 #type vertex
@@ -79,6 +82,7 @@ void main() {
 	fragCol	= vec4(outCol, 1.0);
 })";
 
+
 static const char* PostProcessShader = R"(
 #type vertex
 layout (location = 0) in vec2 inPosition;
@@ -113,6 +117,7 @@ void main() {
 	fragCol	= vec4(outCol, 1.0);
 
 })";
+
 
 static const char* DirectLightShaderSource = R"(
 #type vertex
@@ -285,6 +290,7 @@ void main() {
 	brightCol = ( dot(fragCol.rgb, vec3(0.2126, 0.7152, 0.0722) ) > 1.0) ? vec4(fragCol.rgb, 1.0) : vec4(0.0, 0.0, 0.0, 1.0);
 })";
 
+
 static const char* LightVolumeShaderSource = R"(
 #type vertex
 layout (location = 0) in vec3 inPosition;
@@ -421,8 +427,7 @@ void main() {
 	// ================= GET STUFF FROM G-BUFFER ================
 	vec4 diffuse = texture(gDiffuse, UV);
 	vec4 specular = texture(gSpecular, UV);
-	vec4 lightAccum = texture(gLightAccum, UV);
-	float specularPower = min(max(pow(2.0, specular.a * 10.5), 0.0), 256.0);	// unpack specularPower
+	float specularPower = min(max(0.0, pow(2.0, specular.a * 10.5)), 256.0);	// unpack specularPower
 
 	// ==================== COMPUTE LIGHTING ====================
 	vec3 P = viewPos.xyz / viewPos.w;
@@ -447,9 +452,12 @@ void main() {
 	specular *= vec4( lighting.specular, 1.0 );	
 
 	// ==================== OUTPUT TO TEXTURES ===================
-	fragCol	= vec4(( lightAccum + diffuse + specular ).rgb, 1.0);
+	fragCol	= vec4(( diffuse + specular ).rgb, 1.0);
 	brightCol = ( dot(fragCol.rgb, vec3(0.2126, 0.7152, 0.0722) ) > 1.0) ? vec4(fragCol.rgb, 1.0) : vec4(0.0, 0.0, 0.0, 1.0);
 })";
+
+
+#pragma endregion SHADERS
 
 namespace mk {
 
@@ -870,7 +878,7 @@ namespace mk {
 			ProfileScope("Post Process Pass - BLOOM");
 
 			bool firstIteration = true;
-			constexpr u32 amount = 2;
+			constexpr u32 amount = 4;
 			
 			Window::setViewport(BloomSize.x, BloomSize.y);
 			

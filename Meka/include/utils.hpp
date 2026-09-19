@@ -46,12 +46,12 @@ namespace mk {
             const u8* bytes = (const u8*)&obj;
             u64 size = sizeof(T);
 
-            println("{}========== {} | {} bytes =========={}", CYAN, name, size, RESET);
+            println("{}========== {} | {} bytes =========={}", TERM_CYAN, name, size, TERM_RESET);
 
             for (u64 i = 0; i < size; ++i) {
                 if (i % 4 == 0) print(" ");
 
-                const char* color = GRAY;
+                const char* color = TERM_GRAY;
                 for (auto& f : fields) {
                     if (i >= f.offset && i < f.offset + f.size) {
                         color = f.color;
@@ -59,7 +59,7 @@ namespace mk {
                     }
                 }
 
-                print("{}{:08b}{}", color, bytes[i], RESET);
+                print("{}{:08b}{}", color, bytes[i], TERM_RESET);
                 if ((i + 1) % 16 == 0) println("");
 
             }
@@ -67,9 +67,9 @@ namespace mk {
 
             println("\nLegend:");
             for (auto& f : fields) {
-                println("{}@{} {} [{}..{}]", f.color, RESET, f.name, f.offset, f.offset + f.size - 1);
+                println("{}@{} {} [{}..{}]", f.color, TERM_RESET, f.name, f.offset, f.offset + f.size - 1);
             }
-            println("{}@{} Padding\n", GRAY, RESET);
+            println("{}@{} Padding\n", TERM_GRAY, TERM_RESET);
 
         }
 

@@ -22,18 +22,23 @@ namespace mk {
 		treeNodeFlags |= (node.children.empty() ? ImGuiTreeNodeFlags_Leaf | ImGuiTreeNodeFlags_NoTreePushOnOpen : 0);	// Should have a tree if the entity has children.
 
 		// The node can only be expanded if this is not empty.
-		bool treeOpened = ImGui::TreeNodeEx((void*)(u64)(u32)e, treeNodeFlags, "%s", tag.c_str()) && !node.children.empty();
+		u32 id = (u32)e;
+		bool treeOpened = ImGui::TreeNodeEx((void*)(u64)id, treeNodeFlags, "%s", tag.c_str()) && !node.children.empty();
 
 		// select the entity on right click.
 		if (ImGui::IsItemClicked(ImGuiMouseButton_Left)) context->selectedEntity = e;
 
 		// open popup on left click.
-		const char* popupID = str("EntityOptionsPopup" + std::to_string(static_cast<uint32_t>(e))).c_str();
-		if (ImGui::IsItemClicked(ImGuiMouseButton_Right)) ImGui::OpenPopup(popupID);
+		str popupIDstr = std::format("EntityOptionsPopup_{}", id);
+		const char* popupID = popupIDstr.c_str();
+
+		if (ImGui::IsItemClicked(ImGuiMouseButton_Right)) {
+			ImGui::OpenPopup(popupID);
+		}
 		if (ImGui::BeginPopup(popupID)) {
 
 			// list of components.
-			
+
 			// TODO: Find a better way to do this, also add more options as necessary
 			str AddChildText = str(ICON_FA_PLUS) + " Add Child";
 			str DeleteText = str(ICON_FA_TRASH) + " Delete";
@@ -46,7 +51,7 @@ namespace mk {
 
 			// options list window.
 			if (ImGui::BeginChild("ComponentList", ImVec2(320, 240))) {
-				
+
 				// iterate over all the presets and pick something
 				for (i32 i = 0; i < 2; i++) {
 					if (ImGui::Selectable(options[i], selected)) {
@@ -70,6 +75,7 @@ namespace mk {
 		// draw children if the tree is opened
 		if (treeOpened) {
 			for (auto& child : node.children) drawNode(context, child);
+			// println("calling TreePop in {} at {}", __FILE__, __LINE__);
 			ImGui::TreePop();
 
 		}
@@ -103,26 +109,24 @@ namespace mk {
 	}
 
 	void SceneHierarchyPanelDraw(EditorContext* context) {
-		// if (ImGui::Begin("SceneHeirachy")) {
 
-			if (ImGui::IsWindowHovered()) context->focused = Panel::SceneHeirarchy;
+		if (ImGui::IsWindowHovered()) context->focused = Panel::SceneHeirarchy;
 
-			// deselect selected entity.
-			if (ImGui::IsMouseClicked(0) && ImGui::IsWindowHovered())
-				context->selectedEntity = {};
+		// deselect selected entity.
+		if (ImGui::IsMouseClicked(0) && ImGui::IsWindowHovered())
+			context->selectedEntity = {};
 
-			// draw the scene heirarchy starting from the root node.
-			drawNode(context, context->scene->getRoot());
+		// draw the scene heirarchy starting from the root node.
+		drawNode(context, context->scene->getRoot());
 
-			// delete entities in the 'delete queue'.
-			while (!context->entityDeleteQueue.empty()) {
+		// delete entities in the 'delete queue'.
+		while (!context->entityDeleteQueue.empty()) {
 
-				// get the entity and pop it from the deletion queue.
-				Entity e = context->entityDeleteQueue.front();
-				context->entityDeleteQueue.pop_front();
-				if (e != context->scene->getRoot()) deleteNode(context, e);	// TODO: show some kind of error.
-			}
-		// } ImGui::End();
+			// get the entity and pop it from the deletion queue.
+			Entity e = context->entityDeleteQueue.front();
+			context->entityDeleteQueue.pop_front();
+			if (e != context->scene->getRoot()) deleteNode(context, e);	// TODO: show some kind of error.
+		}
 	}
 
 } // mk

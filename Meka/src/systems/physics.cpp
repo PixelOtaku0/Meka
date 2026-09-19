@@ -1,9 +1,13 @@
 #include <systems/physics.hpp>
 #include <systems/renderer.hpp>
+#include <systems/input.hpp>
 #include <utils.hpp>
 
 
 namespace mk {
+
+	static Body* body = nullptr;
+	static BodyID bodyID = {};
 
 	static constexpr Real physicsTimeStep = 0.016_r;	// TODO: I might wanna change this at some point in time
 
@@ -16,129 +20,129 @@ namespace mk {
 		char buffer[1024];
 		vsnprintf(buffer, sizeof(buffer), fmt, list);
 		va_end(list);
-		
+
 		println("{}", buffer);
 	}
 
-	#ifdef JPH_ENABLE_ASSERTS
-	static bool AssertFailedImpl(const char *expr, const char *msg, const char *file, uint line) {
+#ifdef JPH_ENABLE_ASSERTS
+	static bool AssertFailedImpl(const char* expr, const char* msg, const char* file, uint line) {
 		println("{}:{}: ({}) {}", file, line, expr, (msg != nullptr ? msg : ""));
 		return true;
 	};
-	#endif // JPH_ENABLE_ASSERTS
+#endif // JPH_ENABLE_ASSERTS
 
 
 	// ==================== ==================== ==================== ==================== ====================
 
 	bool ObjectLayerPairFilterImpl::ShouldCollide(ObjectLayer inObject1, ObjectLayer inObject2) const {
-        switch (inObject1) {
-            case Layers::NON_MOVING:    return inObject2 == Layers::MOVING; // Non moving only collides with moving
-            case Layers::MOVING:        return true; // Moving collides with everything
-            default:                    JPH_ASSERT(false);
-        }
-        return false;
+		switch (inObject1) {
+		case Layers::NON_MOVING:    return inObject2 == Layers::MOVING; // Non moving only collides with moving
+		case Layers::MOVING:        return true; // Moving collides with everything
+		default:                    JPH_ASSERT(false);
+		}
+		return false;
 	}
 
 	// ==================== ==================== ==================== ==================== ====================
 
 	BPLayerInterfaceImpl::BPLayerInterfaceImpl() {
 
-        // Create a mapping table from object to broad phase layer
-        mObjectToBroadPhase[Layers::NON_MOVING] = BroadPhaseLayers::NON_MOVING;
-        mObjectToBroadPhase[Layers::MOVING] = BroadPhaseLayers::MOVING;
-    }
+		// Create a mapping table from object to broad phase layer
+		mObjectToBroadPhase[Layers::NON_MOVING] = BroadPhaseLayers::NON_MOVING;
+		mObjectToBroadPhase[Layers::MOVING] = BroadPhaseLayers::MOVING;
+	}
 	uint BPLayerInterfaceImpl::GetNumBroadPhaseLayers() const {
 
-        return BroadPhaseLayers::NUM_LAYERS;
-    }
+		return BroadPhaseLayers::NUM_LAYERS;
+	}
 	BroadPhaseLayer	BPLayerInterfaceImpl::GetBroadPhaseLayer(ObjectLayer inLayer) const {
-        JPH_ASSERT(inLayer < Layers::NUM_LAYERS);
-        return mObjectToBroadPhase[inLayer];
-    }
+		JPH_ASSERT(inLayer < Layers::NUM_LAYERS);
+		return mObjectToBroadPhase[inLayer];
+	}
 #if defined(JPH_EXTERNAL_PROFILE) || defined(JPH_PROFILE_ENABLED)
-        const char* BPLayerInterfaceImpl::GetBroadPhaseLayerName(BroadPhaseLayer inLayer) const {
-            switch ((BroadPhaseLayer::Type)inLayer) {
-                case (BroadPhaseLayer::Type)BroadPhaseLayers::NON_MOVING:	return "NON_MOVING";
-                case (BroadPhaseLayer::Type)BroadPhaseLayers::MOVING:		return "MOVING";
-                default:													JPH_ASSERT(false); return "INVALID";
-            }
-        }
+	const char* BPLayerInterfaceImpl::GetBroadPhaseLayerName(BroadPhaseLayer inLayer) const {
+		switch ((BroadPhaseLayer::Type)inLayer) {
+		case (BroadPhaseLayer::Type)BroadPhaseLayers::NON_MOVING:	return "NON_MOVING";
+		case (BroadPhaseLayer::Type)BroadPhaseLayers::MOVING:		return "MOVING";
+		default:													JPH_ASSERT(false); return "INVALID";
+		}
+	}
 #endif // JPH_EXTERNAL_PROFILE || JPH_PROFILE_ENABLED
 
 	// ==================== ==================== ==================== ==================== ====================
 
 	bool ObjectVsBroadPhaseLayerFilterImpl::ShouldCollide(ObjectLayer inLayer1, BroadPhaseLayer inLayer2) const {
-    	switch (inLayer1) {
-            case Layers::NON_MOVING:        return inLayer2 == BroadPhaseLayers::MOVING;
-            case Layers::MOVING:            return true;
-            default:                        JPH_ASSERT(false);
-        }
-        return false;
-    }
+		switch (inLayer1) {
+		case Layers::NON_MOVING:        return inLayer2 == BroadPhaseLayers::MOVING;
+		case Layers::MOVING:            return true;
+		default:                        JPH_ASSERT(false);
+		}
+		return false;
+	}
 
 	// ==================== ==================== ==================== ==================== ====================
 
-	ValidateResult ContactListenerImpl::OnContactValidate(const Body &inBody1, const Body &inBody2, RVec3Arg inBaseOffset, const CollideShapeResult &inCollisionResult) {
-        // println("Contact validate callback");
-        return ValidateResult::AcceptAllContactsForThisBodyPair;	// Allows you to ignore a contact before it is created (using layers to not make objects collide is cheaper!)
-    }
-	void ContactListenerImpl::OnContactAdded(const Body &inBody1, const Body &inBody2, const ContactManifold &inManifold, ContactSettings &ioSettings) {
-        // println("A contact was added");
-    }
-	void ContactListenerImpl::OnContactPersisted(const Body &inBody1, const Body &inBody2, const ContactManifold &inManifold, ContactSettings &ioSettings) {
-        // println("A contact was persisted");
-    }
-	void ContactListenerImpl::OnContactRemoved(const SubShapeIDPair &inSubShapePair) {
-        // println("A contact was removed");
-    }
+	ValidateResult ContactListenerImpl::OnContactValidate(const Body& inBody1, const Body& inBody2, RVec3Arg inBaseOffset, const CollideShapeResult& inCollisionResult) {
+		// println("Contact validate callback");
+		return ValidateResult::AcceptAllContactsForThisBodyPair;	// Allows you to ignore a contact before it is created (using layers to not make objects collide is cheaper!)
+	}
+	void ContactListenerImpl::OnContactAdded(const Body& inBody1, const Body& inBody2, const ContactManifold& inManifold, ContactSettings& ioSettings) {
+		// println("A contact was added");
+	}
+	void ContactListenerImpl::OnContactPersisted(const Body& inBody1, const Body& inBody2, const ContactManifold& inManifold, ContactSettings& ioSettings) {
+		// println("A contact was persisted");
+	}
+	void ContactListenerImpl::OnContactRemoved(const SubShapeIDPair& inSubShapePair) {
+		// println("A contact was removed");
+	}
 
 	// ==================== ==================== ==================== ==================== ====================
 
-	void BodyActivationListenerImpl::OnBodyActivated(const BodyID &inBodyID, uint64 inBodyUserData) {
-        // println("A body got activated");
-    }
-	void BodyActivationListenerImpl::OnBodyDeactivated(const BodyID &inBodyID, uint64 inBodyUserData) {
-        // println("A body went to sleep");
-    }
+	void BodyActivationListenerImpl::OnBodyActivated(const BodyID& inBodyID, uint64 inBodyUserData) {
+		// println("A body got activated");
+	}
+	void BodyActivationListenerImpl::OnBodyDeactivated(const BodyID& inBodyID, uint64 inBodyUserData) {
+		// println("A body went to sleep");
+	}
 
 	// ==================== ==================== ==================== ==================== ====================
-	
-    DebugRendererImpl::DebugRendererImpl() {
+
+	DebugRendererImpl::DebugRendererImpl() {
 		Initialize();
 	}
-    void DebugRendererImpl::DrawLine(JPH::RVec3Arg inFrom, JPH::RVec3Arg inTo, JPH::ColorArg inColor) {
+	void DebugRendererImpl::DrawLine(JPH::RVec3Arg inFrom, JPH::RVec3Arg inTo, JPH::ColorArg inColor) {
 
-		vec3 v1 = vec3( inFrom.GetX(), inFrom.GetY(), inFrom.GetZ() );
-		vec3 v2 = vec3( inTo.GetX(), inTo.GetY(), inTo.GetZ() );
+		vec3 v1 = vec3(inFrom.GetX(), inFrom.GetY(), inFrom.GetZ());
+		vec3 v2 = vec3(inTo.GetX(), inTo.GetY(), inTo.GetZ());
 
 		Vec4 jc = inColor.ToVec4();
-		vec3 col = vec3( jc.GetX(), jc.GetY(), jc.GetZ() );
+		vec3 col = vec3(jc.GetX(), jc.GetY(), jc.GetZ());
 
 		Renderer::drawLine(v1, v2, col);
 	}
-    void DebugRendererImpl::DrawTriangle(JPH::RVec3Arg inV1, JPH::RVec3Arg inV2, JPH::RVec3Arg inV3, JPH::ColorArg inColor, ECastShadow inCastShadow) {
-		
-		vec3 v1 = vec3( inV1.GetX(), inV1.GetY(), inV1.GetZ() );
-		vec3 v2 = vec3( inV2.GetX(), inV2.GetY(), inV2.GetZ() );
-		vec3 v3 = vec3( inV3.GetX(), inV3.GetY(), inV3.GetZ() );
+	void DebugRendererImpl::DrawTriangle(JPH::RVec3Arg inV1, JPH::RVec3Arg inV2, JPH::RVec3Arg inV3, JPH::ColorArg inColor, ECastShadow inCastShadow) {
+
+		vec3 v1 = vec3(inV1.GetX(), inV1.GetY(), inV1.GetZ());
+		vec3 v2 = vec3(inV2.GetX(), inV2.GetY(), inV2.GetZ());
+		vec3 v3 = vec3(inV3.GetX(), inV3.GetY(), inV3.GetZ());
 
 		Vec4 jc = inColor.ToVec4();
-		vec3 col = vec3( jc.GetX(), jc.GetY(), jc.GetZ() );
-		
+		vec3 col = vec3(jc.GetX(), jc.GetY(), jc.GetZ());
+
 		Renderer::drawLine(v1, v2, col);
 		Renderer::drawLine(v2, v3, col);
 		Renderer::drawLine(v3, v1, col);
 	}
-    void DebugRendererImpl::DrawText3D(JPH::RVec3Arg inPosition, const string_view &inString, JPH::ColorArg inColor, float inHeight) {
+	void DebugRendererImpl::DrawText3D(JPH::RVec3Arg inPosition, const string_view& inString, JPH::ColorArg inColor, float inHeight) {
 		// ...
 	}
 
 	// ==================== ==================== ==================== ==================== ====================
-    
 
-	
-    PhysicsWorld::PhysicsWorld() {
-		
+
+
+	PhysicsWorld::PhysicsWorld() {
+
 		// initialize physics system
 		physics_system.Init(
 			cMaxBodies,
@@ -165,15 +169,15 @@ namespace mk {
 
 		physics_system.OptimizeBroadPhase();
 		*/
-	
+
 	}
-    PhysicsWorld::~PhysicsWorld() {
+	PhysicsWorld::~PhysicsWorld() {
 		/*
 		BodyInterface &body_interface = physics_system.GetBodyInterface();
-	
+
 		body_interface.RemoveBody(sphere_id);
 		body_interface.DestroyBody(sphere_id);
-	
+
 		body_interface.RemoveBody(floor_id);
 		body_interface.DestroyBody(floor_id);
 		*/
@@ -190,13 +194,13 @@ namespace mk {
 
 		m_instance = new PhysicsManager();
 
-        // Initialize Jolt
-        RegisterDefaultAllocator();
-        Trace = TraceImpl;
-        JPH_IF_ENABLE_ASSERTS(AssertFailed = AssertFailedImpl;)
+		// Initialize Jolt
+		RegisterDefaultAllocator();
+		Trace = TraceImpl;
+		JPH_IF_ENABLE_ASSERTS(AssertFailed = AssertFailedImpl;)
 
-        Factory::sInstance = new Factory();
-        RegisterTypes();
+			Factory::sInstance = new Factory();
+		RegisterTypes();
 
 		m_instance->m_physicsWorld = MakeScoped<PhysicsWorld>();
 		m_instance->m_debugRenderer = MakeScoped<DebugRendererImpl>();
@@ -204,30 +208,30 @@ namespace mk {
 
 	void PhysicsManager::Shutdown() {
 		if (!m_instance) return;
-			
+
 		m_instance->m_physicsWorld = nullptr;
 
-        // Uninitialize Jolt
-        UnregisterTypes();
-        delete Factory::sInstance;
-        Factory::sInstance = nullptr;
+		// Uninitialize Jolt
+		UnregisterTypes();
+		delete Factory::sInstance;
+		Factory::sInstance = nullptr;
 
 		delete m_instance;
 		m_instance = nullptr;
 	}
-	
+
 	BodyInterface& PhysicsManager::getBodyInterface() {
 		ASSERT(m_instance, "ERROR");
 		return m_instance->m_physicsWorld->physics_system.GetBodyInterface();
 	}
 	BodyID PhysicsManager::createBody() {
-		Body* body = getBodyInterface().CreateBody({ });
-		return ( body ) ? body->GetID() : BodyID();
+		BodyCreationSettings bodyCreationSettings(new EmptyShape(Vec3(0.0_r, 0.0_r, 0.0_r)), RVec3(0.0_r, 0.0_r, 0.0_r), Quat::sIdentity(), EMotionType::Static, Layers::NON_MOVING);
+		return getBodyInterface().CreateAndAddBody(bodyCreationSettings, EActivation::DontActivate);
 	}
 	void PhysicsManager::destroyBody(BodyID id) {
 		getBodyInterface().DestroyBody(id);
 	}
-    void PhysicsManager::update(f32 dt) {
+	void PhysicsManager::update(f32 dt) {
 		if (!m_instance) return;
 
 		// increment the accumulator by delta time

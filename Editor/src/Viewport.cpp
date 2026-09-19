@@ -49,7 +49,6 @@ namespace mk {
 			// Switch between textures
 			if (Input::IsKeyJustPressed(KEY_RIGHT)) currentTex = std::min((currentTex + 1), 9);
 			if (Input::IsKeyJustPressed(KEY_LEFT)) 	currentTex = std::max((currentTex - 1), 0);
-			if (Input::IsKeyJustPressed(KEY_SPACE)) println("Current Texture: {}{}{}", LGREEN, currentTex, RESET);
 
 			// draw framebuuffer image onto the viewport.
 			ImGui::Image(

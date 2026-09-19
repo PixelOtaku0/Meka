@@ -4,7 +4,7 @@
 
 namespace mk {
 
-	enum class EditorTheme : u8 {
+	enum class EditorTheme : u32 {
 
 		CLASSIC,
 		DARK,
@@ -12,6 +12,12 @@ namespace mk {
 		CHERRY,
 		ENEMY_MOUSE,
 		SPACE_COFFEE,
+		DARK2,
+		DRACULA,
+		DX9,
+		GRAY,
+		MOCHA,
+		PAPER_AND_INK,
 		
 		DEFAULT = CLASSIC,
 	};

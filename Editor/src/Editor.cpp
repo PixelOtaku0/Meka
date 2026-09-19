@@ -10,9 +10,6 @@
 #include <ContentBrowserPanel.hpp>
 #include <MaterialEditPanel.hpp>
 
-static f32 exposure = 1.0f;
-static f32 gamma = 2.2f;
-
 namespace mk {
 
 	void Editor::OnAttach() {
@@ -38,36 +35,20 @@ namespace mk {
 
 		// Set layout style
 		ImGuiStyle& style = ImGui::GetStyle();
-        
-        style.Alpha = 1.0f;
-        style.DisabledAlpha = 0.6f;
-        style.WindowPadding = ImVec2(8.0f, 8.0f);
-        style.WindowRounding = 0.0f;
-        style.WindowBorderSize = 1.0f;
-        style.WindowMinSize = ImVec2(32.0f, 32.0f);
-        style.WindowTitleAlign = ImVec2(0.0f, 0.5f);
-        style.WindowMenuButtonPosition = ImGuiDir_Left;
-        style.ChildRounding = 0.0f;
-        style.ChildBorderSize = 1.0f;
-        style.PopupRounding = 0.0f;
-        style.PopupBorderSize = 1.0f;
-        style.FramePadding = ImVec2(4.0f, 3.0f);
-        style.FrameRounding = 0.0f;
-        style.FrameBorderSize = 0.0f;
-        style.ItemSpacing = ImVec2(8.0f, 4.0f);
-        style.ItemInnerSpacing = ImVec2(4.0f, 4.0f);
-        style.CellPadding = ImVec2(4.0f, 2.0f);
-        style.IndentSpacing = 21.0f;
-        style.ColumnsMinSpacing = 6.0f;
-        style.ScrollbarSize = 14.0f;
-        style.ScrollbarRounding = 9.0f;
-        style.GrabMinSize = 10.0f;
-        style.GrabRounding = 0.0f;
-        style.TabRounding = 4.0f;
-        style.TabBorderSize = 0.0f;
-        style.ColorButtonPosition = ImGuiDir_Left;
-        style.ButtonTextAlign = ImVec2(0.5f, 0.5f);
-        style.SelectableTextAlign = ImVec2(0.0f, 0.0f);
+
+		style.WindowPadding = ImVec2(10.0f, 10.0f);
+		style.FramePadding = ImVec2(6.0f, 4.0f);
+		style.ItemSpacing = ImVec2(8.0f, 6.0f);
+		style.ScrollbarSize = 14.0f;
+		style.GrabMinSize = 12.0f;
+		style.WindowRounding = 6.0f;
+		style.FrameRounding = 4.0f;
+		style.PopupRounding = 4.0f;
+		style.ScrollbarRounding = 12.0f;
+		style.GrabRounding = 4.0f;
+		style.TabRounding = 4.0f;
+		style.WindowBorderSize = 1.0f;
+		style.FrameBorderSize = 1.0f;
 
 		// Set theme
 		setTheme();
@@ -220,29 +201,29 @@ namespace mk {
 		glClear(GL_COLOR_BUFFER_BIT);
 
 		FrameData data = {};
-		data.eye		= m_camController.getPos();
-		data.proj		= m_camController.getProj();
-		data.view		= m_camController.getView();
-		data.minBound	= m_context.minBound;
-		data.maxBound	= m_context.maxBound;
-		data.exposure	= exposure;
-		data.gamma		= gamma;
+		data.eye = m_camController.getPos();
+		data.proj = m_camController.getProj();
+		data.view = m_camController.getView();
+		data.minBound = m_context.minBound;
+		data.maxBound = m_context.maxBound;
+		data.exposure = 2.5f;
+		data.gamma = 0.5f;
 
 		// draw stuff
 		Renderer::begin(data);
 
 		for (auto [id, transformComponent, lightComponent] : m_context.scene->get().view<TransformComponent, LightComponent>().each()) {
-			Entity e = {id, m_context.scene.get()};
+			Entity e = { id, m_context.scene.get() };
 			Renderer::submitLight(e);
 		}
 
 		for (auto [id, transformComponent, modelComponent] : m_context.scene->get().view<TransformComponent, ModelComponent>().each()) {
-			Entity e = {id, m_context.scene.get()};
+			Entity e = { id, m_context.scene.get() };
 			Renderer::submitModel(e, e == m_context.selectedEntity);
 		}
-		
+
 		PhysicsManager::drawBodies();
-		
+
 		Renderer::end();
 
 	}
@@ -296,12 +277,18 @@ namespace mk {
 
 				// 'theme' menu
 				if (ImGui::BeginMenu("theme")) {
-					if (ImGui::MenuItem("classic")) setTheme(EditorTheme::CLASSIC);
-					if (ImGui::MenuItem("dark")) setTheme(EditorTheme::DARK);
-					if (ImGui::MenuItem("light")) setTheme(EditorTheme::LIGHT);
-					if (ImGui::MenuItem("cherry")) setTheme(EditorTheme::CHERRY);
-					if (ImGui::MenuItem("enemy_mouse")) setTheme(EditorTheme::ENEMY_MOUSE);
-					if (ImGui::MenuItem("space_coffee")) setTheme(EditorTheme::SPACE_COFFEE);
+					if (ImGui::MenuItem("CLASSIC")) 		setTheme(EditorTheme::CLASSIC);
+					if (ImGui::MenuItem("DARK")) 			setTheme(EditorTheme::DARK);
+					if (ImGui::MenuItem("LIGHT")) 			setTheme(EditorTheme::LIGHT);
+					if (ImGui::MenuItem("CHERRY")) 			setTheme(EditorTheme::CHERRY);
+					if (ImGui::MenuItem("ENEMY_MOUSE")) 	setTheme(EditorTheme::ENEMY_MOUSE);
+					if (ImGui::MenuItem("SPACE_COFFEE")) 	setTheme(EditorTheme::SPACE_COFFEE);
+					if (ImGui::MenuItem("DARK2")) 			setTheme(EditorTheme::DARK2);
+					if (ImGui::MenuItem("DRACULA")) 		setTheme(EditorTheme::DRACULA);
+					if (ImGui::MenuItem("DX9")) 			setTheme(EditorTheme::DX9);
+					if (ImGui::MenuItem("GRAY")) 			setTheme(EditorTheme::GRAY);
+					if (ImGui::MenuItem("MOCHA")) 			setTheme(EditorTheme::MOCHA);
+					if (ImGui::MenuItem("PAPER_AND_INK")) 	setTheme(EditorTheme::PAPER_AND_INK);
 					ImGui::EndMenu();
 				}
 
@@ -313,11 +300,8 @@ namespace mk {
 				ImGui::EndMenuBar();
 			}
 
-			if (ImGui::Begin("Test")) {
-				ImGui::DragFloat("exposure", &exposure, 0.1f);
-				ImGui::DragFloat("gamma", &gamma, 0.1f);
-			}
-			ImGui::End();
+			// Demo window
+			ImGui::ShowDemoWindow();
 
 			// Draw the panels
 			m_editorPanelManager.drawAll(&m_context);

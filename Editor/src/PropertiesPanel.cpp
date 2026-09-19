@@ -47,6 +47,7 @@ namespace mk {
 				}
 
 				if (func && !componentRemoved) func(e, component);
+				// println("calling TreePop in {} at {}", __FILE__, __LINE__);
 				ImGui::TreePop();
 			}
 		}
@@ -214,7 +215,7 @@ namespace mk {
 				bool selected = false;
 
 				// component list window.
-				if (ImGui::BeginChild("ComponentList")) {
+				if (ImGui::BeginChild("ComponentList", ImVec2(320, 240))) {
 					
 					// iterate over all the presets and pick something
 					for (i32 i = 0; i < 5; i++) {
