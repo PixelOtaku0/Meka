@@ -18,7 +18,7 @@ namespace mk {
 
 		// Font Stuff
 		ImGuiIO& io = ImGui::GetIO(); (void)io;
-		f32 baseFontSize = 18.0f;
+		f32 baseFontSize = 16.0f;
 		f32 iconFontSize = baseFontSize * 2.0f / 3.0f;
 
 		// Load font
@@ -194,7 +194,7 @@ namespace mk {
 
 		// Update 
 		m_camController.update(m_context.scene, dt);
-		// PhysicsManager::update(dt);
+		PhysicsManager::update(m_context.scene, dt);
 
 		// Clear default frame buffer attachments.
 		glClearColor(0.0f, 0.0f, 0.0f, 1.0f);

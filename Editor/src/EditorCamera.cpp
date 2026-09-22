@@ -97,12 +97,20 @@ namespace mk {
 		m_view = glm::lookAt(activeTransform->position, activeTransform->position + m_forward, m_up);
 	}
 
-	void EditorCamController::updateAspect(Ref<Scene> scene, f32 asp) {
+	void EditorCamController::updateAspect(Ref<Scene> scn, vec2 oldSize, vec2 newSize) {
+
+		f32 asp = newSize.x / newSize.y;	// the new aspect ratio
+		f32 dh = newSize.y / oldSize.y;		// ratio between old and new height
+
+		// update editor camera
 		m_camera.asp = asp;
+		m_camera.zoom *= dh;
 		m_camera.delta = true;
 
-		for (auto [entity, cam] : scene->get().view<CameraComponent>().each()) {
+		// update scene cameras
+		for (auto [entity, cam] : scn->get().view<CameraComponent>().each()) {
 			cam.asp = asp;
+			cam.zoom *= dh;
 			cam.delta = true;
 		}
 	}

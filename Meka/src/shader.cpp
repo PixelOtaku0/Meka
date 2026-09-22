@@ -182,7 +182,7 @@ namespace mk {
     
                 // Output the lines to the console
                 std::vector<str> lines = split(source.source, { '\n' });
-                for (u64 i = 0; i < lines.size(); i++) println("{:<5}{}| ", i, lines[i]);
+                for (u64 i = 0; i < lines.size(); i++) println("{:<5}|{} ", i, lines[i]);
             }
         }
 

@@ -6,9 +6,6 @@
 
 namespace mk {
 
-	static Body* body = nullptr;
-	static BodyID bodyID = {};
-
 	static constexpr Real physicsTimeStep = 0.016_r;	// TODO: I might wanna change this at some point in time
 
 	// ==================== TRACE/ASSERT FUNCTIONS ====================
@@ -112,23 +109,29 @@ namespace mk {
 	}
 	void DebugRendererImpl::DrawLine(JPH::RVec3Arg inFrom, JPH::RVec3Arg inTo, JPH::ColorArg inColor) {
 
+		// get the vertex positions
 		vec3 v1 = vec3(inFrom.GetX(), inFrom.GetY(), inFrom.GetZ());
 		vec3 v2 = vec3(inTo.GetX(), inTo.GetY(), inTo.GetZ());
 
+		// get the color
 		Vec4 jc = inColor.ToVec4();
 		vec3 col = vec3(jc.GetX(), jc.GetY(), jc.GetZ());
 
+		// draw the line
 		Renderer::drawLine(v1, v2, col);
 	}
 	void DebugRendererImpl::DrawTriangle(JPH::RVec3Arg inV1, JPH::RVec3Arg inV2, JPH::RVec3Arg inV3, JPH::ColorArg inColor, ECastShadow inCastShadow) {
 
+		// get the vertex positions
 		vec3 v1 = vec3(inV1.GetX(), inV1.GetY(), inV1.GetZ());
 		vec3 v2 = vec3(inV2.GetX(), inV2.GetY(), inV2.GetZ());
 		vec3 v3 = vec3(inV3.GetX(), inV3.GetY(), inV3.GetZ());
 
+		// get the color
 		Vec4 jc = inColor.ToVec4();
 		vec3 col = vec3(jc.GetX(), jc.GetY(), jc.GetZ());
 
+		// draw the triangle
 		Renderer::drawLine(v1, v2, col);
 		Renderer::drawLine(v2, v3, col);
 		Renderer::drawLine(v3, v1, col);
@@ -167,7 +170,7 @@ namespace mk {
 
 		body_interface.AddLinearVelocity(sphere_id, Vec3(0.0_r, 2.0_r, 0.0_r));
 
-		physics_system.OptimizeBroadPhase();
+		
 		*/
 
 	}
@@ -221,17 +224,108 @@ namespace mk {
 	}
 
 	BodyInterface& PhysicsManager::getBodyInterface() {
-		ASSERT(m_instance, "ERROR");
+		ASSERT((m_instance != nullptr), "Err");
 		return m_instance->m_physicsWorld->physics_system.GetBodyInterface();
 	}
-	BodyID PhysicsManager::createBody() {
-		BodyCreationSettings bodyCreationSettings(new EmptyShape(Vec3(0.0_r, 0.0_r, 0.0_r)), RVec3(0.0_r, 0.0_r, 0.0_r), Quat::sIdentity(), EMotionType::Static, Layers::NON_MOVING);
-		return getBodyInterface().CreateAndAddBody(bodyCreationSettings, EActivation::DontActivate);
+
+	void PhysicsManager::createCollider(Entity e) {
+		if (!m_instance) return;
+
+		auto& bodyInterface = getBodyInterface();
+
+		// early return if the entity does not have a ColliderComponent. TODO: find a better way to do this
+		if (!e.HasComponent<ColliderComponent>()) return;
+
+		// get the necessary components
+		auto& transform = e.GetComponent<TransformComponent>();
+		auto& collider = e.GetComponent<ColliderComponent>();
+
+		// create the shape
+		ShapeSettings::ShapeResult result = {};
+
+		if (collider.shape == ColliderComponent::CollisionShape::SPHERE) {
+			SphereShapeSettings settings = SphereShapeSettings(collider.radius);
+			result = settings.Create();
+
+		}
+		else if (collider.shape == ColliderComponent::CollisionShape::BOX) {
+			Vec3 joltHalfExtents = { collider.halfExtents.x, collider.halfExtents.y, collider.halfExtents.z };
+			BoxShapeSettings settings = BoxShapeSettings(joltHalfExtents);
+			result = settings.Create();
+
+		}
+		else if (collider.shape == ColliderComponent::CollisionShape::CAPSULE) {
+			CapsuleShapeSettings settings = CapsuleShapeSettings(collider.halfHeight, collider.radius);
+			result = settings.Create();
+
+		}
+		else if (collider.shape == ColliderComponent::CollisionShape::CYLINDER) {
+			CylinderShapeSettings settings = CylinderShapeSettings(collider.halfHeight, collider.radius);
+			result = settings.Create();
+
+		}
+
+		// perform error checks
+		if (!result.IsValid()) {
+			if (result.HasError()) {
+				auto& err = result.GetError();
+				println("[Jolt Err]: {}", err);
+			}
+			ASSERT(0, "Physics Err");
+		}
+
+		collider.collider = result.Get();
+	}
+	void PhysicsManager::createBody(Entity e) {
+		if (!m_instance) return;
+
+		// early return if the entity does not have a RigidBodyComponent or a ColliderComponent. TODO: find a better way to do this
+		if (!e.HasComponent<RigidBodyComponent>() || !e.HasComponent<ColliderComponent>()) return;
+
+		// get the necessary components
+		auto& transform = e.GetComponent<TransformComponent>();
+		auto& rigidBody = e.GetComponent<RigidBodyComponent>();
+		auto& collider = e.GetComponent<ColliderComponent>();
+
+		// create the body
+		BodyCreationSettings settings = BodyCreationSettings(
+			collider.collider,
+			Vec3(transform.position.x, transform.position.y, transform.position.z),
+			Quat(transform.orientation.x, transform.orientation.y, transform.orientation.z, transform.orientation.w),
+			(rigidBody.motionType == RigidBodyComponent::MotionType::DYNAMIC) ? JPH::EMotionType::Dynamic : JPH::EMotionType::Static,
+			(rigidBody.motionType == RigidBodyComponent::MotionType::DYNAMIC) ? Layers::MOVING : Layers::NON_MOVING
+		);
+
+		settings.mFriction = rigidBody.friction;
+		settings.mRestitution = rigidBody.restitution;
+
+		// Create the body then add it to the physics system. TODO: do a bit of error handling here
+		BodyInterface& bodyInterface = getBodyInterface();
+		Body* body = bodyInterface.CreateBody(settings);
+
+		ASSERT((body != nullptr), "Failed to create body");
+
+		rigidBody.bodyID = body->GetID();
+		bodyInterface.AddBody(rigidBody.bodyID, EActivation::Activate);
+
+		// optimize broad phase (optimize the bhv trees in the Jolt thingy)
+		m_instance->m_bodyDeltaCount += 1;
+		if (m_instance->m_bodyDeltaCount >= 32u) {
+			m_instance->m_bodyDeltaCount = 0u;
+
+			m_instance->m_physicsWorld->physics_system.OptimizeBroadPhase();
+		}
+
 	}
 	void PhysicsManager::destroyBody(BodyID id) {
-		getBodyInterface().DestroyBody(id);
+		if (!m_instance) return;
+
+		// remove the ID from the 
+		BodyInterface& bodyInterface = getBodyInterface();
+		bodyInterface.RemoveBody(id);
+		bodyInterface.DestroyBody(id);
 	}
-	void PhysicsManager::update(f32 dt) {
+	void PhysicsManager::update(Ref<Scene> scene, f32 dt) {
 		if (!m_instance) return;
 
 		// increment the accumulator by delta time
@@ -242,13 +336,16 @@ namespace mk {
 			m_instance->m_physicsWorld->physics_system.Update(physicsTimeStep, 1, &m_instance->m_physicsWorld->temp_allocator, &m_instance->m_physicsWorld->job_system);
 			m_instance->m_accumulator -= physicsTimeStep;
 		}
+
+		// ...
+		m_instance->m_bodyDeltaCount = (m_instance->m_bodyDeltaCount == 0u) ? m_instance->m_bodyDeltaCount : (m_instance->m_bodyDeltaCount - 1u);
 	}
 	void PhysicsManager::drawBodies() {
 		if (!m_instance) return;
 
 		BodyManager::DrawSettings settings = {};
 		settings.mDrawShape = true;
-		settings.mDrawBoundingBox = true;
+		settings.mDrawShapeWireframe = true;
 
 		m_instance->m_physicsWorld->physics_system.DrawBodies(settings, m_instance->m_debugRenderer.get());
 	}

@@ -78,10 +78,13 @@ namespace mk {
 				// Toggle basic settings
 				drawCheckBox("IsMovable", c.is_movable);
 				drawCheckBox("IsRotatable", c.is_rotatable);
+				drawCheckBox("IsOrtho", c.is_ortho);
 				drawCheckBox("Primary", c.is_primary);
 
 				// Camera settings
 				drawDragFloat("Aspect", c.asp, 1.0f);
+				drawDragFloat("Zoom", c.zoom, 1.0f);
+
 				drawDragFloat("FOV", c.fov, 60.0f);
 				drawDragFloat("Near", c.near_clip, 0.001f);
 				drawDragFloat("Far", c.far_clip, 1000.0f);
@@ -156,34 +159,78 @@ namespace mk {
 			});
 			
 			// RigidBody Component
-			drawComponent<BodyComponent>("RigidBody", context->selectedEntity, [&](Entity &e, BodyComponent &c) -> void {
+			drawComponent<RigidBodyComponent>("RigidBody", context->selectedEntity, [&](Entity &e, RigidBodyComponent &c) -> void {
 				if (!e.HasComponent<ColliderComponent>()) {
-					ImGui::TextColored(ImVec4(0.9f, 0.9f, 0.3f, 1.0f), "Add a Collider");
+					ImGui::TextColored(ImVec4(0.7f, 0.7f, 0.3f, 1.0f), "Add a Collider");
 					return;
 				}
+
+				BodyInterface& bodyInterface = PhysicsManager::getBodyInterface();
+
+				// create the body
+				if (c.bodyID.IsInvalid()) {
+					PhysicsManager::createBody(e);
+				}
+
+				// draw motion type drop down
+				u64 selection = (u64)c.motionType;
+				std::array<str, 3> motionTypes = { "STATIC", "DYNAMIC", "KINEMATIC" };
+
+				if (drawDropDown("type", motionTypes, selection)) {
+					c.motionType = (RigidBodyComponent::MotionType)selection;
+
+					if (!c.bodyID.IsInvalid()) {
+						EMotionType joltMotionType = JPH::EMotionType::Static;
+						if (c.motionType == RigidBodyComponent::MotionType::KINEMATIC) joltMotionType = EMotionType::Kinematic;
+						if (c.motionType == RigidBodyComponent::MotionType::DYNAMIC)   joltMotionType = EMotionType::Dynamic;
+
+						bodyInterface.SetMotionType(c.bodyID, joltMotionType, JPH::EActivation::Activate);
+					}
+				}
+
+				// draw drag components
+				if (drawDragFloat("friction", c.friction, 0.5f, 0.0f, 1.0f))		if (!c.bodyID.IsInvalid()) bodyInterface.SetFriction(c.bodyID, c.friction);
+				if (drawDragFloat("restitution", c.restitution, 0.5f, 0.0f, 1.0f))	if (!c.bodyID.IsInvalid()) bodyInterface.SetRestitution(c.bodyID, c.restitution);
 			});
 			
 			// Collider Component
 			drawComponent<ColliderComponent>("Collider", context->selectedEntity, [&](Entity &e, ColliderComponent &c) -> void {
 
-				// CollisionShape DropDown
-				u64 selection = c.shape;
-				std::array<str, 7> collisionShapeTypes = { 
-					"NONE",
-					"SPHERE",
-					"BOX",
-					"CAPSULE",
-					"CYLINDER",
-					"HEIGHTMAP",
-					"PLANE",
-				};
+				// draw the collision shape drop down
+				u64 selection = (u64)c.shape;
+				std::array<str, 4> collisionShapeTypes = { "SPHERE", "BOX", "CAPSULE", "CYLINDER" };
 
-				if (drawDropDown("Type", collisionShapeTypes, selection)) {
-
-					// update the shape thingy
-					c.shape = (ColliderComponent::CollisionShape)selection;
+				if (drawDropDown("type", collisionShapeTypes, selection)) {
+					c.delta = ((u64)c.shape != selection);						// if the selected shape is not the same as the previous shape, set the delta flag to true
+					c.shape = (ColliderComponent::CollisionShape)selection;		// set the new collision shape
 				}
 
+				// draw drag components
+				if (c.shape == ColliderComponent::CollisionShape::BOX) {
+					if (drawDragFloat3("halfExtents", c.halfExtents, vec3(0.5f))) c.delta = true;
+				}
+				else if (c.shape == ColliderComponent::CollisionShape::SPHERE || c.shape == ColliderComponent::CollisionShape::CAPSULE || c.shape == ColliderComponent::CollisionShape::CYLINDER) {
+					if (drawDragFloat("radius", c.radius, 0.5f)) c.delta = true;
+				}
+				else if (c.shape == ColliderComponent::CollisionShape::CAPSULE || c.shape == ColliderComponent::CollisionShape::CYLINDER) {
+					if (drawDragFloat("halfHeight", c.halfHeight, 1.0f)) c.delta = true;
+				}
+
+				// rebuild the shape and assign shape if modified
+				if (c.delta) {
+					PhysicsManager::createCollider(e);
+
+					// TODO: might wanna move this bit into the 'createCollider' method as well
+					RigidBodyComponent* rigidBody = e.TryGetComponent<RigidBodyComponent>();
+					if (rigidBody) {
+						if (!rigidBody->bodyID.IsInvalid()) {
+							BodyInterface& bodyInterface = PhysicsManager::getBodyInterface();
+							bodyInterface.SetShape(rigidBody->bodyID, c.collider, true, EActivation::Activate);
+						}
+					}
+				}
+
+				c.delta = false;
 			});
 
 
@@ -224,7 +271,7 @@ namespace mk {
 								case 0: if (!context->selectedEntity.HasComponent<CameraComponent>())		context->selectedEntity.AddComponent<CameraComponent>();	break;
 								case 1: if (!context->selectedEntity.HasComponent<LightComponent>())		context->selectedEntity.AddComponent<LightComponent>();		break;
 								case 2: if (!context->selectedEntity.HasComponent<ModelComponent>())		context->selectedEntity.AddComponent<ModelComponent>();		break;
-								case 3: if (!context->selectedEntity.HasComponent<BodyComponent>())			context->selectedEntity.AddComponent<BodyComponent>();		break;
+								case 3: if (!context->selectedEntity.HasComponent<RigidBodyComponent>())			context->selectedEntity.AddComponent<RigidBodyComponent>();		break;
 								case 4: if (!context->selectedEntity.HasComponent<ColliderComponent>())		context->selectedEntity.AddComponent<ColliderComponent>();	break;
 								default: break;
 							}

@@ -2,6 +2,26 @@
 
 namespace mk {
 
+	// start a 2 column ImGui table with a constant ratio between the two column widths
+	static inline bool Begin2ColTable(const char* id, ImGuiTableFlags flags = 0) {
+
+		// begin a table
+		ImGuiTableFlags tableFlags = ImGuiTableFlags_SizingStretchProp | flags;
+		if (ImGui::BeginTable(id, 2, tableFlags)) {
+
+			// set the column sizes
+			ImGui::TableSetupColumn("##column1", ImGuiTableColumnFlags_WidthStretch, 0.35f);
+			ImGui::TableSetupColumn("##column2", ImGuiTableColumnFlags_WidthStretch, 0.65f);
+
+			return true;
+		}
+		return false;
+	}
+
+	static inline bool EndTable() {
+		ImGui::EndTable();
+	}
+
     
 	bool drawColorPicker3(str label, vec3& value) {
 		bool result = false;
@@ -13,7 +33,7 @@ namespace mk {
 		ImVec2 buttonSize = { lineHeight, lineHeight };
 
 		ImGui::PushID(label.c_str());
-		if (ImGui::BeginTable("ColorPicker3Table", 2)) {
+		if (Begin2ColTable("ColorPicker3Table")) {
 
 			// Column 0: The Label
 			ImGui::TableNextColumn();
@@ -42,7 +62,7 @@ namespace mk {
 		ImVec2 buttonSize = { lineHeight, lineHeight };
 
 		ImGui::PushID(label.c_str());
-		if (ImGui::BeginTable("ColorPicker4Table", 2)) {
+		if (Begin2ColTable("ColorPicker4Table")) {
 
 			// Column 0: The Label
 			ImGui::TableNextColumn();
@@ -73,7 +93,7 @@ namespace mk {
 		ImVec2 buttonSize = { lineHeight, lineHeight };
 
 		ImGui::PushID(label.c_str());
-		if (ImGui::BeginTable("DropDownTable", 2)) {
+		if (Begin2ColTable("DropDownTable")) {
 
 			// Column 0: The Label
 			ImGui::TableNextColumn();
@@ -114,7 +134,7 @@ namespace mk {
 		ImVec2 buttonSize = { lineHeight, lineHeight };
 
 		ImGui::PushID(label.c_str());
-		if (ImGui::BeginTable("TextEditTable", 2)) {
+		if (Begin2ColTable("TextEditTable")) {
 
 			// Column 0: The Label
 			ImGui::TableNextColumn();
@@ -152,7 +172,7 @@ namespace mk {
 		ImVec2 buttonSize = { lineHeight, lineHeight };
 
 		ImGui::PushID(label.c_str());
-		if (ImGui::BeginTable("CheckBoxTable", 2)) {
+		if (Begin2ColTable("CheckBoxTable")) {
 
 			// Column 0: The Label
 			ImGui::TableNextColumn();
@@ -184,7 +204,7 @@ namespace mk {
 
 		ImGui::PushID(label.c_str());
 
-		if (ImGui::BeginTable("DragFloatTable", 2)) {
+		if (Begin2ColTable("DragFloatTable")) {
 
 			// Column 0: The Label
 			ImGui::TableNextColumn();
@@ -220,7 +240,7 @@ namespace mk {
 
 		ImGui::PushID(label.c_str());
 
-		if (ImGui::BeginTable("DragFloat3Table", 2)) {
+		if (Begin2ColTable("DragFloat3Table")) {
 
 			// Column 0: The Label
 			ImGui::TableNextColumn();

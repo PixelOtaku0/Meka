@@ -61,7 +61,7 @@ namespace mk {
 		quat orientation = quat(1.0f, 0.0f, 0.0f, 0.0f);
 		vec3 scale = vec3(1.0f);
 
-		// euler angle cache (for editor UI). DO NOT UPDATE MANUALLY!!!
+		// euler angle cache for rotations. DO NOT UPDATE MANUALLY!!!
 		vec3 eulerCache = vec3(0.0f, 0.0f, 0.0f);
 
 		TransformComponent() = default;
@@ -96,30 +96,51 @@ namespace mk {
 
 
 	// ...
-	struct BodyComponent {
+	struct RigidBodyComponent {
+
+		enum class MotionType: u32 {
+			STATIC,
+			DYNAMIC,
+			KINEMATIC
+		};
+
+		bool delta				= false;
+		bool lockRotation		= false;
+
+		MotionType motionType	= MotionType::STATIC;
+		f32 mass				= 1.0f;
+		f32 friction			= 0.5f;
+		f32 restitution			= 0.0f;
+		f32 linearDamping		= 0.1f;
+		f32 angualrDamping		= 0.1f;
 
 		BodyID bodyID = {};						// the handle of the Jolt Body attached to the entity
 
-		BodyComponent();
-		~BodyComponent();
+		RigidBodyComponent();
+		~RigidBodyComponent();
 	};
 
 
 	// ...
 	struct ColliderComponent {
 
-		enum CollisionShape: u32 {
-			NONE,
+		enum class CollisionShape : u32 {
 			SPHERE,
 			BOX,
 			CAPSULE,
-			CYLINDER,
-			HEIGHTMAP,
-			PLANE,
+			CYLINDER
 		};
 
-		CollisionShape shape = CollisionShape::NONE;
-		Shape* collider = nullptr;
+		CollisionShape shape = CollisionShape::BOX;
+
+		vec3 halfExtents	= { 0.5f, 0.5f, 0.5f };
+		f32 halfHeight		= 1.0f;
+		f32 radius			= 0.5f;
+
+		bool delta			= true;
+		bool isTrigger		= false;
+
+		ShapeRefC collider = nullptr;
 
 		ColliderComponent() = default;
 	};

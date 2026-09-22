@@ -12,11 +12,14 @@ namespace mk {
 		return m_projection;
 	}
 
-	BodyComponent::BodyComponent() {
-		println("constructing BodyComponent");
+	RigidBodyComponent::RigidBodyComponent() {
+
 	}
-	BodyComponent::~BodyComponent() {
-		println("destroying BodyComponent");
+	RigidBodyComponent::~RigidBodyComponent() {
+		if (!bodyID.IsInvalid()) {
+			PhysicsManager::destroyBody(bodyID);
+			bodyID = {};
+		}
 	}
 
 } // mk

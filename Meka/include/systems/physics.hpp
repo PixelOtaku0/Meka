@@ -1,6 +1,7 @@
 #pragma once
 
 #include <core.hpp>
+#include <scene.hpp>
 
 // Include boilerplate Jolt stuff
 #include <Jolt/Jolt.h>
@@ -159,21 +160,23 @@ namespace mk {
     public:
 
         static BodyInterface& getBodyInterface();
-
-        static BodyID createBody();
+        static void createCollider(Entity e);
+        static void createBody(Entity e);
         static void destroyBody(BodyID id);
     
-        static void update(f32 dt);
+        static void update(Ref<Scene> scene, f32 dt);
         static void drawBodies();
 	
     private:
         static void Init();
         static void Shutdown();
+        
     
     private:
         PhysicsManager();
         static PhysicsManager* m_instance;
 
+        u32 m_bodyDeltaCount = 0u;
         f32 m_accumulator = 0.0f;
 
         Scoped<PhysicsWorld> m_physicsWorld = nullptr;

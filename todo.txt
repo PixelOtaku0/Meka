@@ -1,0 +1,19 @@
+
+A list of projects I wanna make using the engine:
+    - Retro FPS shooter (Ultrakill inspired)
+    - Simple Voxel game
+    - Make something using the marching cubes algorithm
+    - Make content using the engine
+
+
+A list of this I need TO DO in the engine:
+    - Finish the Jolt integration and implement UI
+    - Fix the orthographic camera (imma need this for shadow maps)
+    - Finish the deferred renderer
+    - Add decal rendering to the engine
+    - Revise the whole renderer API
+    - Revise the whole asset manager API
+    - Finish scene serialization
+    - Implement PBR rendering
+    - Implement a better debugger thingy for the engine (that F3 window)
+    - Make documentation for myself (and anyone else who might wanna see this stuff)

@@ -19,9 +19,9 @@ namespace mk {
 		CameraComponent* activeCamera = nullptr;			// The current active camera.
 		TransformComponent* activeTransform = nullptr;		// The current active camera transform.
 
-		void update(Ref<Scene>, f32 dt);					// Update the camera controller.
+		void update(Ref<Scene> scn, f32 dt);				// Update the camera controller.
 
-		void updateAspect(Ref<Scene>, f32 asp);				// update the aspect ratio for all cameras
+		void updateAspect(Ref<Scene> scn, vec2 oldSize, vec2 newSize);	// update the aspect ratio for all cameras
 		
 		bool ShiftLock() const;
 
