@@ -62,15 +62,51 @@ namespace mk {
 
 			// Tag Component
 			TagComponent& tagComponent = context->selectedEntity.GetComponent<TagComponent>();
-			drawTextEdit("Tag", tagComponent.tag);
+			drawTextEdit("tag", tagComponent.tag);
 			ImGui::Spacing();
 
-			// Transform Component
+			// Transform Component. TODO: disable this during run
+			bool isPhysicsBody = context->selectedEntity.HasComponent<RigidBodyComponent>() && context->selectedEntity.HasComponent<ColliderComponent>();
 			TransformComponent& transformComponent = context->selectedEntity.GetComponent<TransformComponent>();
-			drawDragFloat3("Position", transformComponent.position);
-			if (drawDragFloat3("Rotation", transformComponent.eulerCache)) transformComponent.orientation = glm::normalize(quat(glm::radians(transformComponent.eulerCache)));
-			drawDragFloat3("Scale", transformComponent.scale, vec3(1.0f));
+
+			if (isPhysicsBody) {
+
+				BodyInterface& bodyInterface = PhysicsManager::getBodyInterface();
+				auto& rigidBody		= context->selectedEntity.GetComponent<RigidBodyComponent>();
+
+				Vec3 JPHPosition	= bodyInterface.GetPosition(rigidBody.bodyID);
+				Quat JPHOrientation = bodyInterface.GetRotation(rigidBody.bodyID);
+				vec3 position		= vec3(JPHPosition.GetX(), JPHPosition.GetY(), JPHPosition.GetZ());
+				quat orientation	= quat(JPHOrientation.GetW(), JPHOrientation.GetX(), JPHOrientation.GetY(), JPHOrientation.GetZ());
+				vec3 eulerAngles	= glm::degrees(glm::eulerAngles(orientation));
+
+				if (drawDragFloat3("position", position)) {
+					JPHPosition		= Vec3(position.x, position.y, position.z);
+
+					bodyInterface.SetPosition(rigidBody.bodyID, JPHPosition, EActivation::Activate);
+				}
+				if (drawDragFloat3("rotation", eulerAngles)) {
+					transformComponent.eulerCache = eulerAngles;
+					quat newOrient	= glm::normalize(quat(glm::radians(eulerAngles)));
+					JPHOrientation = Quat(newOrient.x, newOrient.y, newOrient.z, newOrient.w);
+
+					bodyInterface.SetRotation(rigidBody.bodyID, JPHOrientation, EActivation::Activate);
+				}
+
+				ImGui::BeginDisabled();
+				drawDragFloat3("scale", transformComponent.scale, vec3(1.0f));
+				ImGui::EndDisabled();
+
+			}
+			else {
+				drawDragFloat3("position", transformComponent.position);
+				if (drawDragFloat3("rotation", transformComponent.eulerCache)) transformComponent.orientation = glm::normalize(quat(glm::radians(transformComponent.eulerCache)));
+				drawDragFloat3("scale", transformComponent.scale, vec3(1.0f));
+
+			}
+
 			ImGui::Spacing();
+
 
 			// Camera Component
 			drawComponent<CameraComponent>("Camera", context->selectedEntity, [&](Entity &e, CameraComponent &c) -> void {
@@ -90,6 +126,7 @@ namespace mk {
 				drawDragFloat("Far", c.far_clip, 1000.0f);
 
 			});
+
 			
 			// Light Component
 			drawComponent<LightComponent>("Light", context->selectedEntity, [&](Entity &e, LightComponent &c) -> void {
@@ -106,6 +143,7 @@ namespace mk {
 				drawColorPicker3("Color", c.color);
 				
 			});
+
 
 			// Model Component
 			drawComponent<ModelComponent>("Model", context->selectedEntity, [&](Entity &e, ModelComponent &c) -> void {
@@ -157,11 +195,12 @@ namespace mk {
 					}
 				}
 			});
+
 			
 			// RigidBody Component
 			drawComponent<RigidBodyComponent>("RigidBody", context->selectedEntity, [&](Entity &e, RigidBodyComponent &c) -> void {
 				if (!e.HasComponent<ColliderComponent>()) {
-					ImGui::TextColored(ImVec4(0.7f, 0.7f, 0.3f, 1.0f), "Add a Collider");
+					ImGui::TextColored(ImVec4(0.7f, 0.7f, 0.5f, 1.0f), "Add a Collider");
 					return;
 				}
 
@@ -191,7 +230,9 @@ namespace mk {
 				// draw drag components
 				if (drawDragFloat("friction", c.friction, 0.5f, 0.0f, 1.0f))		if (!c.bodyID.IsInvalid()) bodyInterface.SetFriction(c.bodyID, c.friction);
 				if (drawDragFloat("restitution", c.restitution, 0.5f, 0.0f, 1.0f))	if (!c.bodyID.IsInvalid()) bodyInterface.SetRestitution(c.bodyID, c.restitution);
+
 			});
+
 			
 			// Collider Component
 			drawComponent<ColliderComponent>("Collider", context->selectedEntity, [&](Entity &e, ColliderComponent &c) -> void {
@@ -209,25 +250,16 @@ namespace mk {
 				if (c.shape == ColliderComponent::CollisionShape::BOX) {
 					if (drawDragFloat3("halfExtents", c.halfExtents, vec3(0.5f))) c.delta = true;
 				}
-				else if (c.shape == ColliderComponent::CollisionShape::SPHERE || c.shape == ColliderComponent::CollisionShape::CAPSULE || c.shape == ColliderComponent::CollisionShape::CYLINDER) {
+				if (c.shape == ColliderComponent::CollisionShape::SPHERE || c.shape == ColliderComponent::CollisionShape::CAPSULE || c.shape == ColliderComponent::CollisionShape::CYLINDER) {
 					if (drawDragFloat("radius", c.radius, 0.5f)) c.delta = true;
 				}
-				else if (c.shape == ColliderComponent::CollisionShape::CAPSULE || c.shape == ColliderComponent::CollisionShape::CYLINDER) {
+				if (c.shape == ColliderComponent::CollisionShape::CAPSULE || c.shape == ColliderComponent::CollisionShape::CYLINDER) {
 					if (drawDragFloat("halfHeight", c.halfHeight, 1.0f)) c.delta = true;
 				}
 
 				// rebuild the shape and assign shape if modified
 				if (c.delta) {
 					PhysicsManager::createCollider(e);
-
-					// TODO: might wanna move this bit into the 'createCollider' method as well
-					RigidBodyComponent* rigidBody = e.TryGetComponent<RigidBodyComponent>();
-					if (rigidBody) {
-						if (!rigidBody->bodyID.IsInvalid()) {
-							BodyInterface& bodyInterface = PhysicsManager::getBodyInterface();
-							bodyInterface.SetShape(rigidBody->bodyID, c.collider, true, EActivation::Activate);
-						}
-					}
 				}
 
 				c.delta = false;

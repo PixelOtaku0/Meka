@@ -274,7 +274,16 @@ namespace mk {
 			ASSERT(0, "Physics Err");
 		}
 
+		// assign shape since it was modified;
 		collider.collider = result.Get();
+
+		RigidBodyComponent* rigidBody = e.TryGetComponent<RigidBodyComponent>();
+		if (rigidBody) {
+			if (!rigidBody->bodyID.IsInvalid()) {
+				BodyInterface& bodyInterface = PhysicsManager::getBodyInterface();
+				bodyInterface.SetShape(rigidBody->bodyID, collider.collider, true, EActivation::Activate);
+			}
+		}
 	}
 	void PhysicsManager::createBody(Entity e) {
 		if (!m_instance) return;
@@ -328,6 +337,8 @@ namespace mk {
 	void PhysicsManager::update(Ref<Scene> scene, f32 dt) {
 		if (!m_instance) return;
 
+		BodyInterface& bodyInterface = getBodyInterface();
+
 		// increment the accumulator by delta time
 		m_instance->m_accumulator += dt;
 
@@ -335,6 +346,19 @@ namespace mk {
 		while (m_instance->m_accumulator >= physicsTimeStep) {
 			m_instance->m_physicsWorld->physics_system.Update(physicsTimeStep, 1, &m_instance->m_physicsWorld->temp_allocator, &m_instance->m_physicsWorld->job_system);
 			m_instance->m_accumulator -= physicsTimeStep;
+		}
+
+		// sync the entities in the scene
+		for (auto [id, rigidBody, transform] : scene->get().view<RigidBodyComponent, TransformComponent>().each()) {
+
+			// get the transform from the body
+			Vec3 position = bodyInterface.GetPosition(rigidBody.bodyID);
+			Quat orientation = bodyInterface.GetRotation(rigidBody.bodyID);
+
+			// set the entities transform
+			transform.position = vec3(position.GetX(), position.GetY(), position.GetZ());
+			transform.orientation = quat(orientation.GetW(), orientation.GetX(), orientation.GetY(), orientation.GetZ());
+
 		}
 
 		// ...

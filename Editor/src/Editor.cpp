@@ -194,7 +194,7 @@ namespace mk {
 
 		// Update 
 		m_camController.update(m_context.scene, dt);
-		PhysicsManager::update(m_context.scene, dt);
+		// PhysicsManager::update(m_context.scene, dt);
 
 		// Clear default frame buffer attachments.
 		glClearColor(0.0f, 0.0f, 0.0f, 1.0f);

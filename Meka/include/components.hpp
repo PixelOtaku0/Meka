@@ -107,12 +107,15 @@ namespace mk {
 		bool delta				= false;
 		bool lockRotation		= false;
 
-		MotionType motionType	= MotionType::STATIC;
+		MotionType motionType	= MotionType::DYNAMIC;
 		f32 mass				= 1.0f;
 		f32 friction			= 0.5f;
 		f32 restitution			= 0.0f;
 		f32 linearDamping		= 0.1f;
 		f32 angualrDamping		= 0.1f;
+
+		vec3 position			= { 0.0f, 0.0f, 0.0f };
+		quat orientation		= { 1.0f, 0.0f, 0.0f, 0.0f };
 
 		BodyID bodyID = {};						// the handle of the Jolt Body attached to the entity
 
