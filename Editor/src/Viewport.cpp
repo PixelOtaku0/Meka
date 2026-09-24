@@ -157,19 +157,11 @@ namespace mk {
 		// mouse select entity.
 		if (context->focused == Panel::Viewport && Input::IsMouseJustPressed(MOUSE_BUTTON_LEFT) && !context->usingGizmo) {
 
-			// compute the read location in the buffer.
-			i32 readX = std::clamp(static_cast<i32>(mp.x - context->minBound.x), 0, viewportSize.x - 1);
-			i32 readY = std::clamp(static_cast<i32>(context->maxBound.y - mp.y), 0, viewportSize.y - 1);
-
 			// read pixel from entity ID buffer.
-			u32 pixelVal;
-			bindFrameBuffer(*frameBuffer);
-			glReadBuffer(GL_COLOR_ATTACHMENT4);
-			glReadPixels(readX, readY, 1, 1, GL_RED_INTEGER, GL_INT, &pixelVal);
-			unbindFrameBuffer();
+			std::vector<u32> pixels = Renderer::getIDs(mp.x, mp.y, 1, 1);
 
 			// select entity if the 'pixelVal' is a valid entity ID, deselect otherwise.
-			context->selectedEntity = (pixelVal == UINT32_MAX) ? Entity() : Entity((entt::entity)pixelVal, context->scene.get());
+			context->selectedEntity = (pixels[0] == UINT32_MAX) ? Entity() : Entity((entt::entity)pixels[0], context->scene.get());
 		}
 	}
 

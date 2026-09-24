@@ -7,13 +7,14 @@ A list of projects I wanna make using the engine:
 
 
 A list of this I need TO DO in the engine:
-    - Finish the Jolt integration and implement UI
-    - Fix the orthographic camera (imma need this for shadow maps)
+    - move mouse picking (specifically for entity IDs) to the renderer class
+    - Implement PBR rendering
     - Finish the deferred renderer
-    - Add decal rendering to the engine
+    - Finish scene serialization
+    - Fix the orthographic camera (imma need this for shadow maps)
     - Revise the whole renderer API
     - Revise the whole asset manager API
-    - Finish scene serialization
-    - Implement PBR rendering
+    - Add decal rendering to the engine
     - Implement a better debugger thingy for the engine (that F3 window)
     - Make documentation for myself (and anyone else who might wanna see this stuff)
+    - Add shadow mapping and a whole shadow atlasing system

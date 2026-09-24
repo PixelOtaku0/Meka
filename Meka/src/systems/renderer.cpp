@@ -995,6 +995,8 @@ namespace mk {
 
 		// Store FrameData
 		m_instance->data				= data;
+		m_instance->minBound			= data.minBound;
+		m_instance->maxBound			= data.maxBound;
 		m_instance->resetSize 			= Window::getViewportSize();
 
 		// Resize FrameBuffers
@@ -1136,6 +1138,29 @@ namespace mk {
 		// push line vertices
 		m_instance->lineVerts[m_instance->lineVertexCount++] = { s, col };
 		m_instance->lineVerts[m_instance->lineVertexCount++] = { e, col };
+	}
+
+	std::vector<u32> Renderer::getIDs(i32 x, i32 y, i32 w, i32 h) {
+		if (!m_instance) return {};
+
+		bindFrameBuffer(m_instance->gBuffer);
+
+		// compute the rect
+		i32 X = std::clamp(static_cast<i32>(x - m_instance->minBound.x), 0, m_instance->maxBound.x - m_instance->minBound.x - 1);
+		i32 Y = std::clamp(static_cast<i32>(m_instance->maxBound.y - y), 0, m_instance->maxBound.y - m_instance->minBound.y - 1);
+		i32 W = w;
+		i32 H = h;
+
+		// read pixels from entity ID color attachment
+		u32 count = W * H;
+		std::vector<u32> pixels(count, 0u);
+
+		glReadBuffer(GL_COLOR_ATTACHMENT4);
+		glReadPixels(X, Y, W, H, GL_RED_INTEGER, GL_INT, pixels.data());
+
+		unbindFrameBuffer();
+
+		return pixels;
 	}
 
 	FrameBuffer* Renderer::getFrameBuffer() {

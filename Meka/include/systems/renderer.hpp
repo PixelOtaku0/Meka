@@ -94,6 +94,17 @@ namespace mk {
 
 		static void drawLine(vec3 s, vec3 e, vec3 col = vec3(1.0f));
 
+		/*
+		get and array of entity IDs from the entity ID FBO within a rect defined by x, y, w, and h where:
+			@param x is the left of the rect
+			@param y is the top of the rect
+			@param w is the width of the rect
+			@param h is the height of the rect
+
+			NB: the position (x, y) is relative to the topleft of the window like in most 2D rendering APIs
+		*/
+		static std::vector<u32> getIDs(i32 x, i32 y, i32 w, i32 h);
+
 		static FrameBuffer* getFrameBuffer();
 
 		// TODO: Make some API to expose these properly, or make some API to set rendering targets
@@ -121,6 +132,8 @@ namespace mk {
 
 		// Data required to render the frame
 		FrameData data	= {};
+		ivec2 minBound	= { 1, 1 };
+		ivec2 maxBound	= { 1, 1 };
 		ivec2 resetSize = { 0, 0 };
 
 		// Light data
