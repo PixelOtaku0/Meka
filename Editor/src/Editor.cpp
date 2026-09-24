@@ -10,6 +10,8 @@
 #include <ContentBrowserPanel.hpp>
 #include <MaterialEditPanel.hpp>
 
+static bool play = false;
+
 namespace mk {
 
 	void Editor::OnAttach() {
@@ -108,71 +110,64 @@ namespace mk {
 		dispatcher.dispatch<KeyPressedEvent>(
 			[&](KeyPressedEvent& e) -> bool {
 
-				// command keys.
-				m_context.alt = (Input::IsKeyPressed(KEY_LEFT_ALT) || Input::IsKeyPressed(KEY_LEFT_ALT));
-				m_context.ctrl = (Input::IsKeyPressed(KEY_LEFT_CTRL) || Input::IsKeyPressed(KEY_LEFT_CTRL));
-				m_context.shft = (Input::IsKeyPressed(KEY_LEFT_SHIFT) || Input::IsKeyPressed(KEY_LEFT_SHIFT));
-
 				// shortcuts
 				if (!e.repeat) {
 					switch (e.key) {
+
 					case KEY_R:
 						if (m_context.focused == Panel::Viewport)
-							if ((m_context.gizmoMode & Gizmo::Rotate) == 0) {
-								m_context.gizmoMode = Gizmo::Rotate;
+							if (m_context.gizmoTool != GizmoTool::Rotate) {
+								m_context.gizmoTool = GizmoTool::Rotate;
 								m_context.gizmoIsLocal = false;
 							}
 							else if (!m_context.gizmoIsLocal) {
 								m_context.gizmoIsLocal = true;
 							}
 							else {
-								m_context.gizmoMode = Gizmo::None;
+								m_context.gizmoTool = GizmoTool::None;
 							}
 						break;
 					case KEY_G:
 						if (m_context.focused == Panel::Viewport)
-							if ((m_context.gizmoMode & Gizmo::Translate) == 0) {
-								m_context.gizmoMode = Gizmo::Translate;
+							if (m_context.gizmoTool != GizmoTool::Translate) {
+								m_context.gizmoTool = GizmoTool::Translate;
 								m_context.gizmoIsLocal = false;
 							}
 							else if (!m_context.gizmoIsLocal) {
 								m_context.gizmoIsLocal = true;
 							}
 							else {
-								m_context.gizmoMode = Gizmo::None;
+								m_context.gizmoTool = GizmoTool::None;
 							}
 						break;
 					case KEY_S:
 						if (m_context.focused == Panel::Viewport)
-							if ((m_context.gizmoMode & Gizmo::Scale) == 0) {
-								m_context.gizmoMode = Gizmo::Scale;
+							if (m_context.gizmoTool != GizmoTool::Scale) {
+								m_context.gizmoTool = GizmoTool::Scale;
 								m_context.gizmoIsLocal = false;
 							}
 							else if (!m_context.gizmoIsLocal) {
 								m_context.gizmoIsLocal = true;
 							}
 							else {
-								m_context.gizmoMode = Gizmo::None;
+								m_context.gizmoTool = GizmoTool::None;
 							}
 						break;
 
 					case KEY_X:
-						if (m_context.focused == Panel::Viewport)
-							if (m_context.gizmoMode & Gizmo::Rotate) m_context.gizmoMode = (Gizmo)(((m_context.gizmoMode & Gizmo::Rotate) == Gizmo::Rotate) ? Gizmo::RotateX : Gizmo::Rotate);
-							else if (m_context.gizmoMode & Gizmo::Translate) m_context.gizmoMode = (Gizmo)(((m_context.gizmoMode & Gizmo::Translate) == Gizmo::Translate) ? Gizmo::TranslateX : Gizmo::Translate);
-							else if (m_context.gizmoMode & Gizmo::Scale) m_context.gizmoMode = (Gizmo)(((m_context.gizmoMode & Gizmo::Scale) == Gizmo::Scale) ? Gizmo::ScaleX : Gizmo::Scale);
+						if (m_context.focused == Panel::Viewport) {
+							m_context.gizmoConstraint = (m_context.gizmoConstraint == GizmoConstraint::X) ? GizmoConstraint::None : GizmoConstraint::X;
+						}
 						break;
 					case KEY_Y:
-						if (m_context.focused == Panel::Viewport)
-							if (m_context.gizmoMode & Gizmo::Rotate) m_context.gizmoMode = (Gizmo)(((m_context.gizmoMode & Gizmo::Rotate) == Gizmo::Rotate) ? Gizmo::RotateZ : Gizmo::Rotate);
-							else if (m_context.gizmoMode & Gizmo::Translate) m_context.gizmoMode = (Gizmo)(((m_context.gizmoMode & Gizmo::Translate) == Gizmo::Translate) ? Gizmo::TranslateY : Gizmo::Translate);
-							else if (m_context.gizmoMode & Gizmo::Scale) m_context.gizmoMode = (Gizmo)(((m_context.gizmoMode & Gizmo::Scale) == Gizmo::Scale) ? Gizmo::ScaleZ : Gizmo::Scale);
+						if (m_context.focused == Panel::Viewport) {
+							m_context.gizmoConstraint = (m_context.gizmoConstraint == GizmoConstraint::Y) ? GizmoConstraint::None : GizmoConstraint::Y;
+						}
 						break;
 					case KEY_Z:
-						if (m_context.focused == Panel::Viewport)
-							if (m_context.gizmoMode & Gizmo::Rotate) m_context.gizmoMode = (Gizmo)(((m_context.gizmoMode & Gizmo::Rotate) == Gizmo::Rotate) ? Gizmo::RotateZ : Gizmo::Rotate);
-							else if (m_context.gizmoMode & Gizmo::Translate) m_context.gizmoMode = (Gizmo)(((m_context.gizmoMode & Gizmo::Translate) == Gizmo::Translate) ? Gizmo::TranslateZ : Gizmo::Translate);
-							else if (m_context.gizmoMode & Gizmo::Scale) m_context.gizmoMode = (Gizmo)(((m_context.gizmoMode & Gizmo::Scale) == Gizmo::Scale) ? Gizmo::ScaleZ : Gizmo::Scale);
+						if (m_context.focused == Panel::Viewport) {
+							m_context.gizmoConstraint = (m_context.gizmoConstraint == GizmoConstraint::Z) ? GizmoConstraint::None : GizmoConstraint::Z;
+						}
 						break;
 
 					case KEY_F:
@@ -192,9 +187,11 @@ namespace mk {
 	}
 	void Editor::OnUpdate(f32 dt) {
 
+		if (Input::IsKeyJustPressed(KEY_SPACE)) play = !play;
+
 		// Update 
 		m_camController.update(m_context.scene, dt);
-		// PhysicsManager::update(m_context.scene, dt);
+		if (play) PhysicsManager::update(m_context.scene, dt);
 
 		// Clear default frame buffer attachments.
 		glClearColor(0.0f, 0.0f, 0.0f, 1.0f);
@@ -301,7 +298,7 @@ namespace mk {
 			}
 
 			// Demo window
-			ImGui::ShowDemoWindow();
+			// ImGui::ShowDemoWindow();
 
 			// Draw the panels
 			m_editorPanelManager.drawAll(&m_context);

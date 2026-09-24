@@ -81,14 +81,15 @@ namespace mk {
 				vec3 eulerAngles	= glm::degrees(glm::eulerAngles(orientation));
 
 				if (drawDragFloat3("position", position)) {
+					transformComponent.position = position;
 					JPHPosition		= Vec3(position.x, position.y, position.z);
 
 					bodyInterface.SetPosition(rigidBody.bodyID, JPHPosition, EActivation::Activate);
 				}
 				if (drawDragFloat3("rotation", eulerAngles)) {
 					transformComponent.eulerCache = eulerAngles;
-					quat newOrient	= glm::normalize(quat(glm::radians(eulerAngles)));
-					JPHOrientation = Quat(newOrient.x, newOrient.y, newOrient.z, newOrient.w);
+					transformComponent.orientation = glm::normalize(quat(glm::radians(eulerAngles)));
+					JPHOrientation = Quat(transformComponent.orientation.x, transformComponent.orientation.y, transformComponent.orientation.z, transformComponent.orientation.w);
 
 					bodyInterface.SetRotation(rigidBody.bodyID, JPHOrientation, EActivation::Activate);
 				}

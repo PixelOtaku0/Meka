@@ -62,40 +62,72 @@ namespace mk {
 
 		// draw gizmos
 		if (!(context->selectedEntity)) {
-			context->gizmoMode = Gizmo::None;
+			context->gizmoTool = GizmoTool::None;
 		}
-		else if (context->gizmoMode != Gizmo::None) {
+		else if (context->gizmoTool != GizmoTool::None) {
 
-			// ImGuizmo setup
+			// set up ImGuizmo
 			ImGuizmo::SetOrthographic(false);
 			ImGuizmo::SetDrawlist();
 			ImGuizmo::SetRect((f32)context->minBound.x, (f32)context->minBound.y, (f32)(context->maxBound.x - context->minBound.x), (f32)(context->maxBound.y - context->minBound.y));
 
-			// camera matrices
+			// get camera view and projection matrices
 			mat4 camProj = context->camController->getProj();
 			mat4 camView = context->camController->getView();
 
-			// transform component
+			// get the transform to be edited
 			TransformComponent& T = context->selectedEntity.GetComponent<TransformComponent>();
-
-			// transform matrix
 			mat4 transform = glm::translate(mat4(1.0f), T.position) * glm::toMat4(T.orientation) * glm::scale(mat4(1.0f), T.scale);
 
-			// Snapping
-			f32 snap_val = (bool)(context->gizmoMode & (i8)ImGuizmo::OPERATION::ROTATE) ? 45.0f : 0.5f;
-			f32 snap_vals[3] = { snap_val, snap_val, snap_val };
+			// set up snapping
+			bool snap_enabled	= Input::IsKeyJustPressed(KEY_LEFT_CTRL) || Input::IsKeyJustPressed(KEY_RIGHT_CTRL);
+			f32 snap_val		= (context->gizmoTool == GizmoTool::Rotate) ? 15.0f : 0.1f;
+			f32 snap_vals[3]	= { snap_val, snap_val, snap_val };
 
-			// Draw Gizmo
+			// determine the ImGuizmo::OPERATION to be done based on the 'Tool' and 'Constraint'
+			ImGuizmo::OPERATION operation = {};
+
+			switch (context->gizmoTool) {
+			case GizmoTool::Translate:	operation = ImGuizmo::OPERATION::TRANSLATE;	break;
+			case GizmoTool::Rotate:		operation = ImGuizmo::OPERATION::ROTATE;	break;
+			case GizmoTool::Scale:		operation = ImGuizmo::OPERATION::SCALE;		break;
+			case GizmoTool::All:		operation = ImGuizmo::OPERATION::UNIVERSAL;	break;
+			default: break;
+			}
+
+			switch (context->gizmoConstraint) {
+			case GizmoConstraint::X:
+				if (operation == ImGuizmo::OPERATION::TRANSLATE)	operation = ImGuizmo::OPERATION::TRANSLATE_X;
+				else if (operation == ImGuizmo::OPERATION::ROTATE)	operation = ImGuizmo::OPERATION::ROTATE_X;
+				else if (operation == ImGuizmo::OPERATION::SCALE)	operation = ImGuizmo::OPERATION::SCALE_X;
+				break;
+			case GizmoConstraint::Y:
+				if (operation == ImGuizmo::OPERATION::TRANSLATE)	operation = ImGuizmo::OPERATION::TRANSLATE_Y;
+				else if (operation == ImGuizmo::OPERATION::ROTATE)	operation = ImGuizmo::OPERATION::ROTATE_Y;
+				else if (operation == ImGuizmo::OPERATION::SCALE)	operation = ImGuizmo::OPERATION::SCALE_Y;
+				break;
+			case GizmoConstraint::Z:
+				if (operation == ImGuizmo::OPERATION::TRANSLATE)	operation = ImGuizmo::OPERATION::TRANSLATE_Z;
+				else if (operation == ImGuizmo::OPERATION::ROTATE)	operation = ImGuizmo::OPERATION::ROTATE_Z;
+				else if (operation == ImGuizmo::OPERATION::SCALE)	operation = ImGuizmo::OPERATION::SCALE_Z;
+				break;
+			default: break;
+			}
+
+			// determine the space the transform should be edited in
+			ImGuizmo::MODE space = context->gizmoIsLocal ? ImGuizmo::LOCAL : ImGuizmo::WORLD;
+
+			// draw the gizmo
 			ImGuizmo::Manipulate(
 				glm::value_ptr(camView),
 				glm::value_ptr(camProj),
-				(ImGuizmo::OPERATION)context->gizmoMode,
-				context->gizmoIsLocal ? ImGuizmo::LOCAL : ImGuizmo::WORLD,
+				operation,
+				space,
 				glm::value_ptr(transform), nullptr,
-				context->ctrl ? snap_vals : nullptr
+				snap_enabled ? snap_vals : nullptr
 			);
 
-			// Update the entitie's transform.
+			// update the transform
 			context->usingGizmo = ImGuizmo::IsUsing();
 			if (context->usingGizmo) {
 

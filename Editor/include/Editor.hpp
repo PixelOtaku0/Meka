@@ -42,45 +42,40 @@ namespace mk {
 		Universal = Translate | Rotate | ScaleU,
 	};
 
-	enum class Tool {
+	enum class GizmoTool: u8 {
 		None,
-
 		Translate,
 		Rotate,
 		Scale,
-
-		Universal,
+		All,
 	};
 
-	enum class Constraint {
+	enum class GizmoConstraint: u8 {
+		None,
 		X,
 		Y,
 		Z,
 	};
 
 	struct EditorContext {
-		
-		bool alt = false;
-		bool ctrl = false;
-		bool shft = false;
-		Panel focused = Panel::Viewport;
 
-		bool usingGizmo = false;
-		bool gizmoIsLocal = false;
+		// viewport stuff
+		Panel focused						= Panel::Viewport;
 
-		Gizmo gizmoMode = Gizmo::None;			// TODO: Split this into a "Tool + Constraint" system.
+		bool usingGizmo						= false;
+		bool gizmoIsLocal					= false;
+		GizmoTool gizmoTool					= GizmoTool::None;
+		GizmoConstraint gizmoConstraint		= GizmoConstraint::None;
 		
+		ivec2 minBound						= ivec2(1);
+		ivec2 maxBound						= ivec2(1);
+		EditorCamController* camController	= nullptr;
+
 		// scene hierarchy stuff
 		Entity selectedEntity = {};
 		Ref<Scene> scene = nullptr;
 		AssetHandle selectedMaterial = {};
-		std::deque<Entity> 
-		entityDeleteQueue;
-
-		// viewport stuff
-		ivec2 minBound = ivec2(1);
-		ivec2 maxBound = ivec2(1);
-		EditorCamController* camController = nullptr;
+		std::deque<Entity> entityDeleteQueue;
 
 		// content browser stuff
 		path currentDir = "";
@@ -88,7 +83,6 @@ namespace mk {
 
 	class Editor : public mk::Layer {
 	public:
-
 		virtual void OnAttach() override;
 		virtual void OnDetach() override;
 		virtual void OnEvent(Event& e) override;
@@ -96,8 +90,6 @@ namespace mk {
 		virtual void OnUIRender() override;
 
 	private:
-
-		// State
 		EditorContext m_context = {};
 		EditorCamController m_camController = {};
 		EditorPanelManager m_editorPanelManager = {};
