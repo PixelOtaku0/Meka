@@ -1,8 +1,11 @@
-#include <glad/glad.h>
+
+#include <span>
+
+#include <utils.hpp>
 #include <graphics/buffers.hpp>
 #include <graphics/vertexArray.hpp>
 
-#include <span>
+#include <glad/glad.h>
 
 namespace mk {
 

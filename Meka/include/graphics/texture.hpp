@@ -1,5 +1,7 @@
 #pragma once
 
+#include <array>
+
 #include <core.hpp>
 #include <asset_base.hpp>
 #include <glad/glad.h>

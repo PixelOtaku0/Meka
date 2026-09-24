@@ -1,7 +1,10 @@
-#include <glad/glad.h>
-#include <graphics/buffers.hpp>
 
 #include <span>
+
+#include <utils.hpp>
+#include <graphics/buffers.hpp>
+
+#include <glad/glad.h>
 
 namespace mk {
 

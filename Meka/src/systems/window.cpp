@@ -6,7 +6,6 @@ namespace mk {
 	// Initialize the global window instance.
 	Window* Window::m_instance = nullptr;
 
-
 	void Window::Init() {
 		if (m_instance == nullptr) {
 			m_instance = new Window();
@@ -35,9 +34,11 @@ namespace mk {
 
 			// Initialize GLFW
 			glfwInit();
+
 #ifdef __DEBUG__
 			glfwWindowHint(GLFW_OPENGL_DEBUG_CONTEXT, GL_TRUE);
 #endif
+
 			glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 4);
 			glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 3);
 			glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
@@ -72,7 +73,7 @@ namespace mk {
 			glViewport(0, 0, width, height);
 			glfwSwapInterval(0);
 
-			// this is for textures a bit later
+			// this is for textures a bit later. TODO: dig deeper into this
 			glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
 
 			// setup callbacks
@@ -99,24 +100,14 @@ namespace mk {
 				Event e = {};
 				
 				switch (action) {
-				case GLFW_PRESS:
-					e = Event::create<KeyPressedEvent>(key, false);
-					data.m_eventCallback(e);
-					break;
-				
-				case GLFW_REPEAT:
-					e = Event::create<KeyPressedEvent>(key, true);
-					data.m_eventCallback(e);
-					break;
-
-				case GLFW_RELEASE:
-					e = Event::create<KeyReleasedEvent>(key);
-					data.m_eventCallback(e);
-					break;
-
+				case GLFW_PRESS:	e = Event::create<KeyPressedEvent>(key, false);		break;
+				case GLFW_REPEAT:	e = Event::create<KeyPressedEvent>(key, true);		break;
+				case GLFW_RELEASE:	e = Event::create<KeyReleasedEvent>(key);			break;
 				default:
 					break;
 				}
+
+				data.m_eventCallback(e);
 			});
 			glfwSetCharCallback(m_instance->m_window, [](GLFWwindow* window, u32 key) {
 				Window& data = *(Window*)glfwGetWindowUserPointer(window);
@@ -129,28 +120,23 @@ namespace mk {
 				Event e = {};
 
 				switch (action) {
-				case GLFW_PRESS:
-					e = Event::create<MouseButtonPressedEvent>(button);
-					data.m_eventCallback(e);
-					break;
-
-				case GLFW_RELEASE:
-					e = Event::create < MouseButtonReleasedEvent > (button);
-					data.m_eventCallback(e);
-					break;
+				case GLFW_PRESS:	e = Event::create<MouseButtonPressedEvent>(button);	break;
+				case GLFW_RELEASE:	e = Event::create<MouseButtonReleasedEvent>(button);break;
 
 				default:
 					break;
 				}
+
+				data.m_eventCallback(e);
 			});
 			glfwSetCursorPosCallback(m_instance->m_window, [](GLFWwindow* window, f64 xpos, f64 ypos) {
 				Window& data = *(Window*)glfwGetWindowUserPointer(window);
-				Event e = Event::create<MouseMovedEvent>((i32)xpos, (i32)ypos);
+				Event e = Event::create<MouseMovedEvent>(static_cast<i32>(xpos), static_cast<i32>(ypos));
 				data.m_eventCallback(e);
 			});
 			glfwSetScrollCallback(m_instance->m_window, [](GLFWwindow* window, f64 xoffset, f64 yoffset) {
 				Window& data = *(Window*)glfwGetWindowUserPointer(window);
-				Event e = Event::create<MouseScrolledEvent>(xoffset, yoffset);
+				Event e = Event::create<MouseScrolledEvent>(static_cast<i32>(xoffset), static_cast<i32>(yoffset));
 				data.m_eventCallback(e);
 			});
 

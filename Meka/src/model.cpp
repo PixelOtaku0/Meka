@@ -1,6 +1,9 @@
-#include <systems/assetManager.hpp>
+
+#include <utils.hpp>
+
 #include <model.hpp>
-#include <texture.hpp>
+#include <graphics/texture.hpp>
+#include <systems/assetManager.hpp>
 
 
 namespace mk {
@@ -14,7 +17,8 @@ namespace mk {
 		material->opacity				= createConfig.opacity;
 		material->specularPower 		= createConfig.specularPower;
 		material->IOR					= createConfig.IOR;
-
+		material->metallic				= createConfig.metallic;
+		material->roughness				= createConfig.roughness;
 		material->bumpIntensity 		= createConfig.bumpIntensity;
 		material->specularScale 		= createConfig.specularScale;
 		material->alphaThreshold		= createConfig.alphaThreshold;
@@ -24,7 +28,6 @@ namespace mk {
 		material->diffuseTexture		= createConfig.diffuseTexture;
 		material->specularTexture		= createConfig.specularTexture;
 		material->specularPowerTexture	= createConfig.specularPowerTexture;
-
 		material->normalTexture			= createConfig.normalTexture;
 		material->bumpTexture			= createConfig.bumpTexture;
 		material->opacityTexture		= createConfig.opacityTexture;

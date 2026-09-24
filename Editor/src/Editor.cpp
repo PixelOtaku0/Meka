@@ -88,7 +88,6 @@ namespace mk {
 		m_editorPanelManager.registerPanel("Viewport", ViewportDraw);
 		m_editorPanelManager.registerPanel("Content Browser", ContentBrowserPanelDraw);
 		m_editorPanelManager.registerPanel("Material Edit", MaterialEditPanelDraw, true);
-
 		m_editorPanelManager.closeContextualPanels();
 
 	}
@@ -125,6 +124,7 @@ namespace mk {
 							}
 							else {
 								m_context.gizmoTool = GizmoTool::None;
+								m_context.gizmoConstraint = GizmoConstraint::None;
 							}
 						break;
 					case KEY_G:
@@ -138,6 +138,7 @@ namespace mk {
 							}
 							else {
 								m_context.gizmoTool = GizmoTool::None;
+								m_context.gizmoConstraint = GizmoConstraint::None;
 							}
 						break;
 					case KEY_S:
@@ -151,6 +152,7 @@ namespace mk {
 							}
 							else {
 								m_context.gizmoTool = GizmoTool::None;
+								m_context.gizmoConstraint = GizmoConstraint::None;
 							}
 						break;
 
@@ -181,6 +183,7 @@ namespace mk {
 						break;
 					}
 				}
+
 				return false;
 			}
 		);
@@ -295,10 +298,8 @@ namespace mk {
 				m_editorPanelManager.drawMenu();
 
 				ImGui::EndMenuBar();
-			}
 
-			// Demo window
-			// ImGui::ShowDemoWindow();
+			}
 
 			// Draw the panels
 			m_editorPanelManager.drawAll(&m_context);

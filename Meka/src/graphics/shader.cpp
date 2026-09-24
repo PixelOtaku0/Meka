@@ -1,4 +1,4 @@
-#include <shader.hpp>
+#include <graphics/shader.hpp>
 #include <utils.hpp>
 
 #include <glad/glad.h>

@@ -1,5 +1,7 @@
 #pragma once
 
+#include <array>
+
 #include <core.hpp>
 #include <asset_base.hpp>
 #include <graphics/buffers.hpp>
@@ -25,31 +27,29 @@ namespace mk {
 
 		Pipeline pipeline		= Pipeline::DEFERRED;
 		
-		f32 reflectance			= 0.0f;
-		f32 opacity				= 1.0f;
-		f32 specularPower		= 32.0f;
-		f32 IOR					= 1.0f;
-
-		f32 bumpIntensity		= 1.0f;
-		f32 specularScale		= 1.0f;
-		f32 alphaThreshold		= 0.0f;
+		f32 reflectance						= 0.0f;
+		f32 opacity							= 1.0f;
+		f32 specularPower					= 32.0f;
+		f32 IOR								= 1.0f;
+		f32 metallic						= 0.5f;
+		f32 roughness						= 0.5f;
+		f32 bumpIntensity					= 1.0f;
+		f32 specularScale					= 1.0f;
+		f32 alphaThreshold					= 0.0f;
 
 		AssetHandle ambientTexture			= {};
 		AssetHandle emissiveTexture			= {};
 		AssetHandle diffuseTexture			= {};
 		AssetHandle specularTexture			= {};
 		AssetHandle specularPowerTexture	= {};
-
 		AssetHandle normalTexture			= {};
 		AssetHandle bumpTexture				= {};
 		AssetHandle opacityTexture			= {};
-		
-		// AssetHandle shader;	TODO: Implement a custom shader thingy
 
-		vec4 ambientColor		= { 0.05f, 0.05f, 0.05f, 1.00f };
-		vec4 emissiveColor		= { 0.00f, 0.00f, 0.00f, 1.00f };
-		vec4 diffuseColor		= { 1.00f, 1.00f, 1.00f, 1.00f };
-		vec4 specularColor		= { 1.00f, 1.00f, 1.00f, 1.00f };
+		vec4 ambientColor					= { 0.05f, 0.05f, 0.05f, 1.00f };
+		vec4 emissiveColor					= { 0.00f, 0.00f, 0.00f, 1.00f };
+		vec4 diffuseColor					= { 1.00f, 1.00f, 1.00f, 1.00f };
+		vec4 specularColor					= { 1.00f, 1.00f, 1.00f, 1.00f };
 		
 		Material() = default;
 		static Ref<Material> Create(const MaterialCreateConfig& createConfig);
@@ -60,29 +60,30 @@ namespace mk {
 
 		Material::Pipeline pipeline = Material::Pipeline::DEFERRED;
 
-		f32 reflectance = 0.0f;
-		f32 opacity = 1.0f;
-		f32 specularPower = 32.0f;
-		f32 IOR = 1.0f;
+		f32 reflectance				= 0.0f;
+		f32 opacity					= 1.0f;
+		f32 specularPower			= 32.0f;
+		f32 IOR						= 1.0f;
+		f32 metallic				= 0.5f;
+		f32 roughness				= 0.5f;
+		f32 bumpIntensity			= 1.0f;
+		f32 specularScale			= 1.0f;
+		f32 alphaThreshold			= 0.0f;
 
-		f32 bumpIntensity = 1.0f;
-		f32 specularScale = 1.0f;
-		f32 alphaThreshold = 0.0f;
-
-		AssetHandle ambientTexture = {};
-		AssetHandle emissiveTexture = {};
-		AssetHandle diffuseTexture = {};
-		AssetHandle specularTexture = {};
+		AssetHandle ambientTexture	= {};
+		AssetHandle emissiveTexture	= {};
+		AssetHandle diffuseTexture	= {};
+		AssetHandle specularTexture	= {};
 		AssetHandle specularPowerTexture = {};
 
-		AssetHandle normalTexture = {};
-		AssetHandle bumpTexture = {};
-		AssetHandle opacityTexture = {};
+		AssetHandle normalTexture	= {};
+		AssetHandle bumpTexture		= {};
+		AssetHandle opacityTexture	= {};
 
-		vec4 ambientColor		= { 0.05f, 0.05f, 0.05f, 1.00f };
-		vec4 emissiveColor		= { 0.00f, 0.00f, 0.00f, 1.00f };
-		vec4 diffuseColor		= { 1.00f, 1.00f, 1.00f, 1.00f };
-		vec4 specularColor		= { 1.00f, 1.00f, 1.00f, 1.00f };
+		vec4 ambientColor			= { 0.05f, 0.05f, 0.05f, 1.00f };
+		vec4 emissiveColor			= { 0.00f, 0.00f, 0.00f, 1.00f };
+		vec4 diffuseColor			= { 1.00f, 1.00f, 1.00f, 1.00f };
+		vec4 specularColor			= { 1.00f, 1.00f, 1.00f, 1.00f };
 	};
 
 

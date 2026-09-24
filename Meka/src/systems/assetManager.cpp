@@ -1,11 +1,14 @@
+
+#include <queue>
+
+#include <utils.hpp>
+#include <graphics/texture.hpp>
+#include <graphics/shader.hpp>
+#include <font.hpp>
+#include <model.hpp>
 #include <systems/projectManager.hpp>
 #include <systems/assetManager.hpp>
 
-#include <utils.hpp>
-#include <texture.hpp>
-#include <shader.hpp>
-#include <font.hpp>
-#include <model.hpp>
 #include <yaml.h>
 
 namespace mk {

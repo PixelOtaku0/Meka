@@ -5,9 +5,7 @@ A list of projects I wanna make using the engine:
     - Make something using the marching cubes algorithm
     - Make content using the engine
 
-
 A list of this I need TO DO in the engine:
-    - move mouse picking (specifically for entity IDs) to the renderer class
     - Implement PBR rendering
     - Finish the deferred renderer
     - Finish scene serialization

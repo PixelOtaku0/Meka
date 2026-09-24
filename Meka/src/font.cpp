@@ -1,10 +1,12 @@
+
+#include <font.hpp>
+#include <utils.hpp>
+#include <graphics/texture.hpp>
+#include <systems/assetManager.hpp>
+
 #include <ft2build.h>
 #include FT_FREETYPE_H
 #include <glad/glad.h>
-
-#include <systems/assetManager.hpp>
-#include <texture.hpp>
-#include <font.hpp>
 
 
 namespace mk {
@@ -14,7 +16,7 @@ namespace mk {
 		// make the font reference.
 		Ref<Font> font = MakeRef<Font>();
 
-		// Initialize FreeType. TODO: Find a better way to do this, I doubt initializing and deleting a FT_Library is cheap!
+		// Initialize FreeType
 		FT_Library ft;
 		if (FT_Init_FreeType(&ft)) {
 			ASSERT(0, "Failed to initialize FreeType!");
@@ -81,8 +83,8 @@ namespace mk {
 			for (i32 y = 0; y < (i32)g.size.y; y++) {
 				for (i32 x = 0; x < (i32)g.size.x; x++) {
 
-					// copy the data from the glyph onto the texture buffer.
-					// NB: The FreeType glyph's bitmap uses 'x + pitch * y' instead of the usual 'x + w * y' for indexing.
+					// copy the data from the glyph onto the texture buffer
+					// NB: The FreeType glyph's bitmap uses 'x + pitch * y' for indexing
 					texBuffer[(cursorX + x) + loadConfig.atlasSize * (cursorY + y)] = face->glyph->bitmap.buffer[x + face->glyph->bitmap.pitch * y];
 				}
 			}

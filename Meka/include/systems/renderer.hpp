@@ -4,7 +4,7 @@
 
 #include <core.hpp>
 #include <model.hpp>
-#include <texture.hpp>
+#include <graphics/texture.hpp>
 #include <components.hpp>
 #include <utils.hpp>
 

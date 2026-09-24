@@ -5,8 +5,8 @@
 
 #include <graphics/state.hpp>
 
-#include <shader.hpp>
-#include <texture.hpp>
+#include <graphics/shader.hpp>
+#include <graphics/texture.hpp>
 #include <utils.hpp>
 
 #include <glad/glad.h>

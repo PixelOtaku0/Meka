@@ -1,5 +1,6 @@
 #pragma once
 
+#include <array>
 #include <core.hpp>
 
 namespace mk {
@@ -141,7 +142,9 @@ namespace mk {
 	constexpr i32 MOUSE_BUTTON_6				= 5;
 	constexpr i32 MOUSE_BUTTON_7				= 6;
 	constexpr i32 MOUSE_BUTTON_8				= 7;
+
 	constexpr i32 MOUSE_BUTTON_LAST				= 7;	// MOUSE_BUTTON_8;
+
 	constexpr i32 MOUSE_BUTTON_LEFT				= 0;	// MOUSE_BUTTON_1;
 	constexpr i32 MOUSE_BUTTON_RIGHT			= 1;	// MOUSE_BUTTON_2;
 	constexpr i32 MOUSE_BUTTON_MIDDLE			= 2;	// MOUSE_BUTTON_3;
@@ -164,6 +167,7 @@ namespace mk {
 	constexpr i32 JOYSTICK_14					= 13;
 	constexpr i32 JOYSTICK_15					= 14;
 	constexpr i32 JOYSTICK_16					= 15;
+
 	constexpr i32 JOYSTICK_LAST					= 15;	// JOYSTICK_16;
 
 

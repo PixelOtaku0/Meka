@@ -3,7 +3,7 @@
 #include <graphics/framebuffer.hpp>
 #include <systems/renderer.hpp>
 #include <systems/window.hpp>
-#include <texture.hpp>
+#include <graphics/texture.hpp>
 
 namespace mk {
 

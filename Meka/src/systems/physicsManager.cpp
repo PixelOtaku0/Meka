@@ -1,4 +1,7 @@
-#include <systems/physics.hpp>
+
+#include <stdio.h>
+
+#include <systems/physicsManager.hpp>
 #include <systems/renderer.hpp>
 #include <systems/input.hpp>
 #include <utils.hpp>
@@ -12,13 +15,13 @@ namespace mk {
 
 	static void TraceImpl(const char* fmt, ...) {
 
-		va_list list;
-		va_start(list, fmt);
-		char buffer[1024];
-		vsnprintf(buffer, sizeof(buffer), fmt, list);
-		va_end(list);
-
-		println("{}", buffer);
+		// va_list list;
+		// va_start(list, fmt);
+		// char buffer[1024];
+		// vsnprintf(buffer, sizeof(buffer), fmt, list);
+		// va_end(list);
+		// 
+		// println("{}", buffer);
 	}
 
 #ifdef JPH_ENABLE_ASSERTS

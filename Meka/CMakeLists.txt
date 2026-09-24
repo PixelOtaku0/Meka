@@ -108,7 +108,7 @@ else()
 endif()
 
 # Precompiled Header
-target_precompile_headers(Meka PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/src/mekaPCH.hpp")
+# target_precompile_headers(Meka PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/src/mekaPCH.hpp")
 
 # ==============================================================================
 # DEPENDENCY OPTIMIZER & TARGET LINKING
