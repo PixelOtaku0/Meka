@@ -4,13 +4,13 @@
 
 #include <core.hpp>
 #include <model.hpp>
-#include <graphics/texture.hpp>
 #include <components.hpp>
 #include <utils.hpp>
 
+#include <graphics/framebuffer.hpp>
 #include <graphics/vertexArray.hpp>
 #include <graphics/buffers.hpp>
-#include <graphics/framebuffer.hpp>
+#include <graphics/texture.hpp>
 
 namespace mk {
 	
@@ -41,16 +41,10 @@ namespace mk {
 		f32 halfAngle	= 0.0f;				// The half angle of the spot light cone
 		f32 range		= 0.0f;				// The radius of the light volume of the light
 		f32 intensity	= 0.0f;				// the intensity of the light
-
 		u32 type		= 0;				// The type of the light (i.e. Directional, Point, or Spot)
-		u32 enabled		= 0;				// Should the light have any influence on the world?
-
-		u32 _pad0		= 0;				// 4-byte padding
-		u32 _pad1		= 0;				// 4-byte padding
-		u32 _pad2		= 0;				// 4-byte padding
 
 	};
-	static_assert(sizeof(GPULight) == 112, "Unexpected padding in the `GPULight` struct !!!");
+	static_assert(sizeof(GPULight) == 96, "Unexpected padding in the `GPULight` struct !!!");
 
 
 	// A structure representing a command to draw a single mesh. TODO: Improve this somehow
@@ -95,13 +89,11 @@ namespace mk {
 		static void drawLine(vec3 s, vec3 e, vec3 col = vec3(1.0f));
 
 		/*
-		get and array of entity IDs from the entity ID FBO within a rect defined by x, y, w, and h where:
+		return all the entity IDs within a given rect (x, y, w, h) of the entity ID buffer where:
 			@param x is the left of the rect
 			@param y is the top of the rect
 			@param w is the width of the rect
 			@param h is the height of the rect
-
-			NB: the position (x, y) is relative to the topleft of the window like in most 2D rendering APIs
 		*/
 		static std::vector<u32> getIDs(i32 x, i32 y, i32 w, i32 h);
 
@@ -132,8 +124,6 @@ namespace mk {
 
 		// Data required to render the frame
 		FrameData data	= {};
-		ivec2 minBound	= { 1, 1 };
-		ivec2 maxBound	= { 1, 1 };
 		ivec2 resetSize = { 0, 0 };
 
 		// Light data

@@ -9,8 +9,8 @@ i32 main(i32 argc, char** argv) {
 
 	mk::AppSpec spec = {};
 	spec.Title = "Test";
-	spec.Width = 800;
-	spec.Height = 600;
+	spec.Width = 1280;
+	spec.Height = 768;
 	spec.ProjectPath = path(argv[1]).lexically_normal();
 
 	// Init, Run, and Shutdown Application

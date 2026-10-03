@@ -64,22 +64,33 @@ float weight[5] = float[] ( 0.2270276, 0.1945946, 0.1216216, 0.054054, 0.016216 
 void main() {
 	
 	vec2 UV = gl_FragCoord.xy / Size;
-	vec2 texOffset = 1.0 / textureSize( Image, 0 );
-	vec3 outCol	= texture( Image, UV ).rgb * weight[0];
+	vec2 texSize = textureSize(Image, 0);
+	vec2 texOffset = 1.0 / texSize;
 
-	if( Horizontal ) {
-		for(int i = 1 ; i < 5; i++) {
-			outCol += texture( Image, UV - vec2(texOffset.x * i, 0.0 )).rgb * weight[i];
-			outCol += texture( Image, UV + vec2(texOffset.x * i, 0.0 )).rgb * weight[i];
+	vec2 halfTexel = 0.5 / texSize;
+	vec2 minUV = halfTexel;
+	vec2 maxUV = 1.0 - halfTexel;
+
+	vec3 outCol	= texture(Image, UV).rgb * weight[0];
+	float totalWeight = weight[0];
+
+	for(int i = 1; i < 5; i++) {
+		vec2 offset = Horizontal ? vec2(texOffset.x * float(i), 0.0) : vec2(0.0, texOffset.y * float(i));
+
+		vec2 uvMinus = clamp(UV - offset, minUV, maxUV);
+		if (uvMinus.x >= 0.0 && uvMinus.y >= 0.0) {
+			outCol += texture( Image, uvMinus).rgb * weight[i];
+			totalWeight += weight[i];
 		}
-	} else {
-		for(int i = 1 ; i < 5; i++) {
-			outCol += texture( Image, UV - vec2(0.0, texOffset.y * i )).rgb * weight[i];
-			outCol += texture( Image, UV + vec2(0.0, texOffset.y * i )).rgb * weight[i];
+
+		vec2 uvPlus = clamp(UV + offset, minUV, maxUV);
+		if (uvPlus.x <= 1.0 && uvPlus.y <= 1.0) {
+			outCol += texture( Image, uvPlus).rgb * weight[i];
+			totalWeight += weight[i];
 		}
 	}
 
-	fragCol	= vec4(outCol, 1.0);
+	fragCol	= vec4((outCol / totalWeight), 1.0);
 })";
 
 
@@ -476,13 +487,13 @@ namespace mk {
 			m_instance = new Renderer();
 
 			// Load Shaders
-			m_instance->modelShader			= AssetManager::makeShader("Engine/ModelShader", { readF("Project/shaders/G.mksa") });
+			m_instance->modelShader			= AssetManager::makeShader("Engine/ModelShader", { readF("Project/shaders/Geometry.mksa") });
+			m_instance->lightVolumeShader	= AssetManager::makeShader("Engine/LightVolumeShader",	{ readF("Project/shaders/LightVolume.mksa") });
+			m_instance->directLightShader	= AssetManager::makeShader("Engine/DirectLightShader",	{ readF("Project/shaders/DirectLight.mksa") });
 
 			m_instance->lineShader			= AssetManager::makeShader("Engine/LineShader",			{ LineShader });
 			m_instance->bloomShader			= AssetManager::makeShader("Engine/BloomShader",		{ BloomShader });
 			m_instance->postProcessShader	= AssetManager::makeShader("Engine/PostProcessShader",	{ PostProcessShader });
-			m_instance->directLightShader	= AssetManager::makeShader("Engine/DirectLightShader",	{ DirectLightShaderSource });
-			m_instance->lightVolumeShader	= AssetManager::makeShader("Engine/LightVolumeShader",	{ LightVolumeShaderSource });
 
 			// Create Fullscreen Quad Mesh
 			{
@@ -523,11 +534,11 @@ namespace mk {
 				std::vector<u32> indices;
 
 				// Generate vertices
-				for (u32 ring = 0; ring <= RINGS; ++ring) {
+				for (u32 ring = 0; ring < RINGS; ++ring) {
 					f32 v = static_cast<f32>(ring) / static_cast<f32>(RINGS);
 					f32 phi = v * PI;
 
-					for (u32 seg = 0; seg <= SEGMENTS; ++seg) {
+					for (u32 seg = 0; seg < SEGMENTS; ++seg) {
 						f32 u = static_cast<f32>(seg) / static_cast<f32>(SEGMENTS);
 						f32 theta = u * 2.0f * PI;
 
@@ -543,8 +554,8 @@ namespace mk {
 				}
 
 				// Generate indices
-				for (u32 ring = 0; ring <= RINGS; ++ring) {
-					for (u32 seg = 0; seg <= SEGMENTS; ++seg) {
+				for (u32 ring = 0; ring < RINGS; ++ring) {
+					for (u32 seg = 0; seg < SEGMENTS; ++seg) {
 
 						u32 current = ring * (SEGMENTS + 1) + seg;
 						u32 next = current + SEGMENTS + 1;
@@ -606,9 +617,9 @@ namespace mk {
 				fbcc0.depthTexture = true;
 				fbcc0.depthAttachment = TextureFormat::D24S8;
 				fbcc0.colorAttachments = {
-					TextureFormat::RGBA16F,		// 0 - Light Accumulation
-					TextureFormat::RGBA,		// 1 - Diffuse
-					TextureFormat::RGBA,		// 2 - Specular
+					TextureFormat::RGBA,		// 0 - Emissive
+					TextureFormat::RGBA,		// 1 - Albedo
+					TextureFormat::RGBA,		// 2 - Material
 					TextureFormat::RGBA16F,		// 3 - Normal
 					TextureFormat::R32UI		// 4 - Entity ID	TODO: remove this from here, this should go into the final buffer
 				};
@@ -663,7 +674,7 @@ namespace mk {
 		glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 
 		// Clear Entity ID Buffer with the InvalidEntityID
-		GLuint v = 0xffffffffU;
+		u32 v = 0xFFFFFFFFU;
 		glClearTexImage(gBuffer.getColorAttachmentID(4), 0, GL_RED_INTEGER, GL_UNSIGNED_INT, &v);
 
 		// Get Geometry Shader then Bind
@@ -685,8 +696,7 @@ namespace mk {
 			if (drawCmd.mesh->indices.size() < 3) continue;
 			
 			// Set the Entity ID and Selected Uniforms
-			shader->SetUInt("u_entityID", drawCmd.id);
-			shader->SetBool("u_selected", false);
+			shader->SetUInt("EntityID", drawCmd.id);
 
 			// Set the Model Matrix Uniform
 			mat4 transform = glm::translate(mat4(1.0f), drawCmd.transform.position) * glm::toMat4(drawCmd.transform.orientation) * glm::scale(mat4(1.0f), drawCmd.transform.scale);
@@ -696,37 +706,30 @@ namespace mk {
 			Ref<Material> material = AssetManager::getMaterial(drawCmd.mesh->material);
 			AssetHandle defaultTexture = AssetManager::getDefaultTexture();
 
-			shader->SetFloat("mat.reflectance",				material->reflectance);
-			shader->SetFloat("mat.opacity",					material->opacity);
-			shader->SetFloat("mat.specularPower",			material->specularPower);
-			shader->SetFloat("mat.IOR",						material->IOR);
-			
-			shader->SetFloat("mat.bumpIntensity",			material->bumpIntensity);
-			shader->SetFloat("mat.specularScale",			material->specularScale);
-			shader->SetFloat("mat.alphaThreshold",			material->alphaThreshold);
+			shader->SetFloat("mat.metallic",					material->metallic);
+			shader->SetFloat("mat.roughness",					material->roughness);
+			shader->SetFloat("mat.IOR",							material->IOR);
+			shader->SetFloat("mat.opacity",						material->opacity);
+			shader->SetFloat("mat.alphaThreshold",				material->alphaThreshold);
 
-			shader->SetBool("mat.hasAmbientTexture",		static_cast<bool>(defaultTexture != material->ambientTexture));
-			shader->SetBool("mat.hasEmissiveTexture",		static_cast<bool>(defaultTexture != material->emissiveTexture));
-			shader->SetBool("mat.hasDiffuseTexture",		static_cast<bool>(defaultTexture != material->diffuseTexture));
-			shader->SetBool("mat.hasSpecularTexture",		static_cast<bool>(defaultTexture != material->specularTexture));
-			shader->SetBool("mat.hasSpecularPowerTexture",	static_cast<bool>(defaultTexture != material->specularPowerTexture));
-			shader->SetBool("mat.hasNormalTexture",			static_cast<bool>(defaultTexture != material->normalTexture));
-			shader->SetBool("mat.hasBumpTexture",			static_cast<bool>(defaultTexture != material->bumpTexture));
-			shader->SetBool("mat.hasOpacityTexture",		static_cast<bool>(defaultTexture != material->opacityTexture));
+			shader->SetBool("mat.hasAlbedoTexture",				static_cast<bool>(defaultTexture != material->albedoTexture));
+			shader->SetBool("mat.hasOpacityTexture",			static_cast<bool>(defaultTexture != material->opacityTexture));
+			shader->SetBool("mat.hasEmissiveTexture",			static_cast<bool>(defaultTexture != material->emissiveTexture));
+			shader->SetBool("mat.hasNormalTexture",				static_cast<bool>(defaultTexture != material->normalTexture));
+			shader->SetBool("mat.hasMetallicTexture",			static_cast<bool>(defaultTexture != material->metallicTexture));
+			shader->SetBool("mat.hasRoughnessTexture",			static_cast<bool>(defaultTexture != material->roughnessTexture));
+			shader->SetBool("mat.hasAmbientOcclusionTexture",	static_cast<bool>(defaultTexture != material->ambientOcclusionTexture));
 			
-			shader->SetTexture("mat.ambientTexture",		AssetManager::getTexture(material->ambientTexture)->getID(),		0);
-			shader->SetTexture("mat.emissiveTexture",		AssetManager::getTexture(material->emissiveTexture)->getID(),		1);
-			shader->SetTexture("mat.diffuseTexture",		AssetManager::getTexture(material->diffuseTexture)->getID(),		2);
-			shader->SetTexture("mat.specularTexture",		AssetManager::getTexture(material->specularTexture)->getID(),		3);
-			shader->SetTexture("mat.specularPowerTexture",	AssetManager::getTexture(material->specularPowerTexture)->getID(),	4);
-			shader->SetTexture("mat.normalTexture",			AssetManager::getTexture(material->normalTexture)->getID(),			5);
-			shader->SetTexture("mat.bumpTexture",			AssetManager::getTexture(material->bumpTexture)->getID(),			6);
-			shader->SetTexture("mat.opacityTexture",		AssetManager::getTexture(material->opacityTexture)->getID(),		7);
+			shader->SetTexture("mat.ambientTexture",			AssetManager::getTexture(material->albedoTexture)->getID(),				0);
+			shader->SetTexture("mat.opacityTexture",			AssetManager::getTexture(material->opacityTexture)->getID(),			1);
+			shader->SetTexture("mat.emissiveTexture",			AssetManager::getTexture(material->emissiveTexture)->getID(),			2);
+			shader->SetTexture("mat.normalTexture",				AssetManager::getTexture(material->normalTexture)->getID(),				3);
+			shader->SetTexture("mat.metallicTexture",			AssetManager::getTexture(material->metallicTexture)->getID(),			4);
+			shader->SetTexture("mat.roughnessTexture",			AssetManager::getTexture(material->roughnessTexture)->getID(),			6);
+			shader->SetTexture("mat.ambientOcclusionTexture",	AssetManager::getTexture(material->ambientOcclusionTexture)->getID(),	7);
 
-			shader->SetVec4("mat.ambientColor",				material->ambientColor);
-			shader->SetVec4("mat.emissiveColor",			material->emissiveColor);
-			shader->SetVec4("mat.diffuseColor",				material->diffuseColor);
-			shader->SetVec4("mat.specularColor",			material->specularColor);
+			shader->SetVec4("mat.albedoColor",					material->albedoColor);
+			shader->SetVec4("mat.emissiveColor",				material->emissiveColor);
 			
 			// Draw Mesh
 			drawCmd.mesh->vao.bind();
@@ -742,38 +745,38 @@ namespace mk {
 
 		ProfileScope("Lighting Pass");
 
-		ivec2 Size = data.maxBound - data.minBound;
 		
 		glEnable(GL_DEPTH_TEST);
 		
-		// Bind Lighting Buffer
+		// Bind and Clear Lighting Buffer
 		bindFrameBuffer(lBuffer);
-
-		// Clear Color and Depth Attachments
 		glClearColor(0.0, 0.0f, 0.0f, 1.0f);
 		glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 
 		// Copy depth buffer contents
 		bindFrameBuffer(gBuffer, FrameBufferUsage::READ);
 		bindFrameBuffer(lBuffer, FrameBufferUsage::DRAW);
+
+		ivec2 Size = data.maxBound - data.minBound;
 		glBlitFramebuffer(0, 0, Size.x, Size.y, 0, 0, Size.x, Size.y, GL_DEPTH_BUFFER_BIT, GL_NEAREST);
 
 		// Rebind Lighting Buffer
 		bindFrameBuffer(lBuffer);
 
+
 		// Sort Lights by type (i.e. DIRECT, SPOT, then SPOT). NB: for lights of the same type, `std::sort` isn't guaranteed to place the lights in their origional order, I don't think that'll be a problem tho
 		std::sort(lights.begin(), lights.begin() + lightCount, [](const GPULight& a, const GPULight& b) -> bool { return (a.type < b.type); });
 		lightSBO.setData(lights.data(), lightCount * sizeof(GPULight));
 
+
 		glDepthMask(GL_FALSE);
 		glDepthFunc(GL_GEQUAL);
-
 		glEnable(GL_BLEND);
-		glBlendFunc(GL_ONE, GL_ONE);
-
+		glBlendFunc(GL_ONE, GL_ONE);	// enables light accumulation, colors in every invocation
 		glEnable(GL_CULL_FACE);
 		glFrontFace(GL_CCW);
 		glCullFace(GL_BACK);
+
 
 		// ========== DIRECT LIGHTING PASS ==========
 		{
@@ -823,9 +826,9 @@ namespace mk {
 			shader->SetMat4("InvV", glm::inverse(data.view));
 			
 			// Bind Samplers
-			shader->SetTexture("gLightAccum",	gBuffer.getColorAttachmentID(0),	0);
-			shader->SetTexture("gDiffuse",		gBuffer.getColorAttachmentID(1),	1);
-			shader->SetTexture("gSpecular",		gBuffer.getColorAttachmentID(2),	2);
+			shader->SetTexture("gEmissive",		gBuffer.getColorAttachmentID(0),	0);
+			shader->SetTexture("gAlbedo",		gBuffer.getColorAttachmentID(1),	1);
+			shader->SetTexture("gMaterial",		gBuffer.getColorAttachmentID(2),	2);
 			shader->SetTexture("gNormal",		gBuffer.getColorAttachmentID(3),	3);
 			shader->SetTexture("gDepth",		gBuffer.getDepthAttachemntID(),		4);
 			
@@ -846,6 +849,7 @@ namespace mk {
 			}
 		}
 
+
 		// Rest LightCount
 		lightCount = 0;
 		directLightCount = 0;
@@ -853,6 +857,7 @@ namespace mk {
 		
 		// Unbind the Lighting Buffer
 		unbindFrameBuffer();
+
 		
 		// Reset OpenGL state
 		glDepthMask(GL_TRUE);
@@ -991,19 +996,16 @@ namespace mk {
 
 
 	void Renderer::begin(const FrameData& data) {
-		if (m_instance == nullptr && !m_instance->active) return;
+		if (!m_instance) return;
+		if (m_instance->active) return;
 
 		// Store FrameData
 		m_instance->data				= data;
-		m_instance->minBound			= data.minBound;
-		m_instance->maxBound			= data.maxBound;
 		m_instance->resetSize 			= Window::getViewportSize();
 
 		// Resize FrameBuffers
 		ivec2 boundSize = ivec2( data.maxBound.x - data.minBound.x, data.maxBound.y - data.minBound.y );
 		ivec2 bloomSize = boundSize / BloomDownscale;
-
-		if (Input::IsKeyJustPressed(KEY_P)) println(" resize to [{}, {}]", bloomSize.x, bloomSize.y);
 
 		m_instance->gBuffer				.tryResize(boundSize.x, boundSize.y);
 		m_instance->lBuffer				.tryResize(boundSize.x, boundSize.y);
@@ -1024,6 +1026,9 @@ namespace mk {
 
 		m_instance->GeometryPass();
 		m_instance->LightingPass();
+		m_instance->PostProcessPass();
+
+		/*
 		
 		// draw lines
 		if (m_instance->lineVertexCount >= 2) {
@@ -1049,7 +1054,7 @@ namespace mk {
 			glDisable(GL_DEPTH_TEST);
 		}
 	
-		m_instance->PostProcessPass();
+		*/
 		
 		// Reset Viewport size
 		Window::setViewport(m_instance->resetSize.x, m_instance->resetSize.y);
@@ -1065,6 +1070,9 @@ namespace mk {
 		auto& light					= e.GetComponent<LightComponent>();
 		auto& transform				= e.GetComponent<TransformComponent>();
 
+		// cull disabled lights. TODO: cull lights with non-visible light volumes
+		if (!light.enabled) return;
+
 		// Create a new GPULight
 		GPULight gpuLight = {};
 		
@@ -1079,9 +1087,7 @@ namespace mk {
 		gpuLight.halfAngle			= light.halfAngle;
 		gpuLight.range				= light.range;
 		gpuLight.intensity			= light.intensity;
-
 		gpuLight.type				= static_cast<u32>(light.type);
-		gpuLight.enabled			= static_cast<u32>(light.enabled ? 1U : 0U);
 
 		// Push the new GPULight into the lights array
 		if (gpuLight.type == 0) m_instance->directLightCount++;
@@ -1132,6 +1138,7 @@ namespace mk {
 	}
 
 	void Renderer::drawLine(vec3 s, vec3 e, vec3 col) {
+		return;
 		if (!m_instance) return;
 		if ((m_instance->lineVertexCount + 2) >= MAX_LINE_VERTEX_COUNT) return;
 
@@ -1145,18 +1152,22 @@ namespace mk {
 
 		bindFrameBuffer(m_instance->gBuffer);
 
-		// compute the rect
-		i32 X = std::clamp(static_cast<i32>(x - m_instance->minBound.x), 0, m_instance->maxBound.x - m_instance->minBound.x - 1);
-		i32 Y = std::clamp(static_cast<i32>(m_instance->maxBound.y - y), 0, m_instance->maxBound.y - m_instance->minBound.y - 1);
-		i32 W = w;
-		i32 H = h;
+		ivec2 maxB = m_instance->data.maxBound;
+		ivec2 minB = m_instance->data.minBound;
+		ivec2 size = maxB - minB;
+		if (size.x == 0 || size.y == 0) return {};	// TODO: return a proper error or assert
+
+		// compute the rect's left, top, width, and height
+		i32 rX = (size.x == 1) ? minB.x : std::clamp((x - minB.x), 0, (size.x - 1));
+		i32 rY = (size.y == 1) ? minB.y : std::clamp((maxB.y - y), 0, (size.y - 1));
+		i32 rW = std::clamp(w, 0, (size.x - w + 1));
+		i32 rH = std::clamp(h, 0, (size.y - h + 1));
 
 		// read pixels from entity ID color attachment
-		u32 count = W * H;
+		u32 count = w * h;
 		std::vector<u32> pixels(count, 0u);
-
 		glReadBuffer(GL_COLOR_ATTACHMENT4);
-		glReadPixels(X, Y, W, H, GL_RED_INTEGER, GL_INT, pixels.data());
+		glReadPixels(rX, rY, rW, rH, GL_RED_INTEGER, GL_INT, pixels.data());
 
 		unbindFrameBuffer();
 

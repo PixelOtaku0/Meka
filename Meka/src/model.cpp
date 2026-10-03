@@ -11,31 +11,25 @@ namespace mk {
 	Ref<Material> Material::Create(const MaterialCreateConfig& createConfig) {
 		Ref<Material> material = MakeRef<Material>();
 
-		material->pipeline				= createConfig.pipeline;
+		material->pipeline					= createConfig.pipeline;
 
-		material->reflectance			= createConfig.reflectance;
-		material->opacity				= createConfig.opacity;
-		material->specularPower 		= createConfig.specularPower;
-		material->IOR					= createConfig.IOR;
-		material->metallic				= createConfig.metallic;
-		material->roughness				= createConfig.roughness;
-		material->bumpIntensity 		= createConfig.bumpIntensity;
-		material->specularScale 		= createConfig.specularScale;
-		material->alphaThreshold		= createConfig.alphaThreshold;
+		material->metallic					= createConfig.metallic;
+		material->roughness					= createConfig.roughness;
+		material->IOR						= createConfig.IOR;
 
-		material->ambientTexture		= createConfig.ambientTexture;
-		material->emissiveTexture		= createConfig.emissiveTexture;
-		material->diffuseTexture		= createConfig.diffuseTexture;
-		material->specularTexture		= createConfig.specularTexture;
-		material->specularPowerTexture	= createConfig.specularPowerTexture;
-		material->normalTexture			= createConfig.normalTexture;
-		material->bumpTexture			= createConfig.bumpTexture;
-		material->opacityTexture		= createConfig.opacityTexture;
+		material->opacity					= createConfig.opacity;
+		material->alphaThreshold			= createConfig.alphaThreshold;
 
-		material->ambientColor			= createConfig.ambientColor;
-		material->emissiveColor			= createConfig.emissiveColor;
-		material->diffuseColor			= createConfig.diffuseColor;
-		material->specularColor			= createConfig.specularColor;
+		material->albedoTexture				= createConfig.albedoTexture;
+		material->opacityTexture			= createConfig.opacityTexture;
+		material->emissiveTexture			= createConfig.emissiveTexture;
+		material->normalTexture				= createConfig.normalTexture;
+		material->metallicTexture			= createConfig.metallicTexture;
+		material->roughnessTexture			= createConfig.roughnessTexture;
+		material->ambientOcclusionTexture	= createConfig.ambientOcclusionTexture;
+
+		material->albedoColor				= createConfig.albedoColor;
+		material->emissiveColor				= createConfig.emissiveColor;
 
 		return material;
 	}
@@ -156,14 +150,16 @@ namespace mk {
 			mesh.material = AssetManager::makeMaterial(directory / "material", {});
 			Ref<Material> material = AssetManager::getMaterial(mesh.material);
 
-			material->ambientTexture		= loadMaterialTextures(directory, assimp_material, aiTextureType_AMBIENT, assimp_scene);
-			material->emissiveTexture		= loadMaterialTextures(directory, assimp_material, aiTextureType_EMISSIVE, assimp_scene);
-			material->diffuseTexture		= loadMaterialTextures(directory, assimp_material, aiTextureType_DIFFUSE, assimp_scene);
-			material->specularTexture		= loadMaterialTextures(directory, assimp_material, aiTextureType_SPECULAR, assimp_scene);
-			material->specularPowerTexture	= loadMaterialTextures(directory, assimp_material, aiTextureType_SHININESS, assimp_scene);
-			material->normalTexture			= loadMaterialTextures(directory, assimp_material, aiTextureType_NORMALS, assimp_scene);
-			material->bumpTexture			= loadMaterialTextures(directory, assimp_material, aiTextureType_HEIGHT, assimp_scene);
-			material->opacityTexture		= loadMaterialTextures(directory, assimp_material, aiTextureType_OPACITY, assimp_scene);
+			// TODO: pack mettalic, roughness, and ao into a single texture
+			// TODO: pre-multiply the albedo alpha with the opactity from the opacity texture
+
+			material->albedoTexture				= loadMaterialTextures(directory, assimp_material, aiTextureType_BASE_COLOR, assimp_scene);
+			material->opacityTexture			= loadMaterialTextures(directory, assimp_material, aiTextureType_OPACITY, assimp_scene);
+			material->emissiveTexture			= loadMaterialTextures(directory, assimp_material, aiTextureType_EMISSIVE, assimp_scene);
+			material->normalTexture				= loadMaterialTextures(directory, assimp_material, aiTextureType_NORMALS, assimp_scene);
+			material->metallicTexture			= loadMaterialTextures(directory, assimp_material, aiTextureType_METALNESS, assimp_scene);
+			material->roughnessTexture			= loadMaterialTextures(directory, assimp_material, aiTextureType_DIFFUSE_ROUGHNESS, assimp_scene);
+			material->ambientOcclusionTexture	= loadMaterialTextures(directory, assimp_material, aiTextureType_LIGHTMAP, assimp_scene);
 		};
 
 		// Setup mesh

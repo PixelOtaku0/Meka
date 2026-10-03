@@ -1,0 +1,205 @@
+#type fragment
+layout (location = 0) out vec4 fragCol;
+layout (location = 1) out vec4 brightCol;
+
+#define ATTENUATION_SMOOTHNESS 0.75
+#define MAX_LIGHT_CNT          1024
+#define DIRECT_LIGHT           0
+#define POINT_LIGHT            1
+#define SPOT_LIGHT             2
+#define PI                     3.14159265359
+#define EPSILON                0.0001
+
+layout (location = 0) uniform sampler2D gEmissive;
+layout (location = 1) uniform sampler2D gAlbedo;
+layout (location = 2) uniform sampler2D gMaterial;
+layout (location = 3) uniform sampler2D gNormal;
+layout (location = 4) uniform sampler2D gDepth;
+
+uniform vec2 Size;
+uniform float Near;
+uniform float Far;
+
+uniform mat4 InvP;
+uniform mat4 InvV;
+
+uniform uint LightIndex;
+
+struct GPULight {
+	vec4 positionW;
+	vec4 directionW;
+	vec4 position;
+	vec4 direction;
+	vec4 color;
+	float halfAngle;
+	float range;
+	float intensity;
+	uint type;
+	uint enabled;
+};
+
+layout (std430, binding = 0) readonly buffer LightSBO {
+	GPULight lights[];
+};
+
+vec3 decode(vec2 uv) {
+	vec3 n = vec3(uv.x, uv.y, 1.0 - abs(uv.x) - abs(uv.y));
+	float t = max(-n.z, 0.0);
+	n.x += n.x >= 0.0 ? -t : t;
+	n.y += n.y >= 0.0 ? -t : t;
+	return normalize(n);
+}
+
+float DistributionGGX(vec3 N, vec3 H, float roughness) {
+	float a      = roughness * roughness;
+	float a2     = a * a;
+	float NdotH  = max(dot(N, H), 0.0);
+	float NdotH2 = NdotH * NdotH;
+
+	float num   = a2;
+	float denom = (NdotH2 * (a2 - 1.0) + 1.0);
+	denom       = PI * denom * denom;
+
+	return num / max(denom, EPSILON);
+}
+float GeometrySchlickGGX(float NdotV, float roughness) {
+	float r     = (roughness + 1.0);
+	float k     = (r * r) / 8.0;
+
+	float num   = NdotV;
+	float denom = NdotV * (1.0 - k) + k;
+
+	return num / max(denom, EPSILON);
+}
+float GeometrySmith(vec3 N, vec3 V, vec3 L, float roughness) {
+	float NdotV = max(dot(N, V), 0.0);
+	float NdotL = max(dot(N, L), 0.0);
+
+	float ggx2 = GeometrySchlickGGX(NdotV, roughness);
+	float ggx1 = GeometrySchlickGGX(NdotL, roughness);
+
+	return ggx1 * ggx2;
+}
+vec3 FresnelSchlick(float cosTheta, vec3 F0) {
+	return F0 + (1.0 - F0) * pow(clamp(1.0 - cosTheta, 0.0, 1.0), 5.0);
+}
+vec3 CookTorranceBRDF(vec3 N, vec3 V, vec3 L, vec3 F0, float metallic, float roughness, vec3 albedo) {
+	float NdotV = max(dot(N, V), 0.0);
+	float NdotL = max(dot(N, L), 0.0);
+	if (NdotV <= 0.0 || NdotL <= 0.0) return vec3(0.0);
+
+	vec3 H = normalize(V + L);
+
+	float D = DistributionGGX(N, H, roughness);
+	float G = GeometrySmith(N, V, L, roughness);
+	vec3  F = FresnelSchlick(max(dot(H, V), 0.0), F0);
+
+	vec3 kS = F;
+	vec3 kD = (vec3(1.0) - kS) * (1.0 - metallic);
+
+	vec3 diffuse = kD * (albedo / PI);
+
+	// Cook-Torrance Specular BRDF formula: (D * G * F) / (4 * NdotV * NdotL)
+	vec3 numerator   = D * G * F;
+	float denominator = 4.0 * NdotV * NdotL;
+	vec3 specular    = numerator / max(denominator, EPSILON);
+
+	return diffuse + specular;
+}
+
+float doAttenuation(GPULight light, float d) {
+	float cutoff      = 1.0 - smoothstep(light.range * ATTENUATION_SMOOTHNESS, light.range, d);
+	float attenuation = 1.0 / max(d * d, EPSILON);
+	return attenuation * cutoff;
+}
+float doSpotCone(GPULight light, vec3 L) {
+	float minCos = cos(radians(light.halfAngle));
+	float maxCos = mix(minCos, 1.0, 0.5);
+	float cosAng = dot(light.direction.xyz, -L);
+	return smoothstep(minCos, maxCos, cosAng);
+}
+
+vec3 doDirectLighting(GPULight light, vec3 P, vec3 N, vec3 V, vec3 F0, float metallic, float roughness, vec3 albedo) {
+	vec3 L = normalize(-light.direction.xyz);
+	float NdotL = max(dot(N, L), 0.0);
+
+	vec3 BRDF = CookTorranceBRDF(N, V, L, F0, metallic, roughness, albedo);
+	vec3 radiance = light.color.rgb * light.intensity;
+
+	return BRDF * radiance * NdotL;
+}
+vec3 doPointLighting(GPULight light, vec3 P, vec3 N, vec3 V, vec3 F0, float metallic, float roughness, vec3 albedo) {
+	vec3 L = light.position.xyz - P;
+	float distance = length(L);
+	if (distance >= light.range) return vec3(0.0);
+
+	L /= distance;
+	float NdotL = max(dot(N, L), 0.0);
+	float attenuation = doAttenuation(light, distance);
+
+	vec3 BRDF = CookTorranceBRDF(N, V, L, F0, metallic, roughness, albedo);
+	vec3 radiance = light.color.rgb * light.intensity * attenuation;
+
+	return BRDF * radiance * NdotL;
+}
+vec3 doSpotLighting(GPULight light, vec3 P, vec3 N, vec3 V, vec3 F0, float metallic, float roughness, vec3 albedo) {
+	vec3 L = light.position.xyz - P;
+	float distance = length(L);
+	if (distance >= light.range) return vec3(0.0);
+
+	L /= distance;
+	float NdotL = max(dot(N, L), 0.0);
+	float attenuation = doAttenuation(light, distance);
+	float spotIntensity = doSpotCone(light, L);
+
+	vec3 BRDF = CookTorranceBRDF(N, V, L, F0, metallic, roughness, albedo);
+	vec3 radiance = light.color.rgb * light.intensity * attenuation * spotIntensity;
+
+	return BRDF * radiance * NdotL;
+}
+
+void main() {
+
+	vec2 UV				= gl_FragCoord.xy / Size;
+	float depth			= texture(gDepth, UV).r;
+	if (depth >= 1.0) discard;
+
+
+	vec4 clipPos		= vec4(UV * 2.0 - 1.0, depth * 2.0 - 1.0, 1.0);
+	vec4 viewPos		= InvP * clipPos;
+	vec3 P				= viewPos.xyz / viewPos.w;
+	vec3 N				= decode(NormalTex.xy);
+	vec3 V				= normalize(-P);
+
+
+	vec4 EmissiveTex	= texture(gEmissive, UV);
+	vec4 AlbedoTex		= texture(gAlbedo, UV);
+	vec4 MaterialTex	= texture(gMaterial, UV);
+	vec4 NormalTex		= texture(gNormal, UV);
+
+	vec3 emissive		= EmissiveTex.rgb;
+	vec3 albedo			= AlbedoTex.rgb;
+	float metallic		= MaterialTex.x;
+	float roughness		= clamp(MaterialTex.y, 0.05, 1.0); // Clamp roughness to avoid division by zero artifacts
+	float ao			= MaterialTex.z;
+	vec3 F0				= mix(vec3(MaterialTex.w * 2.0 + 1.0), albedo, metallic);
+
+
+	vec3 Lo = vec3(0.0);
+	GPULight light = lights[LightIndex];
+
+	if (light.enabled != 0u) {
+		switch (light.type) {
+			case DIRECT_LIGHT: Lo = doDirectLighting(light, P, N, V, F0, metallic, roughness, albedo); break;
+			case POINT_LIGHT:  Lo = doPointLighting(light, P, N, V, F0, metallic, roughness, albedo); break;
+			case SPOT_LIGHT:   Lo = doSpotLighting(light, P, N, V, F0, metallic, roughness, albedo); break;
+			default: break;
+		}
+	}
+
+	vec3 ambient		= vec3(0.03) * albedo * ao;
+	vec3 color			= ambient + Lo + emissive;
+
+	fragCol				= vec4(color, 1.0);
+	brightCol			= (dot(color, vec3(0.2126, 0.7152, 0.0722)) > 1.0) ? vec4(color, 1.0) : vec4(0.0, 0.0, 0.0, 1.0);
+}

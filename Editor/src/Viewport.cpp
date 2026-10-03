@@ -8,7 +8,7 @@
 
 namespace mk {
 
-	static i32 currentTex = 9;
+	static i32 currentTex = 0;
 
 	void ViewportDraw(struct EditorContext* context) {
 		ImVec2 tabBarOffset = ImGui::GetCursorPos();
@@ -80,9 +80,9 @@ namespace mk {
 			mat4 transform = glm::translate(mat4(1.0f), T.position) * glm::toMat4(T.orientation) * glm::scale(mat4(1.0f), T.scale);
 
 			// set up snapping
-			bool snap_enabled	= Input::IsKeyJustPressed(KEY_LEFT_CTRL) || Input::IsKeyJustPressed(KEY_RIGHT_CTRL);
-			f32 snap_val		= (context->gizmoTool == GizmoTool::Rotate) ? 15.0f : 0.1f;
-			f32 snap_vals[3]	= { snap_val, snap_val, snap_val };
+			bool snap_enabled = Input::IsKeyJustPressed(KEY_LEFT_CTRL) || Input::IsKeyJustPressed(KEY_RIGHT_CTRL);
+			f32 snap_val = (context->gizmoTool == GizmoTool::Rotate) ? 15.0f : 0.1f;
+			f32 snap_vals[3] = { snap_val, snap_val, snap_val };
 
 			// determine the ImGuizmo::OPERATION to be done based on the 'Tool' and 'Constraint'
 			ImGuizmo::OPERATION operation = {};
@@ -151,17 +151,15 @@ namespace mk {
 		}
 
 
-		FrameBuffer* frameBuffer = Renderer::getFrameBuffer();
-
-
-		// mouse select entity.
+		// mouse select entity
 		if (context->focused == Panel::Viewport && Input::IsMouseJustPressed(MOUSE_BUTTON_LEFT) && !context->usingGizmo) {
 
 			// read pixel from entity ID buffer.
-			std::vector<u32> pixels = Renderer::getIDs(mp.x, mp.y, 1, 1);
+			auto pixels = Renderer::getIDs(mp.x, mp.y, 1, 1);
+			u32 id = (!pixels.empty()) ? pixels[0] : UINT32_MAX;
 
 			// select entity if the 'pixelVal' is a valid entity ID, deselect otherwise.
-			context->selectedEntity = (pixels[0] == UINT32_MAX) ? Entity() : Entity((entt::entity)pixels[0], context->scene.get());
+			context->selectedEntity = (id == UINT32_MAX) ? Entity() : Entity((entt::entity)id, context->scene.get());
 		}
 	}
 

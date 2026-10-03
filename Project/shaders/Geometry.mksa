@@ -1,0 +1,141 @@
+
+#type vertex
+
+layout (location = 0) in vec3 inPosition;
+layout (location = 1) in vec3 inTangent;
+layout (location = 2) in vec3 inBitangent;
+layout (location = 3) in vec3 inNormal;
+layout (location = 4) in vec2 inUV;
+
+layout (location = 0) out vec3 outPosition;
+layout (location = 1) out vec3 outTangent;
+layout (location = 2) out vec3 outBitangent;
+layout (location = 3) out vec3 outNormal;
+layout (location = 4) out vec2 outUV;
+
+uniform mat4 V;
+uniform mat4 P;
+uniform mat4 M;
+
+void main() {
+
+	mat4 MV			= V * M;
+	gl_Position		= P * MV * vec4(inPosition, 1.0);
+	outPosition		= vec3(MV * vec4(inPosition, 1.0));
+
+	mat3 nM			= inverse(transpose(mat3(V * M)));
+	outTangent		= nM * inTangent;
+	outBitangent	= nM * inBitangent;
+	outNormal		= nM * inNormal;
+
+	outUV			= inUV;
+}
+
+
+
+#type fragment
+
+layout (location = 0) in vec3 inPosition;
+layout (location = 1) in vec3 inTangent;
+layout (location = 2) in vec3 inBitangent;
+layout (location = 3) in vec3 inNormal;
+layout (location = 4) in vec2 inUV;
+
+layout (location = 0) out vec4 gEmissive;
+layout (location = 1) out vec4 gAlbedo;
+layout (location = 2) out vec4 gMaterial;
+layout (location = 3) out vec4 gNormal;
+layout (location = 4) out uint gEntityID;
+
+
+struct Material {
+
+	float metallic;
+	float roughness;
+	float IOR;
+	float opacity;
+	float alphaThreshold;
+
+	bool hasAlbedoTexture;
+	bool hasOpacityTexture;
+	bool hasEmissiveTexture;
+	bool hasNormalTexture;
+	bool hasMetallicTexture;
+	bool hasRoughnessTexture;
+	bool hasAmbientOcclusionTexture;
+
+	sampler2D albedoTexture;
+	sampler2D opacityTexture;
+	sampler2D emissiveTexture;
+	sampler2D normalTexture;
+	sampler2D metallicTexture;
+	sampler2D roughnessTexture;
+	sampler2D ambientOcclusionTexture;
+
+	vec4 albedoColor;
+	vec4 emissiveColor;
+
+};
+uniform Material mat;
+
+
+uniform uint EntityID;
+
+
+vec2 encode(vec3 n) {
+	n.xy /= (abs(n.x) + abs(n.y) + abs(n.z));
+	if (n.z < 0.0) {
+        vec2 old_n = n.xy;
+        n.xy = (1.0 - abs(old_n.yx)) * vec2(old_n.x >= 0.0 ? 1.0 : -1.0, old_n.y >= 0.0 ? 1.0 : -1.0);
+    }
+	return n.xy;
+}
+
+void main() {
+
+	// get the material stuff
+
+	vec4 albedo = mat.albedoColor;
+	if (mat.hasAlbedoTexture)
+		albedo *= texture(mat.albedoTexture, inUV);
+
+	float opacity = mat.opacity;
+	if (mat.hasOpacityTexture)
+		opacity *= texture(mat.opacityTexture, inUV).r;
+	if (opacity < mat.alphaThreshold) discard;
+
+	vec4 emissive = mat.emissiveColor;
+	if (mat.hasEmissiveTexture)
+		emissive *= texture(mat.emissiveTexture, inUV);
+
+	vec2 normal = encode(normalize(inNormal));
+	if (mat.hasNormalTexture) {
+		mat3 TBN = mat3(normalize(inTangent), normalize(inBitangent), normalize(inNormal));
+		vec3 n = texture(mat.normalTexture, inUV).xyz;
+		n = n * 2.0 - 1.0;
+		n = normalize(TBN * n);
+		normal = encode(n);
+	}
+
+	float metallic = mat.metallic;
+	if (mat.hasMetallicTexture)
+		metallic *= texture(mat.metallicTexture, inUV).r;
+
+	float roughness = mat.roughness;
+	if (mat.hasRoughnessTexture)
+		roughness *= texture(mat.roughnessTexture, inUV).r;
+
+	float ao = 1.0;
+	if (mat.hasAmbientOcclusionTexture)
+		ao = texture(mat.ambientOcclusionTexture, inUV).r;
+
+	float ior = (mat.IOR - 1.0) / 2.0;
+
+
+	// Write to FrameBuffer Attachments
+	gEmissive	= vec4(emissive.rgb, 1.0);
+	gAlbedo		= vec4(albedo.rgb, 1.0);
+	gMaterial	= vec4(metallic, roughness, ao, ior);
+	gNormal		= vec4(normal.xy, 0.0, 1.0);
+	gEntityID	= EntityID;
+}

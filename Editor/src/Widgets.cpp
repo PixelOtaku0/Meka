@@ -218,7 +218,8 @@ namespace mk {
 				value = resetValue;
 				}
 			ImGui::SameLine(0.0f, 2.0f);
-			result = result |= ImGui::DragFloat("##X", &value, 0.1f, min, max, "%.3f");
+
+			result = result |= ImGui::DragFloat("##X", &value, (std::fabs(max - min) / 20.0f), min, max, "%.3f");
 
 			// End Table
 			ImGui::EndTable();
