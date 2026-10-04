@@ -40,6 +40,9 @@ namespace mk {
 		RGB,																		// 3-component texture with a RED, GREEN and BLUE channel (3-bytes per color)
 		RGBA,																		// 4-component texture with a RED, GREEN, BLUE and ALPHA channel (4-bytes per color)
 
+		SRGB,
+		SRGBA,
+
 		R32UI,																		// 1-component texture with only a RED channel (4-byte unsigned integer)
 		RGBA16F,																	// 4-component texture with a RED, GREEN, BLUE and ALPHA channel (16-bytes per color)
 		RGBA32F,																	// 4-component texture with a RED, GREEN, BLUE and ALPHA channel (32-bytes per color)
@@ -69,22 +72,11 @@ namespace mk {
 		u64 imageDataSize = 0;														// The size in bytes of the image data in memory. used only when loading texture data from memory.
 	};
 
-	// Configuration settings for when loading a cubeMap.
-	struct CubeMapLoadConfig {
-		TextureLoadType type = TextureLoadType::DISK;								// For now, 'DISK' is the only one I might support
-
-		i32 Width = 1;																// The expected width of each cubeMap texture
-		i32 Height = 1;																// The expected of each cubeMap texture
-		TextureFormat Channels = TextureFormat::RGBA;								// The expected format from each texture
-
-		std::array<str, 6> imagePaths = {};											// The paths to the images on disk. used only when loading texture data from disk. The order should be right, left, top, bottom, front, back. (+X, -X, +Y, -Y, +Z, -Z)
-	};
-
 	// Configuration settings used when creating a procedural texture.
 	struct TextureCreateConfig {
 		i32 Width = 1;																// the width of the texture.
 		i32 Height = 1;																// the height of the texture.
-		TextureFormat Format = TextureFormat::RGBA;									// the texture format
+		TextureFormat Format		= TextureFormat::RGBA;							// the texture format
 		u64 Swizzle = 0;															// the texture swizzle, determines what color data goes into what channels.
 	};
 
@@ -120,7 +112,6 @@ namespace mk {
 		static Ref<Texture> Create(const TextureCreateConfig& createConfig, const TextureSettings& settings);
 
 		// set a texture's pixel data
-
 		void SetPixelData(std::vector<u8>& pixeldata) const;
 
 		u32 getID() const;															// get the OpenGL texture ID
@@ -132,40 +123,6 @@ namespace mk {
 		i32 width = 1;																// The texture's width
 		i32 height = 1;																// the tetxure's height
 		i32 Format = 1;																// the number of channels the texture has
-	};
-
-
-	// TODO: totally get rid of this.
-
-
-	enum CubeMapTexture {
-
-	};
-
-
-	class CubeMap : public Asset {
-	public:
-		CubeMap() = default;
-		~CubeMap();
-
-		// create a texture using data from an image in disk.
-		static Ref<CubeMap> Load(const CubeMapLoadConfig& loadConfig, const TextureSettings& settings);
-
-		// create an empty texture.
-		static Ref<CubeMap> Create(const TextureCreateConfig& createConfig, const TextureSettings& settings);
-
-		// set a texture's pixel data
-		void SetPixelData(i32 index, std::vector<u8>& pixelData) const;
-
-		u32 getID(i32 index) const;													// get the OpenGL texture ID for the cubeMap texture at a certain index
-		ivec2 getSize() const;														// get the dimensions
-		i32 getChannelCnt() const;													// get the channel count
-
-	private:
-		u32 id = 0;																	// The OpenGL texture ID of each cubeMap texture
-		i32 width = 1;																// The width of each cubeMap texture
-		i32 height = 1;																// the height of each cubeMap texture
-		i32 Format = 1;															// the number of channels of each cubeMap texture
 	};
 
 } // mk

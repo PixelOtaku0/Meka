@@ -12,14 +12,131 @@
 #include <glad/glad.h>
 
 // TODO: Add a decal thingy for particles and 3D in-game UI.
+// TODO: Add shadow mapping
 
 #pragma region SHADERS
 
+// The shader to be used to write the object's material and other properties to the to the `Geometry Buffer`
+static const char* GeometryShader = R"(
+#type vertex
+layout (location = 0) in vec3 inPosition;
+layout (location = 1) in vec3 inTangent;
+layout (location = 2) in vec3 inBitangent;
+layout (location = 3) in vec3 inNormal;
+layout (location = 4) in vec2 inUV;
+layout (location = 0) out vec3 outPosition;
+layout (location = 1) out vec3 outTangent;
+layout (location = 2) out vec3 outBitangent;
+layout (location = 3) out vec3 outNormal;
+layout (location = 4) out vec2 outUV;
+
+uniform mat4 V;
+uniform mat4 P;
+uniform mat4 M;
+
+void main() {
+	mat4 MV			= V * M;
+	gl_Position		= P * MV * vec4(inPosition, 1.0);
+	outPosition		= vec3(MV * vec4(inPosition, 1.0));
+
+	mat3 nM			= inverse(transpose(mat3(V * M)));
+	outTangent		= nM * inTangent;
+	outBitangent	= nM * inBitangent;
+	outNormal		= nM * inNormal;
+
+	outUV			= inUV;
+}
+
+
+#type fragment
+layout (location = 0) in vec3 inPosition;
+layout (location = 1) in vec3 inTangent;
+layout (location = 2) in vec3 inBitangent;
+layout (location = 3) in vec3 inNormal;
+layout (location = 4) in vec2 inUV;
+layout (location = 0) out vec4 gEmissive;
+layout (location = 1) out vec4 gAlbedo;
+layout (location = 2) out vec4 gMaterial;
+layout (location = 3) out vec4 gNormal;
+layout (location = 4) out uint gEntityID;
+
+struct Material {
+	float metallic;
+	float roughness;
+	float opacity;
+	float alphaThreshold;
+	bool hasAlbedoTexture;
+	bool hasOpacityTexture;
+	bool hasEmissiveTexture;
+	bool hasNormalTexture;
+	bool hasMetallicTexture;
+	bool hasRoughnessTexture;
+	bool hasAmbientOcclusionTexture;
+	sampler2D albedoTexture;
+	sampler2D opacityTexture;
+	sampler2D emissiveTexture;
+	sampler2D normalTexture;
+	sampler2D metallicTexture;
+	sampler2D roughnessTexture;
+	sampler2D ambientOcclusionTexture;
+	vec4 albedoColor;
+	vec4 emissiveColor;
+};
+uniform Material mat;
+
+uniform uint EntityID;
+
+vec2 encode(vec3 n) {
+	n.xy /= (abs(n.x) + abs(n.y) + abs(n.z));
+	if (n.z < 0.0) {
+        vec2 old_n = n.xy;
+        n.xy = (1.0 - abs(old_n.yx)) * vec2(old_n.x >= 0.0 ? 1.0 : -1.0, old_n.y >= 0.0 ? 1.0 : -1.0);
+    }
+	return n.xy;
+}
+
+void main() {
+	vec4 albedo = mat.albedoColor;
+	if (mat.hasAlbedoTexture) albedo *= texture(mat.albedoTexture, inUV);
+
+	float opacity = mat.opacity;
+	if (mat.hasOpacityTexture) opacity *= texture(mat.opacityTexture, inUV).r;
+	if (opacity < mat.alphaThreshold) discard;
+
+	vec4 emissive = mat.emissiveColor;
+	if (mat.hasEmissiveTexture) emissive *= texture(mat.emissiveTexture, inUV);
+
+	vec2 normal = encode(normalize(inNormal));
+	if (mat.hasNormalTexture) {
+		mat3 TBN = mat3(normalize(inTangent), normalize(inBitangent), normalize(inNormal));
+		vec3 n = texture(mat.normalTexture, inUV).xyz;
+		n = n * 2.0 - 1.0;
+		n = normalize(TBN * n);
+		normal = encode(n);
+	}
+
+	float metallic = mat.metallic;
+	if (mat.hasMetallicTexture) metallic *= texture(mat.metallicTexture, inUV).r;
+
+	float roughness = mat.roughness;
+	if (mat.hasRoughnessTexture) roughness *= texture(mat.roughnessTexture, inUV).r;
+
+	float ao = 1.0;
+	if (mat.hasAmbientOcclusionTexture) ao = texture(mat.ambientOcclusionTexture, inUV).r;
+
+	gEmissive	= vec4(emissive.rgb, 1.0);
+	gAlbedo		= vec4(albedo.rgb, 1.0);
+	gMaterial	= vec4(metallic, roughness, ao, 1.0);
+	gNormal		= vec4(normal.xy, 0.0, 1.0);
+	gEntityID	= EntityID;
+})";
+
+
+// A flat color shader to be used to draw debug lines
 static const char* LineShader = R"(
 #type vertex
 layout (location = 0) in vec3 inPosition;
 layout (location = 1) in vec3 inColor;
-
 layout (location = 0) out vec3 outColor;
 
 uniform mat4 V;
@@ -29,7 +146,6 @@ void main() {
 	gl_Position	= P * V * vec4(inPosition, 1.0);
     outColor = inColor;
 }
-
 
 
 #type fragment
@@ -42,14 +158,14 @@ void main() {
 })";
 
 
-static const char* BloomShader = R"(
+// The shader to be used to blur the `Bright Light Buffer` (for bloom)
+static const char* GausianBurShader = R"(
 #type vertex
 layout (location = 0) in vec2 inPosition;
 
 void main() {
 	gl_Position	= vec4(inPosition, 0.0, 1.0);
 }
-
 
 
 #type fragment
@@ -94,6 +210,7 @@ void main() {
 })";
 
 
+// The shader to be used to apply some post-processing effects to the final render
 static const char* PostProcessShader = R"(
 #type vertex
 layout (location = 0) in vec2 inPosition;
@@ -101,7 +218,6 @@ layout (location = 0) in vec2 inPosition;
 void main() {
 	gl_Position	= vec4(inPosition, 0.0, 1.0);
 }
-
 
 
 #type fragment
@@ -114,7 +230,6 @@ uniform float Gamma;
 uniform vec2 Size;
 
 void main() {
-
 	vec2 UV = gl_FragCoord.xy / Size;
 
 	vec3 outCol = vec3(0.0);
@@ -126,38 +241,38 @@ void main() {
 	outCol = pow(outCol, vec3(1.0 / Gamma));
 	
 	fragCol	= vec4(outCol, 1.0);
-
 })";
 
 
-static const char* DirectLightShaderSource = R"(
+// The shader to be used to apply lighting from a direct light
+static const char* DirectLightShader = R"(
 #type vertex
 layout (location = 0) in vec2 inPosition;
 
 void main() {
-	gl_Position	= vec4(inPosition, 0.0, 1.0);
+	gl_Position = vec4(inPosition, 0.0, 1.0);
 }
-
 
 
 #type fragment
 layout (location = 0) out vec4 fragCol;
 layout (location = 1) out vec4 brightCol;
 
-#define ATTENUATION_SMOOTHNESS	0.75
-#define MAX_LIGHT_CNT			1024
-#define DIRECT_LIGHT			0
-#define POINT_LIGHT				1
-#define SPOT_LIGHT				2
+#define ATTENUATION_SMOOTHNESS 0.75
+#define MAX_LIGHT_CNT          1024
+#define DIRECT_LIGHT           0
+#define POINT_LIGHT            1
+#define SPOT_LIGHT             2
+#define PI                     3.14159265359
+#define EPSILON                0.0001
 
+layout (location = 0) uniform sampler2D gEmissive;
+layout (location = 1) uniform sampler2D gAlbedo;
+layout (location = 2) uniform sampler2D gMaterial;
+layout (location = 3) uniform sampler2D gNormal;
+layout (location = 4) uniform sampler2D gDepth;
 
-uniform sampler2D gLightAccum;
-uniform sampler2D gDiffuse;
-uniform sampler2D gSpecular;
-uniform sampler2D gNormal;
-uniform sampler2D gDepth;
-
-uniform vec2  Size;
+uniform vec2 Size;
 uniform float Near;
 uniform float Far;
 
@@ -165,7 +280,6 @@ uniform mat4 InvP;
 uniform mat4 InvV;
 
 uniform uint LightCount;
-
 
 struct GPULight {
 	vec4 positionW;
@@ -177,132 +291,127 @@ struct GPULight {
 	float range;
 	float intensity;
 	uint type;
-	uint enabled;
 };
-layout (std430, binding = 0) readonly buffer lightSBO {
+
+layout (std430, binding = 0) readonly buffer LightSBO {
 	GPULight lights[];
 };
 
-
-struct LightingResult {
-	vec3 diffuse;
-	vec3 specular;
-};
-
-vec3 doDiffuse(GPULight light, vec3 L, vec3 N) {
-	float NdotL = max(dot(N, L), 0.0);
-	return light.color.rgb * NdotL;
+vec3 decode(vec2 uv) {
+	vec3 n = vec3(uv.x, uv.y, 1.0 - abs(uv.x) - abs(uv.y));
+	float t = max(-n.z, 0.0);
+	n.x += n.x >= 0.0 ? -t : t;
+	n.y += n.y >= 0.0 ? -t : t;
+	return normalize(n);
 }
-vec3 doSpecular(GPULight light, vec3 V, vec3 L, vec3 N, float specularPower) {
+
+float DistributionGGX(vec3 N, vec3 H, float roughness) {
+	float a      = roughness * roughness;
+	float a2     = a * a;
+	float NdotH  = max(dot(N, H), 0.0);
+	float NdotH2 = NdotH * NdotH;
+
+	float num   = a2;
+	float denom = (NdotH2 * (a2 - 1.0) + 1.0);
+	denom       = PI * denom * denom;
+
+	return num / max(denom, EPSILON);
+}
+float GeometrySchlickGGX(float NdotV, float roughness) {
+	float r     = (roughness + 1.0);
+	float k     = (r * r) / 8.0;
+
+	float num   = NdotV;
+	float denom = NdotV * (1.0 - k) + k;
+
+	return num / max(denom, EPSILON);
+}
+float GeometrySmith(vec3 N, vec3 V, vec3 L, float roughness) {
+	float NdotV = max(dot(N, V), 0.0);
+	float NdotL = max(dot(N, L), 0.0);
+
+	float ggx2 = GeometrySchlickGGX(NdotV, roughness);
+	float ggx1 = GeometrySchlickGGX(NdotL, roughness);
+
+	return ggx1 * ggx2;
+}
+vec3 FresnelSchlick(float cosTheta, vec3 F0) {
+	return F0 + (1.0 - F0) * pow(clamp(1.0 - cosTheta, 0.0, 1.0), 5.0);
+}
+vec3 CookTorranceBRDF(vec3 N, vec3 V, vec3 L, vec3 F0, float metallic, float roughness, vec3 albedo) {
+	float NdotV = max(dot(N, V), 0.0);
+	float NdotL = max(dot(N, L), 0.0);
+	if (NdotV <= 0.0 || NdotL <= 0.0) return vec3(0.0);
 
 	vec3 H = normalize(V + L);
-	float NdotH = max(dot(N, H), 0.0);
-	return light.color.rgb * pow(NdotH, specularPower);
-}
-float doAttenuation(GPULight light, float d) {
-	return 1.0 - smoothstep(light.range * ATTENUATION_SMOOTHNESS, light.range, d);
-}
-float doSpotCone(GPULight light, vec3 L) {
-	float minCos = cos(radians(light.halfAngle));
-	float maxCos = mix(minCos, 1.0, 0.5);
-	float cosAng = dot(light.direction.xyz, -L);
-	return smoothstep(minCos, maxCos, cosAng);
+
+	float D = DistributionGGX(N, H, roughness);
+	float G = GeometrySmith(N, V, L, roughness);
+	vec3  F = FresnelSchlick(max(dot(H, V), 0.0), F0);
+
+	vec3 kS = F;
+	vec3 kD = (vec3(1.0) - kS) * (1.0 - metallic);
+
+	vec3 diffuse = kD * (albedo / PI);
+
+	vec3 numerator   = D * G * F;
+	float denominator = 4.0 * NdotV * NdotL;
+	vec3 specular    = numerator / max(denominator, EPSILON);
+
+	return diffuse + specular;
 }
 
-LightingResult doDirectLighting(GPULight light, vec3 V, vec3 P, vec3 N, float specularPower) {
-	LightingResult result;
-
+vec3 doDirectLighting(GPULight light, vec3 P, vec3 N, vec3 V, vec3 F0, float metallic, float roughness, vec3 albedo) {
 	vec3 L = normalize(-light.direction.xyz);
-	result.diffuse = doDiffuse(light, L, N) * light.intensity;
-	result.specular = doSpecular(light, V, L, N, specularPower) * light.intensity;
+	float NdotL = max(dot(N, L), 0.0);
 
-	return result;
+	vec3 BRDF = CookTorranceBRDF(N, V, L, F0, metallic, roughness, albedo);
+	vec3 radiance = light.color.rgb * light.intensity;
+
+	return BRDF * radiance * NdotL;
 }
-LightingResult doPointLighting(GPULight light, vec3 V, vec3 P, vec3 N, float specularPower) {
-	LightingResult result;
-
-	vec3 L = light.position.xyz - P;
-	float distance = length(L);
-	L /= distance;
-
-	float attenuation = doAttenuation(light, distance);
-
-	result.diffuse = doDiffuse(light, L, N) * attenuation * light.intensity;
-	result.specular = doSpecular(light, V, L, N, specularPower) * attenuation * light.intensity;
-
-	return result;
-}
-LightingResult doSpotLighting(GPULight light, vec3 V, vec3 P, vec3 N, float specularPower) {
-	LightingResult result;
-
-	vec3 L = light.position.xyz - P;
-	float distance = length(L);
-	L /= distance;
-
-	float attenuation = doAttenuation(light, distance);
-	float spotIntensity = doSpotCone(light, L);
-
-	result.diffuse = doDiffuse(light, L, N) * attenuation * light.intensity * spotIntensity;
-	result.specular = doSpecular(light, V, L, N, specularPower) * attenuation * light.intensity * spotIntensity;
-
-	return result;
-}
-
 
 void main() {
 
-	// ================ GET THE CURRENT UV COORD =================
-	vec2 UV = gl_FragCoord.xy / Size;
-	float depth = texture(gDepth, UV).r;
+	vec2 UV				= gl_FragCoord.xy / Size;
+	float depth			= texture(gDepth, UV).r;
 	if (depth >= 1.0) discard;
 
-	// =============== COMPUTE VIEW-SPACE POSITION ===============
-	vec4 clipPos = vec4( UV * 2.0 - 1.0, depth * 2.0 - 1.0, 1.0 );
-	vec4 viewPos = InvP * clipPos;
+	vec4 clipPos		= vec4(UV * 2.0 - 1.0, depth * 2.0 - 1.0, 1.0);
+	vec4 viewPos		= InvP * clipPos;
 
-	// ================= GET STUFF FROM G-BUFFER ================
-	vec4 diffuse = texture(gDiffuse, UV);
-	vec4 specular = texture(gSpecular, UV);
-	vec4 lightAccum = texture(gLightAccum, UV);
-	float specularPower = min(max(pow(2.0, specular.a * 10.5), 0.0), 256.0);	// unpack specularPower
+	vec4 EmissiveTex	= texture(gEmissive, UV);
+	vec4 AlbedoTex		= texture(gAlbedo, UV);
+	vec4 MaterialTex	= texture(gMaterial, UV);
+	vec4 NormalTex		= texture(gNormal, UV);
 
-	// ==================== COMPUTE LIGHTING ====================
-	vec3 P = viewPos.xyz / viewPos.w;
-	vec3 N = texture(gNormal, UV).rgb;
-	vec3 V = normalize(-P);
+	vec3 emissive		= EmissiveTex.rgb;
+	vec3 albedo			= AlbedoTex.rgb;
+	float metallic		= MaterialTex.x;
+	float roughness		= clamp(MaterialTex.y, 0.01, 1.0);
+	float ao			= MaterialTex.z;
+	vec3 F0				= mix(vec3(0.04), albedo, metallic);
 
-	LightingResult lighting;
-	lighting.diffuse = vec3(0.0);
-	lighting.specular = vec3(0.0);
+	vec3 P				= viewPos.xyz / viewPos.w;
+	vec3 N				= decode(NormalTex.xy);
+	vec3 V				= normalize(-P);
 
-	for ( uint i = 0; i < LightCount; i++) {
-		if ( lights[i].enabled == 0 ) continue;
-
-		LightingResult result;
-		result.diffuse = vec3(0.0);
-		result.specular = vec3(0.0);
-			
-		switch ( lights[i].type ) {
-			case DIRECT_LIGHT	: result = doDirectLighting( lights[i], V, P, N, specularPower ); break;
-			case POINT_LIGHT	: result = doPointLighting( lights[i], V, P, N, specularPower ); break;
-			case SPOT_LIGHT		: result = doSpotLighting( lights[i], V, P, N, specularPower ); break;
-			default: break;
-		};
-
-		lighting.diffuse += result.diffuse;
-		lighting.specular += result.specular;
+	vec3 Lo = vec3(0.0);
+	for (uint i = 0; i < LightCount; i++) {
+		Lo += doDirectLighting(lights[i], P, N, V, F0, metallic, roughness, albedo);
 	}
-	
-	diffuse *= vec4( lighting.diffuse, 1.0 );
-	specular *= vec4( lighting.specular, 1.0 );
-	
-	// ==================== OUTPUT TO TEXTURES ===================
-	fragCol	= vec4(( lightAccum + diffuse + specular ).rgb, 1.0);
-	brightCol = ( dot(fragCol.rgb, vec3(0.2126, 0.7152, 0.0722) ) > 1.0) ? vec4(fragCol.rgb, 1.0) : vec4(0.0, 0.0, 0.0, 1.0);
-})";
+
+	vec3 ambient		= vec3(0.03) * albedo * ao;
+	vec3 color			= ambient + Lo + emissive;
+
+	fragCol				= vec4(color + 0.2, 1.0);
+	brightCol			= (dot(color, vec3(0.2126, 0.7152, 0.0722)) > 1.0) ? vec4(color, 1.0) : vec4(0.0, 0.0, 0.0, 1.0);
+}
+)";
 
 
-static const char* LightVolumeShaderSource = R"(
+// The shader to be used to apply lighting from a point/spot light
+static const char* LightVolumeShader = R"(
 #type vertex
 layout (location = 0) in vec3 inPosition;
 
@@ -315,25 +424,25 @@ void main() {
 }
 
 
-
 #type fragment
 layout (location = 0) out vec4 fragCol;
 layout (location = 1) out vec4 brightCol;
 
-#define ATTENUATION_SMOOTHNESS	0.75
-#define MAX_LIGHT_CNT			1024
-#define DIRECT_LIGHT			0
-#define POINT_LIGHT				1
-#define SPOT_LIGHT				2
+#define ATTENUATION_SMOOTHNESS 0.75
+#define MAX_LIGHT_CNT          1024
+#define DIRECT_LIGHT           0
+#define POINT_LIGHT            1
+#define SPOT_LIGHT             2
+#define PI                     3.14159265359
+#define EPSILON                0.0001
 
+layout (location = 0) uniform sampler2D gEmissive;
+layout (location = 1) uniform sampler2D gAlbedo;
+layout (location = 2) uniform sampler2D gMaterial;
+layout (location = 3) uniform sampler2D gNormal;
+layout (location = 4) uniform sampler2D gDepth;
 
-uniform sampler2D gLightAccum;
-uniform sampler2D gDiffuse;
-uniform sampler2D gSpecular;
-uniform sampler2D gNormal;
-uniform sampler2D gDepth;
-
-uniform vec2  Size;
+uniform vec2 Size;
 uniform float Near;
 uniform float Far;
 
@@ -341,7 +450,6 @@ uniform mat4 InvP;
 uniform mat4 InvV;
 
 uniform uint LightIndex;
-
 
 struct GPULight {
 	vec4 positionW;
@@ -353,29 +461,83 @@ struct GPULight {
 	float range;
 	float intensity;
 	uint type;
-	uint enabled;
 };
-layout (std430, binding = 0) readonly buffer lightSBO {
+
+layout (std430, binding = 0) readonly buffer LightSBO {
 	GPULight lights[];
 };
 
+vec3 decode(vec2 uv) {
+	vec3 n = vec3(uv.x, uv.y, 1.0 - abs(uv.x) - abs(uv.y));
+	float t = max(-n.z, 0.0);
+	n.x += n.x >= 0.0 ? -t : t;
+	n.y += n.y >= 0.0 ? -t : t;
+	return normalize(n);
+}
 
-struct LightingResult {
-	vec3 diffuse;
-	vec3 specular;
-};
+float DistributionGGX(vec3 N, vec3 H, float roughness) {
+	float a      = roughness * roughness;
+	float a2     = a * a;
+	float NdotH  = max(dot(N, H), 0.0);
+	float NdotH2 = NdotH * NdotH;
 
-vec3 doDiffuse(GPULight light, vec3 L, vec3 N) {
+	float num   = a2;
+	float denom = (NdotH2 * (a2 - 1.0) + 1.0);
+	denom       = PI * denom * denom;
+
+	return num / max(denom, EPSILON);
+}
+float GeometrySchlickGGX(float NdotV, float roughness) {
+	float r     = (roughness + 1.0);
+	float k     = (r * r) / 8.0;
+
+	float num   = NdotV;
+	float denom = NdotV * (1.0 - k) + k;
+
+	return num / max(denom, EPSILON);
+}
+float GeometrySmith(vec3 N, vec3 V, vec3 L, float roughness) {
+	float NdotV = max(dot(N, V), 0.0);
 	float NdotL = max(dot(N, L), 0.0);
-	return light.color.rgb * NdotL;
+
+	float ggx2 = GeometrySchlickGGX(NdotV, roughness);
+	float ggx1 = GeometrySchlickGGX(NdotL, roughness);
+
+	return ggx1 * ggx2;
 }
-vec3 doSpecular(GPULight light, vec3 V, vec3 L, vec3 N, float specularPower) {
+vec3 FresnelSchlick(float cosTheta, vec3 F0) {
+	return F0 + (1.0 - F0) * pow(clamp(1.0 - cosTheta, 0.0, 1.0), 5.0);
+}
+vec3 CookTorranceBRDF(vec3 N, vec3 V, vec3 L, vec3 F0, float metallic, float roughness, vec3 albedo) {
+	float NdotV = max(dot(N, V), 0.0);
+	float NdotL = max(dot(N, L), 0.0);
+	if (NdotV <= 0.0 || NdotL <= 0.0) return vec3(0.0);
+
 	vec3 H = normalize(V + L);
-	float NdotH = max(dot(N, H), 0.0);
-	return light.color.rgb * pow(NdotH, specularPower);
+
+	float D = DistributionGGX(N, H, roughness);
+	float G = GeometrySmith(N, V, L, roughness);
+	vec3  F = FresnelSchlick(max(dot(H, V), 0.0), F0);
+
+	vec3 kS = F;
+	vec3 kD = (vec3(1.0) - kS) * (1.0 - metallic);
+
+	vec3 diffuse = kD * (albedo / PI);
+
+	// Cook-Torrance Specular BRDF formula: (D * G * F) / (4 * NdotV * NdotL)
+	vec3 numerator   = D * G * F;
+	float denominator = 4.0 * NdotV * NdotL;
+	vec3 specular    = numerator / max(denominator, EPSILON);
+
+	return diffuse + specular;
 }
+
 float doAttenuation(GPULight light, float d) {
-	return 1.0 - smoothstep(light.range * ATTENUATION_SMOOTHNESS, light.range, d);
+	float attenuation = 1.0 / max(d * d, EPSILON);
+	float factor = d / light.range;
+	float window = clamp(1.0 - (factor * factor * factor * factor), 0.0, 1.0);
+
+	return attenuation * (window * window);
 }
 float doSpotCone(GPULight light, vec3 L) {
 	float minCos = cos(radians(light.halfAngle));
@@ -384,87 +546,70 @@ float doSpotCone(GPULight light, vec3 L) {
 	return smoothstep(minCos, maxCos, cosAng);
 }
 
-LightingResult doDirectLighting(GPULight light, vec3 V, vec3 P, vec3 N, float specularPower) {
-	LightingResult result;
-
-	vec3 L = normalize(-light.direction.xyz);
-	result.diffuse = doDiffuse(light, L, N) * light.intensity;
-	result.specular = doSpecular(light, V, L, N, specularPower) * light.intensity;
-
-	return result;
-}
-LightingResult doPointLighting(GPULight light, vec3 V, vec3 P, vec3 N, float specularPower) {
-	LightingResult result;
-
+vec3 doPointLighting(GPULight light, vec3 P, vec3 N, vec3 V, vec3 F0, float metallic, float roughness, vec3 albedo) {
 	vec3 L = light.position.xyz - P;
 	float distance = length(L);
-	L /= distance;
+	if (distance >= light.range) return vec3(0.0);
 
+	L /= distance;
+	float NdotL = max(dot(N, L), 0.0);
 	float attenuation = doAttenuation(light, distance);
 
-	result.diffuse = doDiffuse(light, L, N) * attenuation * light.intensity;
-	result.specular = doSpecular(light, V, L, N, specularPower) * attenuation * light.intensity;
+	vec3 BRDF = CookTorranceBRDF(N, V, L, F0, metallic, roughness, albedo);
+	vec3 radiance = light.color.rgb * light.intensity * (1.0 / (4.0 * PI)) * attenuation;
 
-	return result;
+	return BRDF * radiance * NdotL;
 }
-LightingResult doSpotLighting(GPULight light, vec3 V, vec3 P, vec3 N, float specularPower) {
-	LightingResult result;
-
+vec3 doSpotLighting(GPULight light, vec3 P, vec3 N, vec3 V, vec3 F0, float metallic, float roughness, vec3 albedo) {
 	vec3 L = light.position.xyz - P;
 	float distance = length(L);
-	L /= distance;
+	if (distance >= light.range) return vec3(0.0);
 
+	L /= distance;
+	float NdotL = max(dot(N, L), 0.0);
 	float attenuation = doAttenuation(light, distance);
 	float spotIntensity = doSpotCone(light, L);
 
-	result.diffuse = doDiffuse(light, L, N) * attenuation * light.intensity * spotIntensity;
-	result.specular = doSpecular(light, V, L, N, specularPower) * attenuation * light.intensity * spotIntensity;
+	vec3 BRDF = CookTorranceBRDF(N, V, L, F0, metallic, roughness, albedo);
+	vec3 radiance = light.color.rgb * light.intensity * (1.0 / (2.0 * PI * (1.0 - cos(radians(light.halfAngle))))) * attenuation * spotIntensity;
 
-	return result;
+	return BRDF * radiance * NdotL;
 }
-
 
 void main() {
 
-	// ================ GET THE CURRENT UV COORD =================
-	vec2 UV = gl_FragCoord.xy / Size;
-	float depth = texture(gDepth, UV).r;
+	vec2 UV				= gl_FragCoord.xy / Size;
+	float depth			= texture(gDepth, UV).r;
 	if (depth >= 1.0) discard;
 
-	// =============== COMPUTE VIEW-SPACE POSITION ===============
-	vec4 clipPos = vec4( UV * 2.0 - 1.0, depth * 2.0 - 1.0, 1.0 );
-	vec4 viewPos = InvP * clipPos;
+	vec4 clipPos		= vec4(UV * 2.0 - 1.0, depth * 2.0 - 1.0, 1.0);
+	vec4 viewPos		= InvP * clipPos;
 
-	// ================= GET STUFF FROM G-BUFFER ================
-	vec4 diffuse = texture(gDiffuse, UV);
-	vec4 specular = texture(gSpecular, UV);
-	float specularPower = min(max(0.0, pow(2.0, specular.a * 10.5)), 256.0);	// unpack specularPower
+	vec4 EmissiveTex	= texture(gEmissive, UV);
+	vec4 AlbedoTex		= texture(gAlbedo, UV);
+	vec4 MaterialTex	= texture(gMaterial, UV);
+	vec4 NormalTex		= texture(gNormal, UV);
 
-	// ==================== COMPUTE LIGHTING ====================
-	vec3 P = viewPos.xyz / viewPos.w;
-	vec3 N = texture(gNormal, UV).rgb;
-	vec3 V = normalize(-P);
+	vec3 emissive		= EmissiveTex.rgb;
+	vec3 albedo			= AlbedoTex.rgb;
+	float metallic		= MaterialTex.x;
+	float roughness		= clamp(MaterialTex.y, 0.1, 1.0);
+	float ao			= MaterialTex.z;
+	vec3 F0				= mix(vec3(0.04), albedo, metallic);
 
-	LightingResult lighting;
-	lighting.diffuse = vec3(0.0);
-	lighting.specular = vec3(0.0);
-		
-	if ( lights[LightIndex].enabled != 0 ) {
-		
-		switch ( lights[LightIndex].type ) {
-			case DIRECT_LIGHT	: lighting = doDirectLighting( lights[LightIndex], V, P, N, specularPower ); break;
-			case POINT_LIGHT	: lighting = doPointLighting( lights[LightIndex], V, P, N, specularPower ); break;
-			case SPOT_LIGHT		: lighting = doSpotLighting( lights[LightIndex], V, P, N, specularPower ); break;
-			default: break;
-		};
+	vec3 P				= viewPos.xyz / viewPos.w;
+	vec3 N				= decode(NormalTex.xy);
+	vec3 V				= normalize(-P);
+
+	vec3 Lo = vec3(0.0);
+	switch (lights[LightIndex].type) {
+		case POINT_LIGHT:  Lo = doPointLighting(lights[LightIndex], P, N, V, F0, metallic, roughness, albedo); break;
+		case SPOT_LIGHT:   Lo = doSpotLighting(lights[LightIndex], P, N, V, F0, metallic, roughness, albedo); break;
+		default: break;
 	}
-	
-	diffuse *= vec4( lighting.diffuse, 1.0 );
-	specular *= vec4( lighting.specular, 1.0 );	
 
-	// ==================== OUTPUT TO TEXTURES ===================
-	fragCol	= vec4(( diffuse + specular ).rgb, 1.0);
-	brightCol = ( dot(fragCol.rgb, vec3(0.2126, 0.7152, 0.0722) ) > 1.0) ? vec4(fragCol.rgb, 1.0) : vec4(0.0, 0.0, 0.0, 1.0);
+	fragCol				= vec4(Lo, 1.0);
+	brightCol			= (dot(Lo, vec3(0.2126, 0.7152, 0.0722)) > 1.0) ? vec4(Lo, 1.0) : vec4(0.0, 0.0, 0.0, 1.0);
 })";
 
 
@@ -484,16 +629,19 @@ namespace mk {
 
 	void Renderer::Init() {
 		if (m_instance == nullptr) {
+
+			// instatiate renderer
 			m_instance = new Renderer();
 
 			// Load Shaders
-			m_instance->modelShader			= AssetManager::makeShader("Engine/ModelShader", { readF("Project/shaders/Geometry.mksa") });
-			m_instance->lightVolumeShader	= AssetManager::makeShader("Engine/LightVolumeShader",	{ readF("Project/shaders/LightVolume.mksa") });
-			m_instance->directLightShader	= AssetManager::makeShader("Engine/DirectLightShader",	{ readF("Project/shaders/DirectLight.mksa") });
-
-			m_instance->lineShader			= AssetManager::makeShader("Engine/LineShader",			{ LineShader });
-			m_instance->bloomShader			= AssetManager::makeShader("Engine/BloomShader",		{ BloomShader });
-			m_instance->postProcessShader	= AssetManager::makeShader("Engine/PostProcessShader",	{ PostProcessShader });
+			{
+				m_instance->geometryShader		= AssetManager::makeShader("Engine/GeometryShader",		{ GeometryShader });
+				m_instance->lightVolumeShader = AssetManager::makeShader("Engine/LightVolumeShader",	{ LightVolumeShader });
+				m_instance->directLightShader	= AssetManager::makeShader("Engine/DirectLightShader",	{ DirectLightShader });
+				m_instance->lineShader			= AssetManager::makeShader("Engine/LineShader",			{ LineShader });
+				m_instance->bloomShader			= AssetManager::makeShader("Engine/BloomShader",		{ GausianBurShader });
+				m_instance->postProcessShader	= AssetManager::makeShader("Engine/PostProcessShader",	{ PostProcessShader });
+			}
 
 			// Create Fullscreen Quad Mesh
 			{
@@ -534,11 +682,11 @@ namespace mk {
 				std::vector<u32> indices;
 
 				// Generate vertices
-				for (u32 ring = 0; ring < RINGS; ++ring) {
+				for (u32 ring = 0; ring <= RINGS; ++ring) {
 					f32 v = static_cast<f32>(ring) / static_cast<f32>(RINGS);
 					f32 phi = v * PI;
 
-					for (u32 seg = 0; seg < SEGMENTS; ++seg) {
+					for (u32 seg = 0; seg <= SEGMENTS; ++seg) {
 						f32 u = static_cast<f32>(seg) / static_cast<f32>(SEGMENTS);
 						f32 theta = u * 2.0f * PI;
 
@@ -617,7 +765,7 @@ namespace mk {
 				fbcc0.depthTexture = true;
 				fbcc0.depthAttachment = TextureFormat::D24S8;
 				fbcc0.colorAttachments = {
-					TextureFormat::RGBA,		// 0 - Emissive
+					TextureFormat::RGBA16F,		// 0 - Emissive
 					TextureFormat::RGBA,		// 1 - Albedo
 					TextureFormat::RGBA,		// 2 - Material
 					TextureFormat::RGBA16F,		// 3 - Normal
@@ -626,6 +774,8 @@ namespace mk {
 				m_instance->gBuffer.setData(fbcc0);
 				
 				FrameBufferCreateConfig fbcc1 = {};
+				fbcc1.depthTexture = true;
+				fbcc1.depthAttachment = TextureFormat::D24S8;
 				fbcc1.colorAttachments = {
 					TextureFormat::RGBA16F,		// 5 - Lighting
 					TextureFormat::RGBA16F,		// 6 - Bright Light
@@ -654,7 +804,6 @@ namespace mk {
 			m_instance = nullptr;
 		}
 	}
-	
 
 	void Renderer::GeometryPass() {
 
@@ -678,7 +827,7 @@ namespace mk {
 		glClearTexImage(gBuffer.getColorAttachmentID(4), 0, GL_RED_INTEGER, GL_UNSIGNED_INT, &v);
 
 		// Get Geometry Shader then Bind
-		Ref<Shader> shader = AssetManager::getShader(modelShader);
+		Ref<Shader> shader = AssetManager::getShader(geometryShader);
 		shader->bind();
 		
 		// Set the Projection Matrix and View Matrix Uniforms
@@ -689,7 +838,7 @@ namespace mk {
 		while (!deferredCmdQueue.empty()) {
 
 			// Pop draw command
-			DrawCmd& drawCmd = deferredCmdQueue.back();
+			DrawCmd drawCmd = deferredCmdQueue.back();
 			deferredCmdQueue.pop_back();
 
 			// Discard incomplete geometry
@@ -708,7 +857,6 @@ namespace mk {
 
 			shader->SetFloat("mat.metallic",					material->metallic);
 			shader->SetFloat("mat.roughness",					material->roughness);
-			shader->SetFloat("mat.IOR",							material->IOR);
 			shader->SetFloat("mat.opacity",						material->opacity);
 			shader->SetFloat("mat.alphaThreshold",				material->alphaThreshold);
 
@@ -720,13 +868,13 @@ namespace mk {
 			shader->SetBool("mat.hasRoughnessTexture",			static_cast<bool>(defaultTexture != material->roughnessTexture));
 			shader->SetBool("mat.hasAmbientOcclusionTexture",	static_cast<bool>(defaultTexture != material->ambientOcclusionTexture));
 			
-			shader->SetTexture("mat.ambientTexture",			AssetManager::getTexture(material->albedoTexture)->getID(),				0);
+			shader->SetTexture("mat.albedoTexture",				AssetManager::getTexture(material->albedoTexture)->getID(),				0);
 			shader->SetTexture("mat.opacityTexture",			AssetManager::getTexture(material->opacityTexture)->getID(),			1);
 			shader->SetTexture("mat.emissiveTexture",			AssetManager::getTexture(material->emissiveTexture)->getID(),			2);
 			shader->SetTexture("mat.normalTexture",				AssetManager::getTexture(material->normalTexture)->getID(),				3);
 			shader->SetTexture("mat.metallicTexture",			AssetManager::getTexture(material->metallicTexture)->getID(),			4);
-			shader->SetTexture("mat.roughnessTexture",			AssetManager::getTexture(material->roughnessTexture)->getID(),			6);
-			shader->SetTexture("mat.ambientOcclusionTexture",	AssetManager::getTexture(material->ambientOcclusionTexture)->getID(),	7);
+			shader->SetTexture("mat.roughnessTexture",			AssetManager::getTexture(material->roughnessTexture)->getID(),			5);
+			shader->SetTexture("mat.ambientOcclusionTexture",	AssetManager::getTexture(material->ambientOcclusionTexture)->getID(),	6);
 
 			shader->SetVec4("mat.albedoColor",					material->albedoColor);
 			shader->SetVec4("mat.emissiveColor",				material->emissiveColor);
@@ -744,9 +892,6 @@ namespace mk {
 	void Renderer::LightingPass() {
 
 		ProfileScope("Lighting Pass");
-
-		
-		glEnable(GL_DEPTH_TEST);
 		
 		// Bind and Clear Lighting Buffer
 		bindFrameBuffer(lBuffer);
@@ -768,15 +913,14 @@ namespace mk {
 		std::sort(lights.begin(), lights.begin() + lightCount, [](const GPULight& a, const GPULight& b) -> bool { return (a.type < b.type); });
 		lightSBO.setData(lights.data(), lightCount * sizeof(GPULight));
 
-
-		glDepthMask(GL_FALSE);
-		glDepthFunc(GL_GEQUAL);
 		glEnable(GL_BLEND);
 		glBlendFunc(GL_ONE, GL_ONE);	// enables light accumulation, colors in every invocation
+
 		glEnable(GL_CULL_FACE);
 		glFrontFace(GL_CCW);
 		glCullFace(GL_BACK);
 
+		glDisable(GL_DEPTH_TEST);
 
 		// ========== DIRECT LIGHTING PASS ==========
 		{
@@ -794,9 +938,9 @@ namespace mk {
 			shader->SetMat4("InvV", glm::inverse(data.view));
 			
 			// Bind Samplers
-			shader->SetTexture("gLightAccum",	gBuffer.getColorAttachmentID(0),	0);
-			shader->SetTexture("gDiffuse",		gBuffer.getColorAttachmentID(1),	1);
-			shader->SetTexture("gSpecular",		gBuffer.getColorAttachmentID(2),	2);
+			shader->SetTexture("gEmissive",		gBuffer.getColorAttachmentID(0),	0);
+			shader->SetTexture("gAlbedo",		gBuffer.getColorAttachmentID(1),	1);
+			shader->SetTexture("gMaterial",		gBuffer.getColorAttachmentID(2),	2);
 			shader->SetTexture("gNormal",		gBuffer.getColorAttachmentID(3),	3);
 			shader->SetTexture("gDepth",		gBuffer.getDepthAttachemntID(),		4);
 			
@@ -808,6 +952,10 @@ namespace mk {
 			glDrawElements(GL_TRIANGLES, quadIndexCount, GL_UNSIGNED_INT, (const void*)0);
 			quadVAO.unbind();
 		}
+
+		glEnable(GL_DEPTH_TEST);
+		glDepthMask(GL_FALSE);
+		glDepthFunc(GL_GEQUAL);
 
 		// ======== POINT-SPOT LIGHTING PASS ========
 		{
@@ -845,7 +993,7 @@ namespace mk {
 				// Draw Sphere Volume Mesh
 				sphereVAO.bind();
 				glDrawElements(GL_TRIANGLES, sphereIndexCount, GL_UNSIGNED_INT, (const void*)0);
-				sphereVAO.bind();
+				sphereVAO.unbind();
 			}
 		}
 
@@ -978,7 +1126,7 @@ namespace mk {
 
 			// Bind Samplers
 			shader->SetTexture("HDR", lBuffer.getColorAttachmentID(0), 0);
-			shader->SetTexture("Bloom", pingpongBuffer[1].getColorAttachmentID(0), 1);
+			shader->SetTexture("Bloom", pingpongBuffer[0].getColorAttachmentID(0), 1);
 
 			// Draw Fullscreen Quad
 			quadVAO.bind();
@@ -993,7 +1141,6 @@ namespace mk {
 		}
 
 	}
-
 
 	void Renderer::begin(const FrameData& data) {
 		if (!m_instance) return;
@@ -1021,6 +1168,7 @@ namespace mk {
 	}
 	void Renderer::end() {
 		if (m_instance == nullptr) return;
+		if (!m_instance->active) return;
 		
 		ProfileScope("Renderer Flush");
 
@@ -1061,7 +1209,6 @@ namespace mk {
 
 		m_instance->active = false;	
 	}
-
 
 	void Renderer::submitLight(Entity e) {
 		if (!m_instance || (m_instance->lightCount >= maxLightCount) || !e.HasComponent<LightComponent>()) return;
@@ -1155,7 +1302,11 @@ namespace mk {
 		ivec2 maxB = m_instance->data.maxBound;
 		ivec2 minB = m_instance->data.minBound;
 		ivec2 size = maxB - minB;
-		if (size.x == 0 || size.y == 0) return {};	// TODO: return a proper error or assert
+
+		if (size.x == 0 || size.y == 0) {
+			unbindFrameBuffer();
+			return {};	// TODO: return a proper error or assert
+		}
 
 		// compute the rect's left, top, width, and height
 		i32 rX = (size.x == 1) ? minB.x : std::clamp((x - minB.x), 0, (size.x - 1));
@@ -1167,7 +1318,7 @@ namespace mk {
 		u32 count = w * h;
 		std::vector<u32> pixels(count, 0u);
 		glReadBuffer(GL_COLOR_ATTACHMENT4);
-		glReadPixels(rX, rY, rW, rH, GL_RED_INTEGER, GL_INT, pixels.data());
+		glReadPixels(rX, rY, rW, rH, GL_RED_INTEGER, GL_UNSIGNED_INT, pixels.data());
 
 		unbindFrameBuffer();
 

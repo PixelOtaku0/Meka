@@ -117,7 +117,11 @@ endif()
 # Force optimization on third-party libraries so debug runs remain fast
 function(optimize_third_party target_name)
     if(TARGET ${target_name})
-        # target_compile_options(${target_name} PRIVATE -O2)
+        if (MSVC)
+            target_compile_options(${target_name} PRIVATE $<$<CONFIG:Release>:/02>)
+        else()
+            target_compile_options(${target_name} PRIVATE $<$<CONFIG:Release>:-02>)
+        endif()
     endif()
 endfunction()
 

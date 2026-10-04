@@ -7,8 +7,8 @@ A list of projects I wanna make using the engine:
 
 A list of this I need TO DO in the engine:
     - Implement PBR rendering
-    - Finish the deferred renderer
     - add more texture formats, implement a texture swizzle thingy, optimize the GBuffer
+    - Finish the deferred renderer
     - Finish scene serialization
     - Fix the orthographic camera (imma need this for shadow maps)
     - Revise the whole renderer API

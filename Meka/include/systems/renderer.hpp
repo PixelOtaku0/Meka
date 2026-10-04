@@ -97,8 +97,6 @@ namespace mk {
 		*/
 		static std::vector<u32> getIDs(i32 x, i32 y, i32 w, i32 h);
 
-		static FrameBuffer* getFrameBuffer();
-
 		// TODO: Make some API to expose these properly, or make some API to set rendering targets
 	
 		// Frame Buffer Objects
@@ -133,14 +131,12 @@ namespace mk {
 		StorageBuffer lightSBO;																	// Used for sending the light data to the GPU more efficiently.
 		
 		// Shaders
-		AssetHandle modelShader;																// A handle to a generic model shader.
-
+		AssetHandle geometryShader;
+		AssetHandle directLightShader;
+		AssetHandle lightVolumeShader;
 		AssetHandle lineShader;
-
 		AssetHandle bloomShader;
 		AssetHandle postProcessShader;
-		AssetHandle directLightShader;															// A handle to the shader that will be used for rendering the direct lighting using a fullscreen quad
-		AssetHandle lightVolumeShader;															// A handle to the shader that will be used to render light volumes
 
 
 		// Mesh Draw Commands

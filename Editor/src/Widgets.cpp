@@ -219,7 +219,7 @@ namespace mk {
 				}
 			ImGui::SameLine(0.0f, 2.0f);
 
-			result = result |= ImGui::DragFloat("##X", &value, (std::fabs(max - min) / 20.0f), min, max, "%.3f");
+			result = result |= ImGui::DragFloat("##X", &value, (max == min ? 0.1f : fabs(max - min) / 10.0f), min, max, "%.3f");
 
 			// End Table
 			ImGui::EndTable();
@@ -297,7 +297,6 @@ namespace mk {
 			}
 
 		// The end
-		// println("calling TreePop in {} at {}", __FILE__, __LINE__);
 		ImGui::PopID();
 
 		return result;

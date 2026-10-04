@@ -22,31 +22,32 @@ namespace mk {
 		// get asset handle using the debug id
 		static AssetHandle getHandle(path path);
 
-		// Textures
-		static AssetHandle loadTexture(path path, const struct TextureLoadConfig& loadConfig, const struct TextureSettings& settings);
-		static AssetHandle makeTexture(path path, const struct TextureCreateConfig& createConfig, const struct TextureSettings& settings);
-		static Ref<class Texture> getTexture(AssetHandle handle);
-
-		// Shaders
-		static AssetHandle loadShader(path path);
-		static AssetHandle makeShader(path path, const struct ShaderCreateConfig& createConfig);
-		static Ref<class Shader> getShader(AssetHandle handle);
-
-		// Font
-		static AssetHandle loadFont(path path, const struct FontLoadConfig& loadConfig);
-		static Ref<class Font> getFont(AssetHandle handle);
-
-		// Model
-		static AssetHandle loadModel(path path, const struct ModelLoadConfig& loadConfig);
-		static Ref<class Model> getModel(AssetHandle handle);
-
-		// Material
-		static AssetHandle makeMaterial(path path, const struct MaterialCreateConfig& createConfig);
-		static Ref<class Material> getMaterial(AssetHandle handle);
+		static Ref<class Texture> getTexture(AssetHandle handle);		// Get a Ref to the texture asset
+		static Ref<class Shader> getShader(AssetHandle handle);			// Get a Ref to the shader asset
+		static Ref<class Font> getFont(AssetHandle handle);				// Get a Ref to the font asset
+		static Ref<class Model> getModel(AssetHandle handle);			// Get a Ref to the model asset
+		static Ref<class Material> getMaterial(AssetHandle handle);		// Get a Ref to the material asset
 
 		// Default
 		static AssetView getView(AssetHandle handle);
 		static AssetHandle getDefaultTexture();
+
+		// Textures
+		static AssetHandle loadTexture(path path, const struct TextureLoadConfig& loadConfig, const struct TextureSettings& settings);
+		static AssetHandle makeTexture(path path, const struct TextureCreateConfig& createConfig, const struct TextureSettings& settings);
+
+		// Shaders
+		static AssetHandle loadShader(path path);
+		static AssetHandle makeShader(path path, const struct ShaderCreateConfig& createConfig);
+
+		// Font
+		static AssetHandle loadFont(path path, const struct FontLoadConfig& loadConfig);
+
+		// Model
+		static AssetHandle loadModel(path path, const struct ModelLoadConfig& loadConfig);
+
+		// Material
+		static AssetHandle makeMaterial(path path, const struct MaterialCreateConfig& createConfig);
 
 	private:
 		
@@ -55,6 +56,8 @@ namespace mk {
 		static void Shutdown();
 		
 		void loadMetadata(path p);
+
+
 
 	private:
 		AssetManager() = default;

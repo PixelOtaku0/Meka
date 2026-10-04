@@ -88,6 +88,19 @@ namespace mk {
 			result.dataType = GL_UNSIGNED_BYTE;
 			break;
 
+		case TextureFormat::SRGB:
+			result.size = 3;
+			result.internalFormat = GL_SRGB8;
+			result.generalFormat = GL_RGB;
+			result.dataType = GL_UNSIGNED_BYTE;
+			break;
+		case TextureFormat::SRGBA:
+			result.size = 4;
+			result.internalFormat = GL_SRGB8_ALPHA8;
+			result.generalFormat = GL_RGBA;
+			result.dataType = GL_UNSIGNED_BYTE;
+			break;
+
 		case TextureFormat::R32UI:
 			result.size = 4;
 			result.internalFormat = GL_R32UI;
@@ -231,112 +244,5 @@ namespace mk {
 	}
 
 #pragma endregion Texture
-
-
-#pragma region CubeMap
-
-	CubeMap::~CubeMap() {
-		if (id != 0) {
-			glDeleteTextures(1, &id);
-			std::cout << "\033[1;31mDestroyed CubeMap Texture\033[0m\n";
-		}
-	}
-
-	Ref<CubeMap> CubeMap::Load(const CubeMapLoadConfig& loadConfig, const TextureSettings& settings) {
-
-
-		// Get pixel data
-		TextureCreateConfig createConfig = {};
-		std::array<std::vector<u8>, 6> cubeData;
-
-		// Set up all 6 CubeMap Textures.
-		for (u64 i = 0; i < 6; i++) {
-
-			// get pixel data from disk
-			i32 w = 0, h = 0, nrC = 0;
-			cubeData[i] = LoadPixelData(loadConfig.imagePaths[i], w, h, nrC);
-
-			// first iteration
-			if (i == 0) {
-				createConfig.Width = w;
-				createConfig.Height = h;
-				createConfig.Format = (TextureFormat)nrC;
-			}
-			else {
-				// validation
-				ASSERT((createConfig.Width == w && createConfig.Height == h && (i32)createConfig.Format == nrC), "All cube map images should have the same size and format!");
-			}
-		}
-
-		// Create and bind empty cubemap
-		Ref<CubeMap> cubeMap = Create(createConfig, settings);
-		glBindTexture(GL_TEXTURE_CUBE_MAP, cubeMap->id);
-
-		// Set pixel data for each cubeMap texture
-		for (u64 i = 0; i < 6; i++) cubeMap->SetPixelData(i, cubeData[i]);
-
-		// Return the cubeMap.
-		return cubeMap;
-	}
-
-	Ref<CubeMap> CubeMap::Create(const TextureCreateConfig& createConfig, const TextureSettings& settings) {
-
-		// Generate OpenGL CubeMap ID
-		u32 cubeMapID = 0;
-		glGenTextures(1, &cubeMapID);
-		glBindTexture(GL_TEXTURE_CUBE_MAP, cubeMapID);
-
-		// Make the cubeMap
-		Ref<CubeMap> cubeMap = MakeRef<CubeMap>();
-		cubeMap->id = cubeMapID;
-		cubeMap->width = createConfig.Width;
-		cubeMap->height = createConfig.Height;
-		cubeMap->Format = (i32)createConfig.Format;
-
-		// Set texture configurations.
-		glTexParameteri(GL_TEXTURE_CUBE_MAP, GL_TEXTURE_WRAP_S, (GLuint)settings.WRAP_S);
-		glTexParameteri(GL_TEXTURE_CUBE_MAP, GL_TEXTURE_WRAP_T, (GLuint)settings.WRAP_T);
-		glTexParameteri(GL_TEXTURE_CUBE_MAP, GL_TEXTURE_WRAP_R, (GLuint)settings.WRAP_R);
-		glTexParameteri(GL_TEXTURE_CUBE_MAP, GL_TEXTURE_MIN_FILTER, (GLuint)settings.MIN_FILTER);
-		glTexParameteri(GL_TEXTURE_CUBE_MAP, GL_TEXTURE_MAG_FILTER, (GLuint)settings.MAG_FILTER);
-
-		// Set texture swizzle (for single-channel textures)
-		if (createConfig.Format == TextureFormat::R) {
-			GLint swizzle[4] = { GL_ONE, GL_ONE, GL_ONE, GL_RED };		// map r, g, and b to 1.0 then a to RED
-			glTextureParameteriv(cubeMapID, GL_TEXTURE_SWIZZLE_RGBA, swizzle);
-		}
-
-		// Return the new CubeMap.
-		std::cout << "\033[1;32mCreated CubeMap\033[0m\n";
-		return cubeMap;
-	}
-
-	void CubeMap::SetPixelData(i32 index, std::vector<u8>& pixelData) const {
-
-		// validation
-		ASSERT((0 <= index && index <= 5), "CubeMap texture indices range from 0..5 but u attempted to access index " + std::to_string(index));
-		ASSERT((id != 0), "Attempting to write to an uninitialized cubeMap!");
-		ASSERT((width * height * Format == pixelData.size()), "Texture size and pixel data size mismatch!");
-
-
-		// Get the texture format, internal format and type.
-		TextureOpts info = MapInternal((TextureFormat)Format);
-
-		// Set the pixel data then generate a mipmap. I'm expecting the cubeMap to already be bound.
-		glTexImage2D(GL_TEXTURE_CUBE_MAP_POSITIVE_X + index, 0, info.internalFormat, width, height, 0, info.generalFormat, info.dataType, pixelData.data());
-	}
-
-	u32 CubeMap::getID(i32 index) const {
-		ASSERT((0 <= index && index <= 5), "CubeMap texture indices range from 0..5 but u attempted to access index " + std::to_string(index));
-		return id;
-	}
-	ivec2 CubeMap::getSize() const {
-		return ivec2(width, height);
-	}
-	i32 CubeMap::getChannelCnt() const {
-		return Format;
-	}
-
-#pragma endregion CubeMap
 
 } // mk

@@ -33,7 +33,7 @@ namespace mk {
 			createConfig.Format = TextureFormat::RGBA;
 
 			std::vector<u8> pixelData = { 0xff, 0xff, 0xff, 0xff };
-			m_instance->m_defaultTexture = makeTexture("Engine/Texture0", createConfig, settings);
+			m_instance->m_defaultTexture = makeTexture("Engine/DefaultTexture", createConfig, settings);
 			getTexture(m_instance->m_defaultTexture)->SetPixelData(pixelData);
 			
 		}
@@ -54,23 +54,19 @@ namespace mk {
 	// maps loadable types to an asset type.
 	static std::unordered_map<str, AssetMetadata::AssetType> extToType = {
 
-		// texture types
+		// supported texture types
 		{ ".png", AssetMetadata::AssetType::TEXTURE },
 		{ ".jpg", AssetMetadata::AssetType::TEXTURE },
 		{ ".bmp", AssetMetadata::AssetType::TEXTURE },
 		{ ".webp", AssetMetadata::AssetType::TEXTURE },
 
-		// model types
-		{ ".abc", AssetMetadata::AssetType::MODEL },		// Alembic
-		{ ".usd", AssetMetadata::AssetType::MODEL },		// Universal Scene Description
+		// supported model types
 		{ ".obj", AssetMetadata::AssetType::MODEL },		// Wavefront
-		{ ".ply", AssetMetadata::AssetType::MODEL },		// Stanford PLY
-		{ ".stl", AssetMetadata::AssetType::MODEL },		// STL
 		{ ".fbx", AssetMetadata::AssetType::MODEL },		// FBX
 		{ ".gltf", AssetMetadata::AssetType::MODEL },		// glTF 2.0 non-binary
 		{ ".glb", AssetMetadata::AssetType::MODEL },		// glTF 2.0 binary
 
-		// font types
+		// supported font types
 		{ ".ttf", AssetMetadata::AssetType::FONT },
 
 		// material types
@@ -145,7 +141,6 @@ namespace mk {
 		}
 	}
 
-
 	// AssetHandle
 	AssetHandle AssetManager::getHandle(path path) {
 		if (m_instance != nullptr) {
@@ -155,6 +150,69 @@ namespace mk {
 			if (it != m_instance->m_assetHandles.end()) return it->second;
 
 		}
+		return {};
+	}
+
+
+	// Get Asset
+	Ref<class Texture> AssetManager::getTexture(AssetHandle handle) {
+		if (!m_instance) return nullptr;
+
+		auto it = m_instance->m_assetViews.find(handle);
+		if (it == m_instance->m_assetViews.end()) return nullptr;
+
+		ASSERT((it->second.metadata.type == AssetMetadata::AssetType::TEXTURE), "attempting to retrieve asset of the incorrect type");
+		return std::dynamic_pointer_cast<Texture>(it->second.asset);
+	}
+	Ref<class Shader> AssetManager::getShader(AssetHandle handle) {
+		if (!m_instance) return nullptr;
+
+		auto it = m_instance->m_assetViews.find(handle);
+		if (it == m_instance->m_assetViews.end()) return nullptr;
+
+		ASSERT((it->second.metadata.type == AssetMetadata::AssetType::SHADER), "attempting to retrieve asset of the incorrect type");
+		return std::dynamic_pointer_cast<Shader>(it->second.asset);
+	}
+	Ref<class Font> AssetManager::getFont(AssetHandle handle) {
+		if (!m_instance) return nullptr;
+
+		auto it = m_instance->m_assetViews.find(handle);
+		if (it == m_instance->m_assetViews.end()) return nullptr;
+
+		ASSERT((it->second.metadata.type == AssetMetadata::AssetType::FONT), "attempting to retrieve asset of the incorrect type");
+		return std::dynamic_pointer_cast<Font>(it->second.asset);
+	}
+	Ref<class Model> AssetManager::getModel(AssetHandle handle) {
+		if (!m_instance) return nullptr;
+
+		auto it = m_instance->m_assetViews.find(handle);
+		if (it == m_instance->m_assetViews.end()) return nullptr;
+
+		ASSERT((it->second.metadata.type == AssetMetadata::AssetType::MODEL), "attempting to retrieve asset of the incorrect type");
+		return std::dynamic_pointer_cast<Model>(it->second.asset);
+	}
+	Ref<class Material> AssetManager::getMaterial(AssetHandle handle) {
+		if (!m_instance) return nullptr;
+
+		auto it = m_instance->m_assetViews.find(handle);
+		if (it == m_instance->m_assetViews.end()) return nullptr;
+
+		ASSERT((it->second.metadata.type == AssetMetadata::AssetType::MATERIAL), "attempting to retrieve asset of the incorrect type");
+		return std::dynamic_pointer_cast<Material>(it->second.asset);
+	}
+
+
+	// Default
+	AssetView AssetManager::getView(AssetHandle handle) {
+		if (!m_instance) return {};
+
+		auto it = m_instance->m_assetViews.find(handle);
+		if (it == m_instance->m_assetViews.end()) return {};
+		return it->second;
+
+	}
+	AssetHandle AssetManager::getDefaultTexture() {
+		if (m_instance) return m_instance->m_defaultTexture;
 		return {};
 	}
 
@@ -203,15 +261,6 @@ namespace mk {
 
 		return handle;
 	}
-	Ref<class Texture> AssetManager::getTexture(AssetHandle handle) {
-		if (!m_instance) return nullptr;
-
-		auto it = m_instance->m_assetViews.find(handle);
-		if (it == m_instance->m_assetViews.end()) return nullptr;
-
-		ASSERT((it->second.metadata.type == AssetMetadata::AssetType::TEXTURE), "attempting to retrieve asset of the incorrect type");
-		return std::dynamic_pointer_cast<Texture>(it->second.asset);
-	}
 
 	// Shaders
 	AssetHandle AssetManager::loadShader(path path) {
@@ -239,15 +288,6 @@ namespace mk {
 
 		return handle;
 	}
-	Ref<class Shader> AssetManager::getShader(AssetHandle handle) {
-		if (!m_instance) return nullptr;
-
-		auto it = m_instance->m_assetViews.find(handle);
-		if (it == m_instance->m_assetViews.end()) return nullptr;
-
-		ASSERT((it->second.metadata.type == AssetMetadata::AssetType::SHADER), "attempting to retrieve asset of the incorrect type");
-		return std::dynamic_pointer_cast<Shader>(it->second.asset);
-	}
 
 	// Font
 	AssetHandle AssetManager::loadFont(path path, const struct FontLoadConfig& loadConfig) {
@@ -260,15 +300,6 @@ namespace mk {
 		m_instance->m_assetViews[handle].asset = Font::Load(path, loadConfig);
 		return handle;
 	}
-	Ref<class Font> AssetManager::getFont(AssetHandle handle) {
-		if (!m_instance) return nullptr;
-
-		auto it = m_instance->m_assetViews.find(handle);
-		if (it == m_instance->m_assetViews.end()) return nullptr;
-
-		ASSERT((it->second.metadata.type == AssetMetadata::AssetType::FONT), "attempting to retrieve asset of the incorrect type");
-		return std::dynamic_pointer_cast<Font>(it->second.asset);
-	}
 
 	// Model
 	AssetHandle AssetManager::loadModel(path path, const struct ModelLoadConfig& loadConfig) {
@@ -280,15 +311,6 @@ namespace mk {
 		AssetHandle handle = it->second;
 		m_instance->m_assetViews[handle].asset = Model::Load(path, loadConfig);
 		return handle;
-	}
-	Ref<class Model> AssetManager::getModel(AssetHandle handle) {
-		if (!m_instance) return nullptr;
-
-		auto it = m_instance->m_assetViews.find(handle);
-		if (it == m_instance->m_assetViews.end()) return nullptr;
-
-		ASSERT((it->second.metadata.type == AssetMetadata::AssetType::MODEL), "attempting to retrieve asset of the incorrect type");
-		return std::dynamic_pointer_cast<Model>(it->second.asset);
 	}
 
 	// Material
@@ -306,29 +328,6 @@ namespace mk {
 		m_instance->m_assetViews[handle] = { metadata, asset };
 
 		return handle;
-	}
-	Ref<class Material> AssetManager::getMaterial(AssetHandle handle) {
-		if (!m_instance) return nullptr;
-
-		auto it = m_instance->m_assetViews.find(handle);
-		if (it == m_instance->m_assetViews.end()) return nullptr;
-
-		ASSERT((it->second.metadata.type == AssetMetadata::AssetType::MATERIAL), "attempting to retrieve asset of the incorrect type");
-		return std::dynamic_pointer_cast<Material>(it->second.asset);
-	}
-
-	// Default
-	AssetView AssetManager::getView(AssetHandle handle) {
-		if (!m_instance) return {};
-
-		auto it = m_instance->m_assetViews.find(handle);
-		if (it == m_instance->m_assetViews.end()) return {};
-		return it->second;
-		
-	}
-	AssetHandle AssetManager::getDefaultTexture() {
-		if (m_instance) return m_instance->m_defaultTexture;
-		return {};
 	}
 
 
