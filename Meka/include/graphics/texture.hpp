@@ -114,14 +114,11 @@ namespace mk {
 		u64 Swizzle = 0;															// the texture swizzle, determines what color data goes into what channels.
 	};
 
-
-
 	// load pixel data from an image on disk.
 	std::vector<u8> LoadPixelData(path imagePath, i32& width, i32& height, i32& Format);
 
 	// load pixel data from memory.
 	std::vector<u8> LoadPixelData(const u8* ptr, u64 size, i32& width, i32& height, i32& Format);
-
 
 	// map texture format to internal
 	struct TextureOpts {
@@ -134,7 +131,7 @@ namespace mk {
 	// Interpret engine format to Intenal OpenGL texture format + some other info.
 	TextureOpts MapInternal(TextureFormat engineFormat);
 
-
+	// An abstraction of the OpenGL texture object
 	class Texture : public Asset {
 	public:
 		Texture() = default;

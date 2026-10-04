@@ -19,6 +19,8 @@ namespace mk {
 		static u64 allocateProjectID();
 		static u64 allocateProceduralID();
 
+        static void reserveProjectID(u64 id);
+
     private:
         ProjectManager() = default;
         static ProjectManager* m_instance;

@@ -75,11 +75,11 @@ namespace mk {
 		// query work group size
 		ivec3 getWorkGroupSize();
 
-	// private:
+	private:
 		static bool checkCompileStatus(u32 object, ShaderStage stage);
 		static bool checkLinkStatus(u32 object);
 
-	// private:
+	private:
 		Type m_type = Type::STANDARD;
 		u32 m_id = 0;
 

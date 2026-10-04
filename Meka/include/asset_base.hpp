@@ -4,6 +4,8 @@
 
 namespace mk {
 
+	class AssetManager;
+
 	// A non-owning, disposable reference to an Asset in the `Project`
 	struct AssetHandle {
 		u64 id = 0;
@@ -57,6 +59,7 @@ namespace mk {
 
 	// The base class for all assets in the engine.
 	class Asset : public std::enable_shared_from_this<Asset> {
+		friend class AssetManager;
 	public:
 		virtual ~Asset() = default;
 
@@ -67,9 +70,7 @@ namespace mk {
 		AssetHandle m_handle = {};
 	};
 
-
-	/*
-	*/
+	// A bundle of the assets metadata and a reference to said asset
 	struct AssetView {
 		AssetMetadata metadata = {};
 		Ref<Asset> asset = nullptr;

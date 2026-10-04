@@ -66,4 +66,9 @@ namespace mk {
 		return m_instance->nextProceduralID++;
 	}
 
+	void ProjectManager::reserveProjectID(u64 id) {
+		if (m_instance == nullptr) return;
+		if (id <= m_instance->nextProjectID) m_instance->nextProjectID = id + 1;
+	}
+
 } // mk

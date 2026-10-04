@@ -104,7 +104,10 @@ namespace mk {
 		createConfig.Height = loadConfig.atlasSize;
 		createConfig.Format = TextureFormat::R;
 
-		font->atlasHandle = AssetManager::makeTexture(name + "_fontAtlas", createConfig, {});
+		TextureSettings settings = {};
+		settings.SWIZZLE = SwizzleMask;
+
+		font->atlasHandle = AssetManager::makeTexture(name + "_fontAtlas", createConfig, settings);
 		Ref<Texture> atlasTexture = AssetManager::getTexture(font->atlasHandle);
 
 		atlasTexture->SetPixelData(texBuffer);
