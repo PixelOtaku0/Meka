@@ -15,6 +15,7 @@ namespace mk {
 		CLAMP_TO_EDGE			= GL_CLAMP_TO_EDGE,									// Clamp to edge
 	};
 
+
 	// Texture Minification Filter options
 	enum class TextureMinFilter : u32 {
 		NEAREST					= GL_NEAREST,
@@ -25,11 +26,39 @@ namespace mk {
 		LINEAR_MIPMAP_LINEAR	= GL_LINEAR_MIPMAP_LINEAR,
 	};
 
+
 	// Texture Magnification Filter options
 	enum class TextureMagFilter : u32 {
 		NEAREST					= GL_NEAREST,
 		LINEAR					= GL_LINEAR,
 	};
+
+
+	// Sampled channel
+	enum class TextureChannel : u32 {
+		R						= GL_RED,
+		G						= GL_GREEN,
+		B						= GL_BLUE,
+		A						= GL_ALPHA,
+		ZERO					= GL_ZERO,
+		ONE						= GL_ONE,
+	};
+
+
+	// Texture channel swizzle options
+	struct TextureSwizzle {
+		TextureChannel R		= TextureChannel::R;
+		TextureChannel G		= TextureChannel::G;
+		TextureChannel B		= TextureChannel::B;
+		TextureChannel A		= TextureChannel::A;
+	};
+
+	inline constexpr TextureSwizzle SwizzleDefault		= { TextureChannel::R,		TextureChannel::G,		TextureChannel::B,		TextureChannel::A };
+	inline constexpr TextureSwizzle SwizzleGray			= { TextureChannel::R,		TextureChannel::G,		TextureChannel::B,		TextureChannel::A };
+	inline constexpr TextureSwizzle SwizzleGrayAlpha	= { TextureChannel::R,		TextureChannel::G,		TextureChannel::B,		TextureChannel::A };
+	inline constexpr TextureSwizzle SwizzleMask			= { TextureChannel::ONE,	TextureChannel::ONE,	TextureChannel::ONE,	TextureChannel::R };
+	inline constexpr TextureSwizzle SwizzleBGRA			= { TextureChannel::B,		TextureChannel::G,		TextureChannel::R,		TextureChannel::A };
+
 
 	// Texture Format options
 	enum class TextureFormat : u32 {
@@ -51,10 +80,12 @@ namespace mk {
 		D24S8,																		// Standard depth texture (24-bytes per depth value and 8-bytes per stencil value)
 	};
 
+
 	enum class TextureLoadType {
 		DISK,																		// Load texture from disk
 		MEMORY,																		// Load texture from memory
 	};
+
 
 	// Configurable settings ALL textures require. TODO: Add a format member to this struct.
 	struct TextureSettings {
@@ -63,7 +94,9 @@ namespace mk {
 		TextureWrap WRAP_R			= TextureWrap::REPEAT;							// Z axis wrapping settings. (Only used in cubeMaps)
 		TextureMinFilter MIN_FILTER = TextureMinFilter::NEAREST_MIPMAP_LINEAR;		// Minimize filter.
 		TextureMagFilter MAG_FILTER = TextureMagFilter::LINEAR;						// Magnification filter.
+		TextureSwizzle SWIZZLE		= SwizzleDefault;
 	};
+
 
 	// Configuration settings used for when loading a texture.
 	struct TextureLoadConfig {
@@ -71,6 +104,7 @@ namespace mk {
 		const u8* imagePtr = nullptr;												// The pointer to the image data in memory. used only when loading texture data from memory.
 		u64 imageDataSize = 0;														// The size in bytes of the image data in memory. used only when loading texture data from memory.
 	};
+
 
 	// Configuration settings used when creating a procedural texture.
 	struct TextureCreateConfig {
@@ -87,6 +121,7 @@ namespace mk {
 
 	// load pixel data from memory.
 	std::vector<u8> LoadPixelData(const u8* ptr, u64 size, i32& width, i32& height, i32& Format);
+
 
 	// map texture format to internal
 	struct TextureOpts {

@@ -193,11 +193,9 @@ namespace mk {
 		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, (GLuint)settings.MIN_FILTER);
 		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, (GLuint)settings.MAG_FILTER);
 
-		// Set texture swizzle (for single-channel textures)
-		if (createConfig.Format == TextureFormat::R) {
-			GLint swizzle[4] = { GL_ONE, GL_ONE, GL_ONE, GL_RED };		// map r, g, and b to 1.0 then a to RED
-			glTextureParameteriv(texID, GL_TEXTURE_SWIZZLE_RGBA, swizzle);
-		}
+		// Set texture swizzle
+		GLint swizzle[4] = {(GLint)settings.SWIZZLE.R, (GLint)settings.SWIZZLE.G, (GLint)settings.SWIZZLE.B, (GLint)settings.SWIZZLE.A};
+		glTextureParameteriv(texID, GL_TEXTURE_SWIZZLE_RGBA, swizzle);
 
 		// Create a new Texture
 		Ref<Texture> texture = MakeRef<Texture>();

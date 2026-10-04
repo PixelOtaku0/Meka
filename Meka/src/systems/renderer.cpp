@@ -1325,9 +1325,4 @@ namespace mk {
 		return pixels;
 	}
 
-	FrameBuffer* Renderer::getFrameBuffer() {
-		if (!m_instance) return nullptr;
-		return &(m_instance->gBuffer);
-	}
-
 } // mk
