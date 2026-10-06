@@ -13,9 +13,6 @@ namespace mk {
 	void ViewportDraw(struct EditorContext* context) {
 		ImVec2 tabBarOffset = ImGui::GetCursorPos();
 
-		// update state.
-		if (ImGui::IsWindowHovered()) context->focused = Panel::Viewport;
-
 		auto windowSize = ImGui::GetContentRegionAvail();				// The current (new if it has been changed) size of the viewport/window
 		auto viewportSize = context->maxBound - context->minBound;		// The cached (old if it has been changed) viewport size
 
@@ -152,7 +149,7 @@ namespace mk {
 
 
 		// mouse select entity
-		if (context->focused == Panel::Viewport && Input::IsMouseJustPressed(MOUSE_BUTTON_LEFT) && !context->usingGizmo) {
+		if (context->focused == 2 && Input::IsMouseJustPressed(MOUSE_BUTTON_LEFT) && !context->usingGizmo) {
 
 			// read pixel from entity ID buffer.
 			auto pixels = Renderer::getIDs(mp.x, mp.y, 1, 1);

@@ -14,34 +14,6 @@ namespace mk {
 		MaterialEdit
 	};
 
-	enum Gizmo : u32 {
-		None = 0,
-
-		TranslateX = (1u << 0),
-		TranslateY = (1u << 1),
-		TranslateZ = (1u << 2),
-		Translate = TranslateX | TranslateY | TranslateZ,
-
-		RotateX = (1u << 3),
-		RotateY = (1u << 4),
-		RotateZ = (1u << 5),
-		RotateScreen = (1u << 6),
-		Rotate = RotateX | RotateY | RotateZ | RotateScreen,
-
-		ScaleX = (1u << 7),
-		ScaleY = (1u << 8),
-		ScaleZ = (1u << 9),
-		Scale = ScaleX | ScaleY | ScaleZ,
-
-		ScaleXU = (1u << 11),
-		ScaleYU = (1u << 12),
-		ScaleZU = (1u << 13),
-		ScaleU = ScaleXU | ScaleYU | ScaleZU,
-
-		Bounds = (1u << 10),
-		Universal = Translate | Rotate | ScaleU,
-	};
-
 	enum class GizmoTool: u8 {
 		None,
 		Translate,
@@ -60,27 +32,33 @@ namespace mk {
 	struct EditorContext {
 
 		// viewport stuff
-		Panel focused						= Panel::Viewport;
+		i32 focused							= -1;						// the index of the `focused` panel in the `EditorPanelManager`'s registry
 
-		bool usingGizmo						= false;
-		bool gizmoIsLocal					= false;
-		GizmoTool gizmoTool					= GizmoTool::None;
-		GizmoConstraint gizmoConstraint		= GizmoConstraint::None;
+		bool usingGizmo						= false;					// is a gizmo being used???
+		bool gizmoIsLocal					= false;					// is the gizmo operating in local or world space???
+		GizmoTool gizmoTool					= GizmoTool::None;			// the tool/gizmo being used (translate, rotate, or scale)
+		GizmoConstraint gizmoConstraint		= GizmoConstraint::None;	// the constraint that's been added to the current tool/gizmo
 		
-		ivec2 minBound						= ivec2(1);
-		ivec2 maxBound						= ivec2(1);
-		EditorCamController* camController	= nullptr;
+		ivec2 minBound						= ivec2(1);					// the minimum bound of the window
+		ivec2 maxBound						= ivec2(1);					// the maximum bound of the window
+		EditorCamController* camController	= nullptr;					// a pointer to the editor camera controller
+
 
 		// scene hierarchy stuff
-		Entity selectedEntity = {};
-		Ref<Scene> scene = nullptr;
-		AssetHandle selectedMaterial = {};
-		std::deque<Entity> entityDeleteQueue;
+		Entity selectedEntity = {};										// the selected entity. TODO: might turn this into a vector for multi-select
+		Ref<Scene> scene = nullptr;										// the currently being edited scene. TODO: add the runtime scene as well
+		AssetHandle selectedMaterial = {};								// the selected material for editing
+		std::deque<Entity> entityDeleteQueue;							// entities to be deleted
 
 		// content browser stuff
-		path currentDir = "";
+		path currentDir = "";											// the current open directory in the content browser panel
+
 	};
 
+	/*
+	This is basically the ENTIRE application. This is the logic layer that is attached to the mk::Application which provides all the logic for the
+	Editor
+	*/
 	class Editor : public mk::Layer {
 	public:
 		virtual void OnAttach() override;
@@ -93,7 +71,6 @@ namespace mk {
 		EditorContext m_context = {};
 		EditorCamController m_camController = {};
 		EditorPanelManager m_editorPanelManager = {};
-
 	};
 
 } // mk

@@ -82,7 +82,7 @@ namespace mk {
 		m_context.scene = MakeRef<Scene>();
 		m_context.scene->Init();
 
-		// Register panels
+		// Register panels. NB: the order here MATTERS
 		m_editorPanelManager.registerPanel("Scene", SceneHierarchyPanelDraw);
 		m_editorPanelManager.registerPanel("Properties", PropertiesPanelDraw);
 		m_editorPanelManager.registerPanel("Viewport", ViewportDraw);
@@ -114,7 +114,7 @@ namespace mk {
 					switch (e.key) {
 
 					case KEY_R:
-						if (m_context.focused == Panel::Viewport)
+						if (m_context.focused == 2)
 							if (m_context.gizmoTool != GizmoTool::Rotate) {
 								m_context.gizmoTool = GizmoTool::Rotate;
 								m_context.gizmoIsLocal = false;
@@ -128,7 +128,7 @@ namespace mk {
 							}
 						break;
 					case KEY_G:
-						if (m_context.focused == Panel::Viewport)
+						if (m_context.focused == 2)
 							if (m_context.gizmoTool != GizmoTool::Translate) {
 								m_context.gizmoTool = GizmoTool::Translate;
 								m_context.gizmoIsLocal = false;
@@ -142,7 +142,7 @@ namespace mk {
 							}
 						break;
 					case KEY_S:
-						if (m_context.focused == Panel::Viewport)
+						if (m_context.focused == 2)
 							if (m_context.gizmoTool != GizmoTool::Scale) {
 								m_context.gizmoTool = GizmoTool::Scale;
 								m_context.gizmoIsLocal = false;
@@ -157,17 +157,17 @@ namespace mk {
 						break;
 
 					case KEY_X:
-						if (m_context.focused == Panel::Viewport) {
+						if (m_context.focused == 2) {
 							m_context.gizmoConstraint = (m_context.gizmoConstraint == GizmoConstraint::X) ? GizmoConstraint::None : GizmoConstraint::X;
 						}
 						break;
 					case KEY_Y:
-						if (m_context.focused == Panel::Viewport) {
+						if (m_context.focused == 2) {
 							m_context.gizmoConstraint = (m_context.gizmoConstraint == GizmoConstraint::Y) ? GizmoConstraint::None : GizmoConstraint::Y;
 						}
 						break;
 					case KEY_Z:
-						if (m_context.focused == Panel::Viewport) {
+						if (m_context.focused == 2) {
 							m_context.gizmoConstraint = (m_context.gizmoConstraint == GizmoConstraint::Z) ? GizmoConstraint::None : GizmoConstraint::Z;
 						}
 						break;
@@ -189,6 +189,8 @@ namespace mk {
 		);
 	}
 	void Editor::OnUpdate(f32 dt) {
+
+		println("focused: {}", m_context.focused);
 
 		if (Input::IsKeyJustPressed(KEY_SPACE)) play = !play;
 

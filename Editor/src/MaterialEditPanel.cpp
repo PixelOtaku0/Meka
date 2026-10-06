@@ -7,8 +7,6 @@ namespace mk {
 	
 
 	void MaterialEditPanelDraw(EditorContext* context) {
-		
-		if (ImGui::IsWindowHovered()) context->focused = Panel::MaterialEdit;
 
         if (!context->selectedMaterial) {
             ImGui::Text("Select a material");
@@ -29,7 +27,6 @@ namespace mk {
 
 			drawDragFloat("metallic",		mat->metallic,			0.0f, 0.0f, 1.0f);
 			drawDragFloat("roughness",		mat->roughness,			0.5f, 0.0f, 1.0f);
-			drawDragFloat("IOR",			mat->IOR,				1.5f, 1.0f, 10.0f);
 			drawDragFloat("opacity",		mat->opacity,			1.0f, 0.0f, 1.0f);
 			drawDragFloat("alphaThreshold",	mat->alphaThreshold,	0.0f, 0.0f, 1.0f);
 			ImGui::Spacing();

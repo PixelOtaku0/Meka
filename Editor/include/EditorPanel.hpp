@@ -8,12 +8,13 @@ namespace mk {
 
 	// contains state of a genericc panel
 	struct EditorPanel {
-		
-		bool isOpen = true;									// is the panel opened???
+		bool isOpen = false;								// is the panel opened???
 		bool isContextual = false;							// is the panel contextual??? (does it depend on something being selected???)
-		str name = "Panel";									// panel name (will show up on the tab-bar)
+		str name = "Panel";									// panel name (will show up on the tab-bar and will be used by ImGui to identify the window)
+		i32 index = -1;										// the index of the panel in the `EditorPanelManager`'s registry. -1 is an invalid index
 		PanelDrawFn drawFn = nullptr;						// the panel's draw function, will determine what shows up on the panel
 
+		EditorPanel() = default;
 	};
 
 

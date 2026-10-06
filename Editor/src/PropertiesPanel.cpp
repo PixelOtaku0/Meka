@@ -56,7 +56,6 @@ namespace mk {
 	}
 
 	void PropertiesPanelDraw(struct EditorContext* context) {
-		if (ImGui::IsWindowHovered()) context->focused = Panel::Properties;
 
 		if (context->selectedEntity) {
 
@@ -187,8 +186,8 @@ namespace mk {
 					ImVec2 contentRegion = ImGui::GetContentRegionAvail();
 					
 					if (ImGui::BeginChild("Meshes")) {
-						for (auto& [name, mesh] : model->getMeshes()) {
-							if (ImGui::Selectable(name.c_str())) {
+						for (auto& mesh : model->getMeshes()) {
+							if (ImGui::Selectable(mesh.name.c_str())) {
 								context->selectedMaterial = mesh.material;
 							}
 						}

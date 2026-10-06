@@ -1252,7 +1252,7 @@ namespace mk {
 		if (!modelRef) return;
 
 		// Create a new `DrawCmd` for every mesh
-		for (auto& [name, mesh] : modelRef->getMeshes()) {
+		for (auto& mesh : modelRef->getMeshes()) {
 
 			// Get the mesh's material
 			Ref<Material> material = AssetManager::getMaterial(mesh.material);

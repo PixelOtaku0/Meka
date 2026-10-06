@@ -110,8 +110,6 @@ namespace mk {
 
 	void SceneHierarchyPanelDraw(EditorContext* context) {
 
-		if (ImGui::IsWindowHovered()) context->focused = Panel::SceneHeirarchy;
-
 		// deselect selected entity.
 		if (ImGui::IsMouseClicked(0) && ImGui::IsWindowHovered())
 			context->selectedEntity = {};

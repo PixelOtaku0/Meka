@@ -7,11 +7,6 @@
 #include <graphics/buffers.hpp>
 #include <graphics/vertexArray.hpp>
 
-#include <assimp/Importer.hpp>
-#include <assimp/scene.h>
-#include <assimp/postprocess.h>
-
-
 namespace mk {
 	
 	struct MaterialCreateConfig;
@@ -25,11 +20,10 @@ namespace mk {
 			CUSTOM
 		};
 
-		Pipeline pipeline		= Pipeline::DEFERRED;
+		Pipeline pipeline					= Pipeline::DEFERRED;
 		
 		f32 metallic						= 0.0f;
 		f32 roughness						= 0.5f;
-		f32 IOR								= 1.5f;
 		f32 opacity							= 1.0f;
 		f32 alphaThreshold					= 0.0f;
 
@@ -55,7 +49,6 @@ namespace mk {
 
 		f32 metallic						= 0.0f;
 		f32 roughness						= 0.5f;
-		f32 IOR								= 1.5f;
 
 		f32 opacity							= 1.0f;
 		f32 alphaThreshold					= 0.0f;
@@ -71,7 +64,6 @@ namespace mk {
 		vec4 albedoColor = { 1.0f, 1.0f, 1.0f, 1.00f };
 		vec4 emissiveColor = { 0.0f, 0.0f, 0.0f, 0.00f };
 	};
-
 
 	// Info needed to load a Model from disk.
 	struct ModelLoadConfig {
@@ -96,49 +88,40 @@ namespace mk {
 	public:
 		Mesh() = default;
 		~Mesh() = default;
-        
         Mesh(const Mesh&) = delete;
         Mesh& operator=(const Mesh&) = delete;
-
         Mesh(Mesh&& other) noexcept = default;
         Mesh& operator=(Mesh&& other) noexcept = default;
 
-		// The material of the mesh.
-		AssetHandle material = {};
-
-	private:
 		void setupMesh();
 
-	public:
+		// The material of the mesh.
+		str name = "";
+		AssetHandle material = {};
+
 		std::vector<Vertex3D> vertices;
 		std::vector<u32> indices;
-		std::vector<AssetHandle> textures;
 
-		// OpenGL wrappers
 		VertexArray vao;
 		VertexBuffer vbo;
 		IndexBuffer ibo;
 	};
 
-
+	// A collection of meshes that make up a renderable
 	class Model : public Asset {
 		friend class Renderer;
 	public:
 		Model() = default;
-		~Model();
 
 		// load scene data from a model file (glTF, glB, FBX, obj, etc.) from disk.
-		static Ref<Model> Load(path modelPath, const ModelLoadConfig& loadConfig);
+		static Ref<Model> Load(const path& modelPath, const ModelLoadConfig& loadConfig);
 
-		std::unordered_map<str, Mesh>& getMeshes() { return meshes; }
-
-	private:
-		void processNode(path directory, aiNode* assimp_node, const aiScene* assimp_scene);													// Process a node from the scene heirachy
-		void processMesh(path directory, aiMesh* assimp_mesh, const aiScene* assimp_scene);													// Process a mesh
-		AssetHandle loadMaterialTextures(path directory, aiMaterial* assimp_material, aiTextureType type, const aiScene* assimp_scene);		// Load textures.
+		// get the meshes
+		std::vector<Mesh>& getMeshes() { return meshes; }
+		const std::vector<Mesh>& getMeshes() const { return meshes; }
 		
 	private:
-		std::unordered_map<str, Mesh> meshes;
+		std::vector<Mesh> meshes;
 	};
 
 } // mk

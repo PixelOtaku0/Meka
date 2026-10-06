@@ -216,7 +216,8 @@ namespace mk {
 
 			if (ImGui::Button("##Reset", buttonSize)) {
 				value = resetValue;
-				}
+				result = true;
+			}
 			ImGui::SameLine(0.0f, 2.0f);
 
 			result = result |= ImGui::DragFloat("##X", &value, (max == min ? 0.1f : fabs(max - min) / 10.0f), min, max, "%.3f");
@@ -257,7 +258,8 @@ namespace mk {
 			ImGui::PushStyleColor(ImGuiCol_ButtonActive, ImVec4(0.729f, 0.290f, 0.290f, 1.0f));
 			if (ImGui::Button("X", buttonSize)) {
 				value.x = resetValue.x;
-				}
+				result = true;
+			}
 			ImGui::PopStyleColor(3);
 			ImGui::SameLine(0.0f, 2.0f);
 			result |= ImGui::DragFloat("##X", &value.x, 0.1f, 0.0f, 0.0f, "%.2f");
@@ -272,7 +274,8 @@ namespace mk {
 			ImGui::PushStyleColor(ImGuiCol_ButtonActive, ImVec4(0.247f, 0.557f, 0.259f, 1.0f));
 			if (ImGui::Button("Y", buttonSize)) {
 				value.y = resetValue.y;
-				}
+				result = true;
+			}
 			ImGui::PopStyleColor(3);
 			ImGui::SameLine(0.0f, 2.0f);
 			result |= ImGui::DragFloat("##Y", &value.y, 0.1f, 0.0f, 0.0f, "%.2f");
@@ -287,14 +290,15 @@ namespace mk {
 			ImGui::PushStyleColor(ImGuiCol_ButtonActive, ImVec4(0.243f, 0.545f, 0.600f, 1.0f));
 			if (ImGui::Button("Z", buttonSize)) {
 				value.z = resetValue.z;
-				}
+				result = true;
+			}
 			ImGui::PopStyleColor(3);
 			ImGui::SameLine(0.0f, 2.0f);
 			result |= ImGui::DragFloat("##Z", &value.z, 0.1f, 0.0f, 0.0f, "%.2f");
 
 			// End Table
 			ImGui::EndTable();
-			}
+		}
 
 		// The end
 		ImGui::PopID();
