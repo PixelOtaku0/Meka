@@ -10,7 +10,12 @@
 #include <ContentBrowserPanel.hpp>
 #include <MaterialEditPanel.hpp>
 
+#include <Widgets.hpp>
+
 static bool play = false;
+
+static i32 rds = 3;
+static i32 bds = 2;
 
 namespace mk {
 
@@ -190,8 +195,6 @@ namespace mk {
 	}
 	void Editor::OnUpdate(f32 dt) {
 
-		println("focused: {}", m_context.focused);
-
 		if (Input::IsKeyJustPressed(KEY_SPACE)) play = !play;
 
 		// Update 
@@ -210,6 +213,8 @@ namespace mk {
 		data.maxBound = m_context.maxBound;
 		data.exposure = 2.5f;
 		data.gamma = 0.5f;
+		data.renderDownScale = rds;
+		data.bloomDownScale = bds;
 
 		// draw stuff
 		Renderer::begin(data);
@@ -302,6 +307,12 @@ namespace mk {
 				ImGui::EndMenuBar();
 
 			}
+
+			if (ImGui::Begin("controls")) {
+				ImGui::DragInt("rds", &rds);
+				ImGui::DragInt("bds", &bds);
+			}
+			ImGui::End();
 
 			// Draw the panels
 			m_editorPanelManager.drawAll(&m_context);

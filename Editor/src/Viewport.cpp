@@ -8,7 +8,7 @@
 
 namespace mk {
 
-	static i32 currentTex = 0;
+	static i32 currentTex = 9;
 
 	void ViewportDraw(struct EditorContext* context) {
 		ImVec2 tabBarOffset = ImGui::GetCursorPos();

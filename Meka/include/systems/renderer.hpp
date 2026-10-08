@@ -58,6 +58,9 @@ namespace mk {
 	// The data required to render a single frame
 	struct FrameData {
 
+		i32 renderDownScale = 1u;
+		i32 bloomDownScale = 2u;
+
 		f32 near = 0.1f;
 		f32 far = 100.0f;
 

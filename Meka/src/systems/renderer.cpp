@@ -622,8 +622,6 @@ namespace mk {
 	constexpr u32 RINGS				= 8u;
 	constexpr f32 PI				= 3.1415927f;
 
-	constexpr i32 BloomDownscale	= 2;
-
 	// Initialize the global renderer instance.
 	Renderer* Renderer::m_instance = nullptr;
 
@@ -902,8 +900,9 @@ namespace mk {
 		bindFrameBuffer(gBuffer, FrameBufferUsage::READ);
 		bindFrameBuffer(lBuffer, FrameBufferUsage::DRAW);
 
-		ivec2 Size = data.maxBound - data.minBound;
-		glBlitFramebuffer(0, 0, Size.x, Size.y, 0, 0, Size.x, Size.y, GL_DEPTH_BUFFER_BIT, GL_NEAREST);
+		ivec2 size = data.maxBound - data.minBound;
+		ivec2 renderSize = size / data.renderDownScale;
+		glBlitFramebuffer(0, 0, renderSize.x, renderSize.y, 0, 0, renderSize.x, renderSize.y, GL_DEPTH_BUFFER_BIT, GL_NEAREST);
 
 		// Rebind Lighting Buffer
 		bindFrameBuffer(lBuffer);
@@ -929,7 +928,7 @@ namespace mk {
 			shader->bind();
 			
 			// Set Uniforms
-			shader->SetVec2("Size", Size.x, Size.y);
+			shader->SetVec2("Size", renderSize.x, renderSize.y);
 			shader->SetFloat("Near", data.near);
 			shader->SetFloat("Far", data.far);
 			shader->SetUInt("LightCount", directLightCount);
@@ -964,7 +963,7 @@ namespace mk {
 			shader->bind();
 			
 			// Set Uniforms
-			shader->SetVec2("Size", Size.x, Size.y);
+			shader->SetVec2("Size", renderSize.x, renderSize.y);
 			shader->SetFloat("Near", data.near);
 			shader->SetFloat("Far", data.far);
 			
@@ -1020,10 +1019,9 @@ namespace mk {
 	}
 	void Renderer::PostProcessPass() {
 
-		ivec2 Size = data.maxBound - data.minBound;
-		ivec2 BloomSize = Size / BloomDownscale;
-
-		if (Input::IsKeyJustPressed(KEY_P)) println("set viewport to [{}, {}]", BloomSize.x, BloomSize.y);
+		ivec2 size = data.maxBound - data.minBound;
+		ivec2 renderSize = size / data.renderDownScale;
+		ivec2 bloomSize = renderSize / data.bloomDownScale;
 
 		// ============================== BLOOM ==============================
 		{
@@ -1033,7 +1031,7 @@ namespace mk {
 			bool firstIteration = true;
 			constexpr u32 amount = 4;
 			
-			Window::setViewport(BloomSize.x, BloomSize.y);
+			Window::setViewport(bloomSize.x, bloomSize.y);
 			
 			// Get Geometry Shader then Bind
 			Ref<Shader> shader = AssetManager::getShader(bloomShader);
@@ -1052,7 +1050,7 @@ namespace mk {
 
 				// Set Uniforms
 				shader->SetBool("Horizontal", true);
-				shader->SetVec2("Size", BloomSize.x, BloomSize.y);
+				shader->SetVec2("Size", bloomSize.x, bloomSize.y);
 
 				// Bind Sampler (use the Lighting Buffer's bright color texture if this is the first iteration, otherwise use the vertical ping-pong's texture)
 				shader->SetTexture("Image", firstIteration ? lBuffer.getColorAttachmentID(1) : pingpongBuffer[0].getColorAttachmentID(0), 0);
@@ -1078,7 +1076,7 @@ namespace mk {
 
 				// Set Uniforms
 				shader->SetBool("Horizontal", false);
-				shader->SetVec2("Size", BloomSize.x, BloomSize.y);
+				shader->SetVec2("Size", bloomSize.x, bloomSize.y);
 
 				// Bind Sampler (use the horizontal ping-pong's texture)
 				shader->SetTexture("Image", pingpongBuffer[1].getColorAttachmentID(0), 0);
@@ -1098,7 +1096,7 @@ namespace mk {
 
 			}
 			
-			Window::setViewport(Size.x, Size.y);
+			Window::setViewport(renderSize.x, renderSize.y);
 
 		}
 		
@@ -1122,7 +1120,7 @@ namespace mk {
 			// Set Uniforms
 			shader->SetFloat("Exposure", data.exposure);
 			shader->SetFloat("Gamma", data.gamma);
-			shader->SetVec2("Size", Size.x, Size.y);
+			shader->SetVec2("Size", renderSize.x, renderSize.y);
 
 			// Bind Samplers
 			shader->SetTexture("HDR", lBuffer.getColorAttachmentID(0), 0);
@@ -1151,17 +1149,18 @@ namespace mk {
 		m_instance->resetSize 			= Window::getViewportSize();
 
 		// Resize FrameBuffers
-		ivec2 boundSize = ivec2( data.maxBound.x - data.minBound.x, data.maxBound.y - data.minBound.y );
-		ivec2 bloomSize = boundSize / BloomDownscale;
+		ivec2 size = ivec2( data.maxBound.x - data.minBound.x, data.maxBound.y - data.minBound.y );
+		ivec2 renderSize = size / data.renderDownScale;
+		ivec2 bloomSize = renderSize / data.bloomDownScale;
 
-		m_instance->gBuffer				.tryResize(boundSize.x, boundSize.y);
-		m_instance->lBuffer				.tryResize(boundSize.x, boundSize.y);
+		m_instance->gBuffer				.tryResize(renderSize.x, renderSize.y);
+		m_instance->lBuffer				.tryResize(renderSize.x, renderSize.y);
 		m_instance->pingpongBuffer[0]	.tryResize(bloomSize.x, bloomSize.y);
 		m_instance->pingpongBuffer[1]	.tryResize(bloomSize.x, bloomSize.y);
-		m_instance->outBuffer			.tryResize(boundSize.x, boundSize.y);
+		m_instance->outBuffer			.tryResize(renderSize.x, renderSize.y);
 
 		// Set the viewport
-		Window::setViewport(boundSize.x, boundSize.y);
+		Window::setViewport(renderSize.x, renderSize.y);
 
 		m_instance->active = true;
 
@@ -1309,8 +1308,8 @@ namespace mk {
 		}
 
 		// compute the rect's left, top, width, and height
-		i32 rX = (size.x == 1) ? minB.x : std::clamp((x - minB.x), 0, (size.x - 1));
-		i32 rY = (size.y == 1) ? minB.y : std::clamp((maxB.y - y), 0, (size.y - 1));
+		i32 rX = ((size.x == 1) ? minB.x : std::clamp((x - minB.x), 0, (size.x - 1))) / m_instance->data.renderDownScale;
+		i32 rY = ((size.y == 1) ? minB.y : std::clamp((maxB.y - y), 0, (size.y - 1))) / m_instance->data.renderDownScale;
 		i32 rW = std::clamp(w, 0, (size.x - w + 1));
 		i32 rH = std::clamp(h, 0, (size.y - h + 1));
 
