@@ -1,3 +1,4 @@
+
 #include <algorithm>
 #include <cmath>
 #include <filesystem>
@@ -106,7 +107,7 @@ namespace mk {
 
 				const aiTexture* embedded = ctx.scene->GetEmbeddedTexture(reference);
 				if (!embedded) {
-					println("[Model] '{}' refers to the embedded texture '{}', but it doesn't exist", ctx.modelKey, reference);
+					MK_WARN("Model", "'{}' refers to the embedded texture '{}', but it doesn't exist", ctx.modelKey, reference);
 					return none;
 				}
 
@@ -161,7 +162,7 @@ namespace mk {
 				file = ctx.modelDir / path(relative).filename();
 			}
 			if (!std::filesystem::exists(file)) {
-				println("[Model] '{}' uses the texture '{}', but that file doesn't exist", ctx.modelKey, reference);
+				MK_WARN("Model", "'{}' uses the texture '{}', but that file doesn't exist", ctx.modelKey, reference);
 				return none;
 			}
 
@@ -171,7 +172,7 @@ namespace mk {
 
 			AssetHandle handle = AssetManager::loadTexture(file, loadConfig, settings);
 			if (!handle) {
-				println("[Model] '{}' uses the texture '{}', but it isn't part of the project (is it inside the project folder?)", ctx.modelKey, file.string());
+				MK_WARN("Model", "'{}' uses the texture '{}', but it isn't part of the project (is it inside the project folder?)", ctx.modelKey, file.string());
 				return none;
 			}
 			return handle;
@@ -314,7 +315,7 @@ namespace mk {
 		const aiScene* scene = importer.ReadFile(modelPath.string(), flags);
 
 		if (!scene || (scene->mFlags & AI_SCENE_FLAGS_INCOMPLETE) || !scene->mRootNode) {
-			println("[Model] failed to load '{}': {}", modelPath.string(), importer.GetErrorString());
+			MK_ERROR("Model", " failed to load '{}': {}", modelPath.string(), importer.GetErrorString());
 			return nullptr;
 		}
 

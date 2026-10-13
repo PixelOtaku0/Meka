@@ -4,6 +4,7 @@
 #include <format>
 
 #include <core.hpp>
+#include <systems/log.hpp>
 
 #define KiB(n) n * (1 << 10)  // returns the number of bytes in 'n' KiBs.
 #define MiB(n) n * (1 << 20)  // returns the number of bytes in 'n' MiBs.
@@ -71,16 +72,6 @@ namespace mk {
             if (c[i] == value) return true;
         }
         return false;
-    }
-
-    // Print text to the console
-    template<typename... Args>
-    void print(std::format_string<Args...> fmt, Args&&... args) {
-        std::cout << std::format(fmt, std::forward<Args>(args)...);
-    }
-    template<typename... Args>
-    void println(std::format_string<Args...> fmt, Args&&... args) {
-        std::cout << std::format(fmt, std::forward<Args>(args)...) << '\n';
     }
 
 

@@ -17,12 +17,12 @@ namespace mk {
 			return m_entity.GetComponent<T>();
 		}
 
-	// protected:
+	protected:
 		virtual void OnCreate();					// called when the script is bound to the entity
 		virtual void OnDestroy();					// calles when the script is detached from entity.
 		virtual void OnUpdate(f32 dt);				// called once every frame
 
-	private:
+	protected:
 		Entity m_entity = {};
 	};
 

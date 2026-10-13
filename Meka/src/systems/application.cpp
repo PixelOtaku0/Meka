@@ -5,6 +5,7 @@
 #include <systems/physicsManager.hpp>
 #include <systems/renderer.hpp>
 #include <systems/times.hpp>
+#include <systems/log.hpp>
 #include <systems/window.hpp>
 #include <imgui.h>
 
@@ -19,6 +20,7 @@ namespace mk {
 			m_instance = new Application();
 
 			//====> Init Subsystems
+			Log::Init(spec.ProjectPath / "log.txt");
 			ProjectManager::Init(spec.ProjectPath);
 			Times::Init();
 			Window::Init();
@@ -138,6 +140,7 @@ namespace mk {
 		Window::Shutdown();
 		Times::Shutdown();
 		ProjectManager::Shutdown();
+		Log::Shutdown();
 		
 		//====> Clear LayerStack
 		m_instance->m_layerStack.clear();
@@ -176,7 +179,7 @@ namespace mk {
 
 		// Handle application termination events
 		dispatcher.dispatch<AppTerminateEvent>([&](AppTerminateEvent& e) -> bool {
-			println("Application terminating");
+			MK_INFO("Application", "Application terminating!");
 			m_instance->m_running = false;
 			return true;
 		});

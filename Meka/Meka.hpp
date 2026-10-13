@@ -11,6 +11,7 @@
 #include "include/systems/window.hpp"
 #include "include/systems/times.hpp"
 #include "include/systems/input.hpp"
+#include "include/systems/log.hpp"
 
 // Other
 #include "include/serializer.hpp"

@@ -47,7 +47,6 @@ namespace mk {
 				}
 
 				if (func && !componentRemoved) func(e, component);
-				// println("calling TreePop in {} at {}", __FILE__, __LINE__);
 				ImGui::TreePop();
 			}
 		}

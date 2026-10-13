@@ -168,7 +168,7 @@ namespace mk {
 
                 // deserialize entity (later, recursively deserialize entities since stuff will be in the form of a tree or scene graph)
                 if (!deserializeNode(scene, entityNode, entity)) {
-                    println("Failed to load entity");
+                    MK_WARN("Serializer", "Failed to load entity");
                     return;
                 }
             }

@@ -12,6 +12,8 @@
 
 #include <Widgets.hpp>
 
+#include <scripts.hpp>
+
 static bool play = false;
 
 static i32 rds = 3;
@@ -87,14 +89,13 @@ namespace mk {
 		m_context.scene = MakeRef<Scene>();
 		m_context.scene->Init();
 
-		// Register panels. NB: the order here MATTERS
+		// Register panels. NB: the order here MATTERS!!!
 		m_editorPanelManager.registerPanel("Scene", SceneHierarchyPanelDraw);
 		m_editorPanelManager.registerPanel("Properties", PropertiesPanelDraw);
 		m_editorPanelManager.registerPanel("Viewport", ViewportDraw);
 		m_editorPanelManager.registerPanel("Content Browser", ContentBrowserPanelDraw);
 		m_editorPanelManager.registerPanel("Material Edit", MaterialEditPanelDraw, true);
 		m_editorPanelManager.closeContextualPanels();
-
 	}
 	void Editor::OnDetach() {
 		m_context.scene->Shutdown();
@@ -197,7 +198,7 @@ namespace mk {
 
 		if (Input::IsKeyJustPressed(KEY_SPACE)) play = !play;
 
-		// Update 
+		// Update
 		m_camController.update(m_context.scene, dt);
 		// if (play) PhysicsManager::update(m_context.scene, dt);
 

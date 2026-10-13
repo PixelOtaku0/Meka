@@ -26,7 +26,7 @@ namespace mk {
 
 	// The error display callback.
 	static void APIENTRY glDebugOutput(GLenum source, GLenum type, u32 id, GLenum severity, GLsizei length, const char* msg, const void* userParam) {
-		println("[\033[31merr {}\033[0m]: {}", id, msg);
+		MK_ERROR("Window", "{}: {}", id, msg);
 	}
 
 	bool Window::Setup(i32 width, i32 height, const char* title) {
@@ -46,7 +46,7 @@ namespace mk {
 			// Create GLFW window
 			m_instance->m_window = glfwCreateWindow(width, height, title, NULL, NULL);
 			if (!m_instance->m_window) {
-				println("Failed to create GLFW window");
+				MK_ERROR("Window", "Failed to create GLFW window");
 				glfwTerminate();
 				return false;
 			}
@@ -56,7 +56,7 @@ namespace mk {
 
 			// Initialize the GLAD GL loader
 			if (!gladLoadGLLoader((GLADloadproc)glfwGetProcAddress)) {
-				println("Failed to initialize GLAD");
+				MK_ERROR("Window", "Failed to initialize GLAD");
 				return false;
 			}
 

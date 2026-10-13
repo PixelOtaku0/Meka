@@ -67,7 +67,7 @@ using mat3  = glm::mat3;
 using mat4  = glm::mat4;
 using quat  = glm::quat;
 
-// smart pointer aliases
+// smart pointer aliases. TODO: this should go into a file I could call 'memory.hpp' probably
 namespace mk {
     
     // Shared Pointers

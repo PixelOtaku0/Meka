@@ -161,7 +161,7 @@ namespace mk {
     
         }
         
-        // Cleanup. Doesn't really need to be super fast so ... yeah
+        // Cleanup.
         CLEANUP:
 
         if (vertShader != SHADER_ID_NILL) glDeleteShader(vertShader);
@@ -171,18 +171,23 @@ namespace mk {
         
         if (!done) {
             for (auto& source : sources) {
+                std::stringstream ss;
     
                 // Output the shader type
                 switch (source.stage) {
-                case ShaderStage::VERTEX:   println("Shader VERTEX:\n"); break;
-                case ShaderStage::GEOMETRY: println("Shader GEOMETRY:\n"); break;
-                case ShaderStage::FRAGMENT: println("Shader FRAGMENT:\n"); break;
-                case ShaderStage::COMPUTE:  println("Shader COMPUTE:\n"); break;
+                case ShaderStage::VERTEX:   ss << "Shader VERTEX:\n"; break;
+                case ShaderStage::GEOMETRY: ss << "Shader GEOMETRY:\n"; break;
+                case ShaderStage::FRAGMENT: ss << "Shader FRAGMENT:\n"; break;
+                case ShaderStage::COMPUTE:  ss << "Shader COMPUTE:\n"; break;
                 }
     
-                // Output the lines to the console
+                // Output the lines of the shader
                 std::vector<str> lines = split(source.source, { '\n' });
-                for (u64 i = 0; i < lines.size(); i++) println("{:<5}| {} ", i, lines[i]);
+                for (u64 i = 0; i < lines.size(); i++) ss << std::format("{:<5}| {} ", i, lines[i]);
+
+                // Log the error
+                str errMsg = ss.str();
+                MK_ERROR("Shader", "{}", errMsg);
             }
         }
 
@@ -304,7 +309,7 @@ namespace mk {
         }
 
         // Display error message
-        println("Failed to compile {} shader:\n{}", s, infoLog);
+        MK_ERROR("Shader", "Failed to compile {} shader:\n{}", s, infoLog);
 
         // return result;
         return false;
@@ -319,7 +324,7 @@ namespace mk {
         glGetProgramInfoLog(object, 512, NULL, infoLog);
 
         // Display error message
-        println("Failed to link PROGRAM:\n{}", infoLog);
+        MK_ERROR("Shader", "Failed to link PROGRAM:\n{}", infoLog);
 
         // return result
         return false;

@@ -1302,7 +1302,8 @@ namespace mk {
 		ivec2 minB = m_instance->data.minBound;
 		ivec2 size = maxB - minB;
 
-		if (size.x == 0 || size.y == 0) {
+		// early return if the sizes are wrong or the mouse is out of bounds
+		if (size.x == 0 || size.y == 0 || x < minB.x || maxB.x < x || y < minB.y || maxB.y < y) {
 			unbindFrameBuffer();
 			return {};	// TODO: return a proper error or assert
 		}

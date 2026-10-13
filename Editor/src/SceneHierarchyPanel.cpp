@@ -75,7 +75,6 @@ namespace mk {
 		// draw children if the tree is opened
 		if (treeOpened) {
 			for (auto& child : node.children) drawNode(context, child);
-			// println("calling TreePop in {} at {}", __FILE__, __LINE__);
 			ImGui::TreePop();
 
 		}

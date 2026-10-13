@@ -94,7 +94,7 @@ namespace mk {
 			return id != 0;
 		}
 		catch (const YAML::Exception& e) {
-			println("[AssetManager] could not read '{}': {}", metaPath.string(), e.what());
+			MK_ERROR("AssetManager", "could not read '{}': {}", metaPath.string(), e.what());
 			return false;
 		}
 	}
@@ -182,7 +182,7 @@ namespace mk {
 			if (typeFromExtension(entry.path()) == AssetType::OTHER) continue;
 			files.push_back(entry.path());
 		}
-		if (ec) println("[AssetManager] could not fully scan '{}': {}", root.string(), ec.message());
+		if (ec) MK_WARN("AssetManager", "could not fully scan '{}': {}", root.string(), ec.message());
 
 		// Step 2: register everything that already has a valid ".meta" file with an unused ID.
 		std::vector<path> needsMeta;
@@ -205,7 +205,7 @@ namespace mk {
 		// This happens AFTER step 2, so a new ID can never collide with an ID that is already stored in some other file's .meta.
 		for (const path& assetPath : needsMeta) {
 			path metaPath = metaPathOf(assetPath);
-			if (std::filesystem::exists(metaPath)) println("[AssetManager] '{}' has an invalid or duplicate ID, assigning a new one", metaPath.string());
+			if (std::filesystem::exists(metaPath)) MK_WARN("AssetManager", "'{}' has an invalid or duplicate ID, assigning a new one", metaPath.string());
 
 			u64 id = ProjectManager::allocateProjectID();
 			writeMeta(metaPath, id);
@@ -245,7 +245,7 @@ namespace mk {
 		if (!m_instance) return;
 		if (!m_instance->m_warned.insert(handle.id).second) return;		// we already warned about this one
 
-		println("[AssetManager] {} (handle {})", message, handle.id);
+		MK_INFO("AssetManager", "{} (handle {})", message, handle.id);
 	}
 
 	// The one function behind all the getX() functions: find the asset, check its type, make sure it's loaded.
@@ -301,13 +301,13 @@ namespace mk {
 
 		AssetHandle handle = getHandle(p);
 		if (!handle) {
-			println("[AssetManager] '{}' is not a known project asset (is it inside the project folder?)", p.string());
+			MK_ERROR("AssetManager", "'{}' is not a known project asset (is it inside the project folder?)", p.string());
 			return {};
 		}
 
 		AssetView& view = m_assetViews[handle];
 		if (view.metadata.type != type) {
-			println("[AssetManager] '{}' is not the type of asset you tried to load it as", p.string());
+			MK_ERROR("AssetManager", "'{}' is not the type of asset you tried to load it as", p.string());
 			return {};
 		}
 
@@ -316,7 +316,7 @@ namespace mk {
 
 		view.asset = load(view.metadata.path);
 		if (!view.asset) {
-			println("[AssetManager] failed to load '{}'", p.string());
+			MK_ERROR("AssetManager", "failed to load '{}'", p.string());
 			return {};
 		}
 
@@ -401,7 +401,7 @@ namespace mk {
 		if (!m_instance) return {};
 
 		if (AssetHandle existing = getHandle(name)) {
-			println("[AssetManager] '{}' already exists, reusing it", name.string());
+			MK_INFO("AssetManager", "'{}' already exists, reusing it", name.string());
 			return existing;
 		}
 		return m_instance->addProcedural(name, AssetType::TEXTURE, Texture::Create(createConfig, settings));
@@ -411,7 +411,7 @@ namespace mk {
 		if (!m_instance) return {};
 
 		if (AssetHandle existing = getHandle(name)) {
-			println("[AssetManager] '{}' already exists, reusing it", name.string());
+			MK_INFO("AssetManager", "'{}' already exists, reusing it", name.string());
 			return existing;
 		}
 		return m_instance->addProcedural(name, AssetType::SHADER, Shader::Create(name.lexically_normal(), createConfig));
@@ -421,7 +421,7 @@ namespace mk {
 		if (!m_instance) return {};
 
 		if (AssetHandle existing = getHandle(name)) {
-			println("[AssetManager] '{}' already exists, reusing it", name.string());
+			MK_INFO("AssetManager", "'{}' already exists, reusing it", name.string());
 			return existing;
 		}
 		return m_instance->addProcedural(name, AssetType::MATERIAL, Material::Create(createConfig));

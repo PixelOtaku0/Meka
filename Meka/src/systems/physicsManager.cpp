@@ -21,12 +21,12 @@ namespace mk {
 		// vsnprintf(buffer, sizeof(buffer), fmt, list);
 		// va_end(list);
 		// 
-		// println("{}", buffer);
+		// MK_INFO("{}", buffer);
 	}
 
 #ifdef JPH_ENABLE_ASSERTS
 	static bool AssertFailedImpl(const char* expr, const char* msg, const char* file, uint line) {
-		println("{}:{}: ({}) {}", file, line, expr, (msg != nullptr ? msg : ""));
+		MK_ERROR("Physics", "{}:{}: ({}) {}", file, line, expr, (msg != nullptr ? msg : ""));
 		return true;
 	};
 #endif // JPH_ENABLE_ASSERTS
@@ -83,26 +83,26 @@ namespace mk {
 	// ==================== ==================== ==================== ==================== ====================
 
 	ValidateResult ContactListenerImpl::OnContactValidate(const Body& inBody1, const Body& inBody2, RVec3Arg inBaseOffset, const CollideShapeResult& inCollisionResult) {
-		// println("Contact validate callback");
+		// MK_INFO("Contact validate callback");
 		return ValidateResult::AcceptAllContactsForThisBodyPair;	// Allows you to ignore a contact before it is created (using layers to not make objects collide is cheaper!)
 	}
 	void ContactListenerImpl::OnContactAdded(const Body& inBody1, const Body& inBody2, const ContactManifold& inManifold, ContactSettings& ioSettings) {
-		// println("A contact was added");
+		// MK_INFO("A contact was added");
 	}
 	void ContactListenerImpl::OnContactPersisted(const Body& inBody1, const Body& inBody2, const ContactManifold& inManifold, ContactSettings& ioSettings) {
-		// println("A contact was persisted");
+		// MK_INFO("A contact was persisted");
 	}
 	void ContactListenerImpl::OnContactRemoved(const SubShapeIDPair& inSubShapePair) {
-		// println("A contact was removed");
+		// MK_INFO("A contact was removed");
 	}
 
 	// ==================== ==================== ==================== ==================== ====================
 
 	void BodyActivationListenerImpl::OnBodyActivated(const BodyID& inBodyID, uint64 inBodyUserData) {
-		// println("A body got activated");
+		// MK_INFO("A body got activated");
 	}
 	void BodyActivationListenerImpl::OnBodyDeactivated(const BodyID& inBodyID, uint64 inBodyUserData) {
-		// println("A body went to sleep");
+		// MK_INFO("A body went to sleep");
 	}
 
 	// ==================== ==================== ==================== ==================== ====================
@@ -272,7 +272,7 @@ namespace mk {
 		if (!result.IsValid()) {
 			if (result.HasError()) {
 				auto& err = result.GetError();
-				println("[Jolt Err]: {}", err);
+				MK_ERROR("Physics", "{}", err);
 			}
 			ASSERT(0, "Physics Err");
 		}
