@@ -115,9 +115,9 @@ namespace mk {
 				if (embedded->mHeight == 0) {
 					TextureLoadConfig loadConfig = {};
 					loadConfig.type = TextureLoadType::MEMORY;
+					loadConfig.sRGB = srgb;
 					loadConfig.imagePtr = reinterpret_cast<const u8*>(embedded->pcData);
 					loadConfig.imageDataSize = embedded->mWidth;
-					// TODO(sRGB): loadConfig.sRGB = srgb; TODO
 
 					AssetHandle handle = AssetManager::loadTexture(name, loadConfig, settings);
 					return handle ? handle : none;

@@ -171,6 +171,24 @@ namespace mk {
 		createConfig.Height = h;
 		createConfig.Format = (TextureFormat)nrC;
 
+		switch (nrC) {
+		case 1:
+			createConfig.Format = TextureFormat::R;
+			break;
+		case 2:
+			createConfig.Format = TextureFormat::RG;
+			break;
+		case 3:
+			createConfig.Format = (loadConfig.sRGB) ? TextureFormat::SRGB : TextureFormat::SRGB;
+			break;
+		case 4:
+			createConfig.Format = (loadConfig.sRGB) ? TextureFormat::SRGBA : TextureFormat::SRGBA;
+			break;
+
+		default:
+			ASSERT(0, "Failed to load texture. Unsupported channel count");
+		}
+
 		Ref<Texture> texture = Create(createConfig, settings);
 
 		// Set the new Texture's data.

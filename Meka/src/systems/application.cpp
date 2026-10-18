@@ -34,6 +34,8 @@ namespace mk {
 			
 			m_instance->m_imGuiLayer = MakeRef<ImGuiLayer>();
 			pushOverlay(m_instance->m_imGuiLayer);
+
+			MK_INFO("Application", "Application initialized!");
 		}
 	}
 

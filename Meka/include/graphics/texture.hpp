@@ -101,6 +101,7 @@ namespace mk {
 	// Configuration settings used for when loading a texture.
 	struct TextureLoadConfig {
 		TextureLoadType type = TextureLoadType::DISK;
+		bool sRGB = false;
 		const u8* imagePtr = nullptr;												// The pointer to the image data in memory. used only when loading texture data from memory.
 		u64 imageDataSize = 0;														// The size in bytes of the image data in memory. used only when loading texture data from memory.
 	};

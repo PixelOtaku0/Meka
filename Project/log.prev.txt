@@ -1,1 +1,1 @@
-[00:53:31.261] [INFO ] [Editor] Initialized the editor
+[08:01:12.861] [INFO ] [Application] Application terminating!
