@@ -11,61 +11,123 @@
 
 namespace mk {
 
-	Application* Application::m_instance = nullptr;
+	// ========================================================================================================	//
+	//                                               STATIC DATA                                                //
+	// ======================================================================================================== //
 
-	void Application::Init(AppSpec& spec) {
-		if (m_instance == nullptr) {
+	namespace {
 
-			//====> Create Application Instance
-			m_instance = new Application();
+		// The application's static state
+		struct State {
 
-			//====> Init Subsystems
-			Log::Init(spec.ProjectPath / "log.txt");
-			ProjectManager::Init(spec.ProjectPath);
-			Times::Init();
-			Window::Init();
-			Window::Setup(spec.Width, spec.Height, spec.Title);
-			Window::SetEventCallback(std::bind(&Application::OnEvent, m_instance, std::placeholders::_1));
-			Input::Init();
-			AssetManager::Init();
-			AssetManager::Scan(spec.ProjectPath);
-			Renderer::Init();
-			PhysicsManager::Init();
-			
-			m_instance->m_imGuiLayer = MakeRef<ImGuiLayer>();
-			pushOverlay(m_instance->m_imGuiLayer);
+			b8 running = false;						// is the application currently running???
+			b8 initialized = false;					// has the application been initialized???
+			b8 profilerOpen = false;				// is the profiler open???
 
-			MK_INFO("Application", "Application initialized!");
+			Ref<ImGuiLayer> imGuiLayer = nullptr;	// a pointer to the UI layer
+			LayerStack layerStack = {};				// a stack of logic layers
+
+		};
+
+		// Returns the application's static state
+		State& state() {
+			static State s;
+			return s;
+		}
+
+		// Is the application initialized???
+		bool initialized() {
+			return state().initialized;
+		}
+
+		// The Meka Event Callback
+		void OnEvent(Event& e) {
+			if (!initialized()) return;
+			auto& s = state();
+
+			// create an event dispatcher
+			EventDispatcher dispatcher(e);
+
+			// Handle application termination events
+			dispatcher.dispatch<AppTerminateEvent>([&](AppTerminateEvent& e) -> bool {
+				MK_INFO("Application", "Application terminating!");
+				s.running = false;
+				return true;
+				});
+
+			// Mouse scroll is not handled by GLFW's event polling system thus it must be handled here
+			dispatcher.dispatch<MouseScrolledEvent>([&](MouseScrolledEvent& e) -> bool {
+				Input::SetMouseScroll(e.x, e.y);
+				return false;
+				});
+
+			// Propagate events down the layer stack
+			for (auto it = s.layerStack.end(); it != s.layerStack.begin();) {
+				(*--it)->OnEvent(e);
+				if (e.isHandled()) {
+					break;
+				}
+			}
+
 		}
 	}
 
+	// ========================================================================================================	//
+	//                                              APPLICATION STUFF                                           //
+	// ======================================================================================================== //
+
+	void Application::Init(AppSpec& spec) {
+		if (initialized()) return;
+		auto& s = state();
+		s.initialized = true;
+
+		// Init Subsystems
+		Log::Init(spec.ProjectPath / "log.txt");
+		ProjectManager::Init(spec.ProjectPath);
+		Times::Init();
+		Window::Init();
+		Window::Setup(spec.Width, spec.Height, spec.Title);
+		// Window::SetEventCallback(std::bind(&Application::OnEvent, m_instance, std::placeholders::_1));
+		Input::Init();
+		AssetManager::Init();
+		AssetManager::Scan(spec.ProjectPath);
+		Renderer::Init();
+		PhysicsManager::Init();
+
+		s.imGuiLayer = MakeRef<ImGuiLayer>();
+		pushOverlay(s.imGuiLayer);
+
+		MK_INFO("Application", "Application initialized!");
+	}
+
 	void Application::Run() {
-		if (m_instance == nullptr) return;
+		if (!initialized()) return;
+		auto& s = state();
 
 		// Call all the layers' 'OnAttach' methods
-		for (auto& layer : m_instance->m_layerStack) layer->OnAttach();
+		for (auto& layer : s.layerStack) layer->OnAttach();
 
 		// Enter mainloop.
-		m_instance->m_running = true;
-		while (m_instance->m_running) {
+		s.running = true;
+		while (s.running) {
 
 			// Update subsystems
 			Times::Update();
 			Input::Update();
 
 			// update the layers
-			for (auto& layer : m_instance->m_layerStack) layer->OnUpdate(Times::getDeltaTime());
+			for (auto& layer : s.layerStack) layer->OnUpdate(Times::getDeltaTime());
 
 			// update the layers
-			m_instance->m_imGuiLayer->Begin();
-			for (auto& layer : m_instance->m_layerStack)
+			s.imGuiLayer->Begin();
+			for (auto& layer : s.layerStack)
 				layer->OnUIRender();
 
 			// toggle profiler window.
-			if (Input::IsKeyJustPressed(KEY_F3)) m_instance->m_profilerOpen = !m_instance->m_profilerOpen;
+			if (Input::IsKeyJustPressed(KEY_F3)) s.profilerOpen = !s.profilerOpen;
 
 			// show profiler overlay.
-			if (m_instance->m_profilerOpen) {
+			if (s.profilerOpen) {
 				ImGuiIO& io = ImGui::GetIO();
 
 				ImGuiWindowFlags window_flags = 0;
@@ -98,7 +160,7 @@ namespace mk {
 
 					ImGui::Text("Current FPS (CLAMPED)   : %.2f", 1.0 / _dt);
 					ImGui::Text("Current FPS (UNCLAMPED) : %.2f", 1.0 / _dtc);
-					
+
 					ImGui::Separator();
 					ImGui::Text("Scope Profiles:");
 
@@ -108,16 +170,16 @@ namespace mk {
 							f64 durationSec = Times::getProfile(id);
 							f64 durationMs = durationSec * 1000.0;
 							f64 percent = (durationSec / _dtc) * 100.0;
-	
+
 							ImGui::Text("%-48.*s: %.3f ms (%.2f%%)", static_cast<int>(name.size()), name.data(), durationMs, percent);
 						}
 					}
 				}
 				ImGui::End();
 			}
-			
-			m_instance->m_imGuiLayer->End();
-			
+
+			s.imGuiLayer->End();
+
 			// swap buffers
 			glfwSwapBuffers(Window::GetNative());
 			Times::SwapBuffers();
@@ -126,15 +188,18 @@ namespace mk {
 
 
 	void Application::Terminate() {
-		if (m_instance == nullptr) return;
+		if (!initialized()) return;
+		auto& s = state();
+
 		Event e = Event::create<AppTerminateEvent>();
-		m_instance->OnEvent(e);
+		::mk::OnEvent(e);
 	}
 
 	void Application::Shutdown() {
-		if (m_instance == nullptr) return;
+		if (!initialized()) return;
+		auto& s = state();
 
-		//====> Shutdown Subsystems
+		// Shutdown Subsystems
 		PhysicsManager::Shutdown();
 		Renderer::Shutdown();
 		AssetManager::Shutdown();
@@ -143,38 +208,39 @@ namespace mk {
 		Times::Shutdown();
 		ProjectManager::Shutdown();
 		Log::Shutdown();
-		
-		//====> Clear LayerStack
-		m_instance->m_layerStack.clear();
 
-		//====> Delete Application Instance	
-		delete m_instance;
-		m_instance = nullptr;
+		// Clear LayerStack
+		s.layerStack.clear();
 	}
 
-	
+
 	// Layers
 	void Application::pushLayer(Ref<Layer> layer) {
-		if (m_instance == nullptr) return;
-		m_instance->m_layerStack.pushLayer(layer);
+		if (!initialized()) return;
+		auto& s = state();
+		s.layerStack.pushLayer(layer);
 	}
 	void Application::popLayer(Ref<Layer> layer) {
-		if (m_instance == nullptr) return;
-		m_instance->m_layerStack.popLayer(layer);
+		if (!initialized()) return;
+		auto& s = state();
+		s.layerStack.popLayer(layer);
 	}
 	void Application::pushOverlay(Ref<Layer> layer) {
-		if (m_instance == nullptr) return;
-		m_instance->m_layerStack.pushOverlay(layer);
+		if (!initialized()) return;
+		auto& s = state();
+		s.layerStack.pushOverlay(layer);
 	}
 	void Application::popOverlay(Ref<Layer> layer) {
-		if (m_instance == nullptr) return;
-		m_instance->m_layerStack.pushOverlay(layer);
+		if (!initialized()) return;
+		auto& s = state();
+		s.layerStack.pushOverlay(layer);
 	}
 
 
 	// OnEvent
 	void Application::OnEvent(Event& e) {
-		if (m_instance == nullptr) return;
+		if (!initialized()) return;
+		auto& s = state();
 
 		// Handle 'Application' related events
 		EventDispatcher dispatcher(e);
@@ -182,7 +248,7 @@ namespace mk {
 		// Handle application termination events
 		dispatcher.dispatch<AppTerminateEvent>([&](AppTerminateEvent& e) -> bool {
 			MK_INFO("Application", "Application terminating!");
-			m_instance->m_running = false;
+			s.running = false;
 			return true;
 		});
 
@@ -190,10 +256,10 @@ namespace mk {
 		dispatcher.dispatch<MouseScrolledEvent>([&](MouseScrolledEvent& e) -> bool {
 			Input::SetMouseScroll(e.x, e.y);
 			return false;
-		});
+			});
 
 		// Propagate events down the layer stack
-		for (auto it = m_layerStack.end(); it != m_layerStack.begin();) {
+		for (auto it = s.layerStack.end(); it != s.layerStack.begin();) {
 			(*--it)->OnEvent(e);
 			if (e.isHandled()) {
 				break;

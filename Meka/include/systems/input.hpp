@@ -204,8 +204,6 @@ namespace mk {
 		static void SetMouseMode(MouseMode mode);
 
 		static vec2 GetMouseScroll();
-
-	private:
 		static void SetMouseScroll(f32 x, f32 y);
 
 	private:

@@ -20,6 +20,7 @@ namespace mk {
 
 	// The application class.
 	class Application {
+		Application() = default;
 	public:
 		static void Init(AppSpec& spec);
 		static void Run();
@@ -34,17 +35,6 @@ namespace mk {
 
 	private:
 		void OnEvent(Event& e);
-
-	private:
-		Application() = default;
-		static Application* m_instance;
-
-	private:
-		bool m_running = false;
-		bool m_profilerOpen = false;
-		LayerStack m_layerStack;
-
-		Ref<ImGuiLayer> m_imGuiLayer = nullptr;
 	};
 
 	// Create an application
