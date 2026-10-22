@@ -50,16 +50,15 @@ namespace mk {
 
 			// Handle application termination events
 			dispatcher.dispatch<AppTerminateEvent>([&](AppTerminateEvent& e) -> bool {
-				MK_INFO("Application", "Application terminating!");
 				s.running = false;
 				return true;
-				});
+			});
 
 			// Mouse scroll is not handled by GLFW's event polling system thus it must be handled here
 			dispatcher.dispatch<MouseScrolledEvent>([&](MouseScrolledEvent& e) -> bool {
 				Input::SetMouseScroll(e.x, e.y);
 				return false;
-				});
+			});
 
 			// Propagate events down the layer stack
 			for (auto it = s.layerStack.end(); it != s.layerStack.begin();) {
@@ -75,35 +74,37 @@ namespace mk {
 	//                                              APPLICATION STUFF                                           //
 	// ======================================================================================================== //
 
-	void Application::Init(AppSpec& spec) {
+	void Application::Init(path projectPath) {
 		if (initialized()) return;
 		auto& s = state();
 		s.initialized = true;
 
-		// Init Subsystems
-		Log::Init(spec.ProjectPath / "log.txt");
-		ProjectManager::Init(spec.ProjectPath);
+		// Init Subsystems (Order matters!!!)
+		Logger::Init(projectPath);
+
+		ProjectManager::Init(projectPath);
 		Times::Init();
 		Window::Init();
-		Window::Setup(spec.Width, spec.Height, spec.Title);
+		Window::Setup(800, 600, "Editor");
 		Window::SetEventCallback(OnEvent);
 		Input::Init();
 		AssetManager::Init();
-		AssetManager::Scan(spec.ProjectPath);
+		AssetManager::Scan(projectPath);
 		Renderer::Init();
 		PhysicsManager::Init();
 
+		// Init and push UI layer
 		s.imGuiLayer = MakeRef<ImGuiLayer>();
 		pushOverlay(s.imGuiLayer);
 
+		// Display message
 		MK_INFO("Application", "Application initialized!");
 	}
-
 	void Application::Run() {
 		if (!initialized()) return;
 		auto& s = state();
 
-		// Call all the layers' 'OnAttach' methods
+		// Call 'OnAttach()' for all the layers
 		for (auto& layer : s.layerStack) layer->OnAttach();
 
 		// Enter mainloop.
@@ -114,7 +115,7 @@ namespace mk {
 			Times::Update();
 			Input::Update();
 
-			// update the layers
+			// Call 'OnUpdate(...)' for all the layers
 			for (auto& layer : s.layerStack) layer->OnUpdate(Times::getDeltaTime());
 
 			// update the layers
@@ -184,21 +185,19 @@ namespace mk {
 			Times::SwapBuffers();
 		}
 	}
-
-
 	void Application::Terminate() {
 		if (!initialized()) return;
 		auto& s = state();
 
+		// Create an application termination event
 		Event e = Event::create<AppTerminateEvent>();
-		::mk::OnEvent(e);
+		OnEvent(e);
 	}
-
 	void Application::Shutdown() {
 		if (!initialized()) return;
 		auto& s = state();
 
-		// Shutdown Subsystems
+		// Shutdown Subsystems (Order matters!!!)
 		PhysicsManager::Shutdown();
 		Renderer::Shutdown();
 		AssetManager::Shutdown();
@@ -206,14 +205,16 @@ namespace mk {
 		Window::Shutdown();
 		Times::Shutdown();
 		ProjectManager::Shutdown();
-		Log::Shutdown();
+		Logger::Shutdown();
 
 		// Clear LayerStack
 		s.layerStack.clear();
+
+		// Display message
+		MK_INFO("Application", "Application terminating!");
 	}
 
 
-	// Layers
 	void Application::pushLayer(Ref<Layer> layer) {
 		if (!initialized()) return;
 		auto& s = state();

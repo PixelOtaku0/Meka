@@ -1,1 +1,0 @@
-[09:45:58.677] [INFO ] [Application] Application initialized!

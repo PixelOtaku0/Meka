@@ -32,8 +32,8 @@ namespace mk {
 
 		struct State {
 			std::mutex mutex;					// logging could happen from multiple threads thats why imma use a mutex
-			std::deque<LogEntry> entries;
-			std::ofstream file;
+			std::deque<LogEntry> entries;		// a queue of log entries. To be used for a console panel
+			std::ofstream file;					// the log file
 		};
 
 		// A function-local static, so logging works even if something logs before Init() or during static initialization.
@@ -87,7 +87,7 @@ namespace mk {
 	// ======================================================================================================== //
 
 
-	void Log::Init(const path& logFile) {
+	void Logger::Init(path projectPath) {
 
 #ifdef _WIN32
 		// Enable color codes on windows
@@ -101,6 +101,8 @@ namespace mk {
 
 		// Keep the previous run's log, it's the one you want to read after a crash.
 		std::error_code ec;
+		path logFile = projectPath / "log.txt";
+
 		if (!logFile.parent_path().empty()) std::filesystem::create_directories(logFile.parent_path(), ec);
 		if (std::filesystem::exists(logFile, ec)) {
 			path previous = logFile;
@@ -111,13 +113,13 @@ namespace mk {
 		s.file.open(logFile, std::ios::out | std::ios::trunc);
 	}
 
-	void Log::Shutdown() {
+	void Logger::Shutdown() {
 		State& s = state();
 		std::lock_guard lock(s.mutex);
 		if (s.file.is_open()) s.file.close();
 	}
 
-	void Log::submit(LogLevel level, const char* category, str message) {
+	void Logger::submit(LogLevel level, const char* category, str message) {
 
 		LogEntry entry;
 		entry.level = level;
@@ -144,20 +146,20 @@ namespace mk {
 		if (s.entries.size() > MaxEntries) s.entries.pop_front();
 	}
 
-	u64 Log::count() {
+	u64 Logger::count() {
 		State& s = state();
 		std::lock_guard lock(s.mutex);
 		return s.entries.size();
 	}
 
-	LogEntry Log::get(u64 index) {
+	LogEntry Logger::get(u64 index) {
 		State& s = state();
 		std::lock_guard lock(s.mutex);
 		if (index >= s.entries.size()) return {};
 		return s.entries[index];
 	}
 
-	void Log::clear() {
+	void Logger::clear() {
 		State& s = state();
 		std::lock_guard lock(s.mutex);
 		s.entries.clear();

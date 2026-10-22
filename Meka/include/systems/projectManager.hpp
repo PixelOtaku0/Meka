@@ -4,32 +4,34 @@
 
 namespace mk {
 
+    // forward declaration
+    class Application;
+
+
+    // project settings
+    struct ProjectSettings {
+
+    };
+
+
     // An interface into the `.meka` file of the project
     class ProjectManager {
+        friend class Application;
     public:
 
-        static void Init(path p);
-        static void Shutdown();
-
-        static path getProjectPath();
-
-        static void sync();
+        static void sync();                     // saves changes to the ".meka" file in the project
         
-		static u64 allocateEntityID();
-		static u64 allocateProjectID();
-		static u64 allocateProceduralID();
+		static u64 allocateEntityID();          // returns the next available entity ID
+		static u64 allocateProjectID();         // returns the next available project asset ID
+		static u64 allocateProceduralID();      // returns the next available procedural asset ID
+        static void reserveProjectID(u64 id);   // moves the next available project asset ID past the given ID, so that the given ID cannot be allocated to a different asset
 
-        static void reserveProjectID(u64 id);
+        static path getProjectPath();           // returns the path to the current opened project
 
     private:
-        ProjectManager() = default;
-        static ProjectManager* m_instance;
+        static void Init(path p);               // Initialize the project manager
+        static void Shutdown();                 // Shutdown project manager
 
-        u64 nextEntityID        = (1ULL << 00U);        // current available entity ID project-wide out of 4294967295
-		u64 nextProjectID       = (1ULL << 32U);		// current available project ID project-wide out of 65536
-		u64 nextProceduralID    = (1ULL << 48U);	    // current available procedural ID project-wide out of 65536
-
-        path projectPath        = "C:/";                // the path to the project
     };
 
 } // mk

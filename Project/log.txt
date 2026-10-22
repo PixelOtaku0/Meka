@@ -1,2 +1,1 @@
-[09:54:20.512] [INFO ] [Application] Application initialized!
-[09:54:23.717] [INFO ] [Application] Application terminating!
+[10:54:54.221] [INFO ] [Application] Application initialized!

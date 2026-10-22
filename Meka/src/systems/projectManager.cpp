@@ -6,69 +6,105 @@
 
 namespace mk {
 
-    ProjectManager* ProjectManager::m_instance = nullptr;
-    
-	void ProjectManager::Init(path p) {
-		if (m_instance == nullptr) {
-			m_instance = new ProjectManager();
+	// ========================================================================================================	//
+	//                                               STATIC DATA                                                //
+	// ======================================================================================================== //
 
-            // Save the path to the project
-            m_instance->projectPath = p.lexically_normal();
+	namespace {
 
-            // Read stuff from the project file (.meka)
-			YAML::Node projectFile = YAML::LoadFile((p / ".meka").string());
-			if (projectFile["nextEntityID"]) m_instance->nextEntityID = projectFile["nextEntityID"].as<u64>();
-			if (projectFile["nextProjectID"]) m_instance->nextProjectID = projectFile["nextProjectID"].as<u64>();
+		// The project manager's static state
+		struct State {
 
-            // Sync project file
-            sync();
+			b8 initialized = false;					// has the application been initialized???
+			path projectPath = "C:/";				// the path to the project
+
+			u64 nextEntityID = (1ULL << 00U);		// current available entity ID project-wide out of 4294967295
+			u64 nextProjectID = (1ULL << 32U);		// current available project ID project-wide out of 65536
+			u64 nextProceduralID = (1ULL << 48U);	// current available procedural ID project-wide out of 65536
+
+		};
+
+		// Returns the project manager's static state
+		State& state() {
+			static State s;
+			return s;
 		}
+
+		// Is the project manager initialized???
+		bool initialized() {
+			return state().initialized;
+		}
+	}
+
+	// ========================================================================================================	//
+	//                                              APPLICATION STUFF                                           //
+	// ======================================================================================================== //
+
+
+	void ProjectManager::Init(path p) {
+		if (initialized()) return;
+		auto& s = state();
+		s.initialized = true;
+
+		// Save the path to the project
+		s.projectPath = p.lexically_normal();
+
+		// Read stuff from the project file (.meka)
+		YAML::Node projectFile = YAML::LoadFile((p / ".meka").string());
+		if (projectFile["nextEntityID"]) s.nextEntityID = projectFile["nextEntityID"].as<u64>();
+		if (projectFile["nextProjectID"]) s.nextProjectID = projectFile["nextProjectID"].as<u64>();
+
+		// Sync project file
+		sync();
 	}
 	void ProjectManager::Shutdown() {
-		if (m_instance != nullptr) {
+		if (!initialized()) return;
+		auto& s = state();
 
-            // Write stuff to the project file
-            sync();
-
-			delete m_instance;
-			m_instance = nullptr;
-		}
+		// Write stuff to the project file
+		sync();
 	}
 
-    path ProjectManager::getProjectPath() {
-        if (m_instance == nullptr) return "C:/";
-        return m_instance->projectPath;
-    }
+	path ProjectManager::getProjectPath() {
+		if (!initialized()) return "C:/";
+		auto& s = state();
+		return s.projectPath;
+	}
 
-    void ProjectManager::sync() {
-        if (m_instance == nullptr) return;
+	void ProjectManager::sync() {
+		if (!initialized()) return;
+		auto& s = state();
 
 		// update .meka file
 		YAML::Emitter emitter;
 		emitter << YAML::BeginMap;
-		emitter << YAML::Key << "nextEntityID" << YAML::Value << m_instance->nextEntityID;
-		emitter << YAML::Key << "nextProjectID" << YAML::Value << m_instance->nextProjectID;
+		emitter << YAML::Key << "nextEntityID" << YAML::Value << s.nextEntityID;
+		emitter << YAML::Key << "nextProjectID" << YAML::Value << s.nextProjectID;
 		emitter << YAML::EndMap;
 		writeF((getProjectPath() / ".meka"), emitter.c_str());
 
-    }
-        
+	}
+
 	u64 ProjectManager::allocateEntityID() {
-        if (m_instance == nullptr) return 0;
-		return m_instance->nextEntityID++;
+		if (!initialized()) return 0;
+		auto& s = state();
+		return s.nextEntityID++;
 	}
 	u64 ProjectManager::allocateProjectID() {
-        if (m_instance == nullptr) return 0;
-		return m_instance->nextProjectID++;
+		if (!initialized()) return 0;
+		auto& s = state();
+		return s.nextProjectID++;
 	}
 	u64 ProjectManager::allocateProceduralID() {
-        if (m_instance == nullptr) return 0;
-		return m_instance->nextProceduralID++;
+		if (!initialized()) return 0;
+		auto& s = state();
+		return s.nextProceduralID++;
 	}
 
 	void ProjectManager::reserveProjectID(u64 id) {
-		if (m_instance == nullptr) return;
-		if (id <= m_instance->nextProjectID) m_instance->nextProjectID = id + 1;
+		if (!initialized()) return;
+		auto& s = state();
+		if (id <= s.nextProjectID) s.nextProjectID = id + 1;
 	}
 
 } // mk
