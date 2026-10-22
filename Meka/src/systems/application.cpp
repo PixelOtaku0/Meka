@@ -68,7 +68,6 @@ namespace mk {
 					break;
 				}
 			}
-
 		}
 	}
 
@@ -87,7 +86,7 @@ namespace mk {
 		Times::Init();
 		Window::Init();
 		Window::Setup(spec.Width, spec.Height, spec.Title);
-		// Window::SetEventCallback(std::bind(&Application::OnEvent, m_instance, std::placeholders::_1));
+		Window::SetEventCallback(OnEvent);
 		Input::Init();
 		AssetManager::Init();
 		AssetManager::Scan(spec.ProjectPath);
@@ -234,38 +233,6 @@ namespace mk {
 		if (!initialized()) return;
 		auto& s = state();
 		s.layerStack.pushOverlay(layer);
-	}
-
-
-	// OnEvent
-	void Application::OnEvent(Event& e) {
-		if (!initialized()) return;
-		auto& s = state();
-
-		// Handle 'Application' related events
-		EventDispatcher dispatcher(e);
-
-		// Handle application termination events
-		dispatcher.dispatch<AppTerminateEvent>([&](AppTerminateEvent& e) -> bool {
-			MK_INFO("Application", "Application terminating!");
-			s.running = false;
-			return true;
-		});
-
-		// Mouse scroll is not handled by GLFW's event polling system thus it must be handled here
-		dispatcher.dispatch<MouseScrolledEvent>([&](MouseScrolledEvent& e) -> bool {
-			Input::SetMouseScroll(e.x, e.y);
-			return false;
-			});
-
-		// Propagate events down the layer stack
-		for (auto it = s.layerStack.end(); it != s.layerStack.begin();) {
-			(*--it)->OnEvent(e);
-			if (e.isHandled()) {
-				break;
-			}
-		}
-
 	}
 
 } // mk

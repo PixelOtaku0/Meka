@@ -33,11 +33,6 @@ namespace mk {
 		static void pushOverlay(Ref<Layer> layer);										// Add an overlay to the top of the layerStack.
 		static void popOverlay(Ref<Layer> layer);										// Pop an overlay from the top of the layerStack.
 
-	private:
-		void OnEvent(Event& e);
 	};
-
-	// Create an application
-
 
 } // mk

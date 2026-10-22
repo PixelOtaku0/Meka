@@ -147,7 +147,7 @@ namespace mk {
 	}
 
 
-	void Window::SetEventCallback(std::function<void(Event&)> eventCallback) {
+	void Window::SetEventCallback(EventCallback eventCallback) {
 		if (!m_instance) return;
 		m_instance->m_eventCallback = eventCallback;
 	}
