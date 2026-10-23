@@ -7,6 +7,7 @@
 #include <systems/times.hpp>
 #include <systems/log.hpp>
 #include <systems/window.hpp>
+
 #include <imgui.h>
 
 namespace mk {
@@ -81,12 +82,10 @@ namespace mk {
 
 		// Init Subsystems (Order matters!!!)
 		Logger::Init(projectPath);
-
 		ProjectManager::Init(projectPath);
 		Times::Init();
-		Window::Init();
-		Window::Setup(800, 600, "Editor");
-		Window::SetEventCallback(OnEvent);
+		Window::Init(800, 600, "Editor", OnEvent);
+
 		Input::Init();
 		AssetManager::Init();
 		AssetManager::Scan(projectPath);
@@ -196,6 +195,7 @@ namespace mk {
 	void Application::Shutdown() {
 		if (!initialized()) return;
 		auto& s = state();
+		s.initialized = false;
 
 		// Shutdown Subsystems (Order matters!!!)
 		PhysicsManager::Shutdown();

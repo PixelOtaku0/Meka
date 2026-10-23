@@ -2,36 +2,101 @@
 
 namespace mk {
 
-    Times* Times::m_instance = nullptr;
+    // ========================================================================================================	//
+    //                                               STATIC DATA                                                //
+    // ======================================================================================================== //
+
+    namespace {
+
+        // The number of samples each profile history thingy should keep
+        constexpr u64 PROFILE_HISTORY_SIZE = 8;
+
+        // The values of a certain profile over the past few frames
+        struct ProfileHistory {
+
+            f64 samples[PROFILE_HISTORY_SIZE] = {};
+            u32 count = 0;
+            u32 writeHead = 0;
+
+            void add(f64 value) {
+                samples[writeHead] = value;
+                writeHead = (writeHead + 1) % PROFILE_HISTORY_SIZE;
+                if (count < PROFILE_HISTORY_SIZE) count++;
+            }
+
+            f64 average() const {
+                if (count == 0) return 0.0;
+                f64 sum = 0.0;
+                for (u32 i = 0; i < count; ++i) sum += samples[i];
+                return sum / count;
+            }
+        };
+
+        // The Times' static state
+        struct State {
+
+            b8 initialized = false;					                // has Times been initialized???
+
+            u8 readIndex = 0;                                       // The index to write data to (into profile samples)
+            u8 writeIndex = 1;                                      // The index to red data from (into profile samples)
+
+            u32 timeScale = 1.0f;                                   // scales the delta time in order to speed up or slow down the game time. 0.0 pauses the game
+
+            f64 totalTime = 0.0;                                    // The total game time (the sum of all the deltas)
+            f64 lastFrameTime = 0.0;                                // The real time since the last frame
+            f64 deltaTimeUnclamped = 0.0;                           // The real delta time clamped between 0.001 and 0.033
+            f64 deltaTime = 0.0;                                    // The game delta time
+            u64 frameCnt = 0;                                       // The number of frames since the start of the application
+
+            std::vector<f64> profileSamples;                        // The profiler data. All the times are arranged as follows: read and write values are at "2N + (writeIndex)" and "2N + (readIndex)" respectively
+            std::vector<ProfileHistory> profileSampleHistory;       // The profile histories over the past few frames. Used to calculate average times
+            std::unordered_map<std::string_view, u64> profileIDs;   // A map of str to ID, used for getting the index of the profile ID in the profileSamples vector
+
+        };
+
+        // Returns Times' static state
+        State& state() {
+            static State s;
+            return s;
+        }
+
+        // Is Times initialized???
+        bool initialized() {
+            return state().initialized;
+        }
+    }
+
+    // ========================================================================================================	//
+    //                                                 TIMES STUFF                                              //
+    // ======================================================================================================== //
 
     void Times::Init() {
-        if (!m_instance) {
-            m_instance = new Times();
-            m_instance->m_lastFrameTime = getTime();
-        }
+        if (initialized()) return;
+        auto& s = state();
+        s.initialized = true;
+        s.lastFrameTime = getTime();
     }
 
     void Times::Shutdown() {
-        if (m_instance) {
-            delete m_instance;
-            m_instance = nullptr;
-        }
+        if (!initialized()) return;
+        auto& s = state();
     }
 
     void Times::Update() {
-        if (!m_instance) return;
+        if (!initialized()) return;
+        auto& s = state();
 
         f64 currentTime = getTime();
-        m_instance->m_deltaTimeUnclamped = std::max(currentTime - m_instance->m_lastFrameTime, 1e-9);
-        m_instance->m_deltaTime = std::clamp(m_instance->m_deltaTimeUnclamped, 0.001, 0.0333);
-        m_instance->m_lastFrameTime = currentTime;
+        s.deltaTimeUnclamped = std::max(currentTime - s.lastFrameTime, 1e-9);
+        s.deltaTime = s.timeScale * std::clamp(s.deltaTimeUnclamped, 0.001, 0.0333);
+        s.lastFrameTime = currentTime;
 
-        m_instance->m_totalTime += m_instance->m_deltaTime;
-        m_instance->m_frameCnt++;
+        s.totalTime += s.deltaTime;
+        s.frameCnt++;
     }
     
     const TimeStep Times::getTimeStep() {
-        return m_instance ? TimeStep( m_instance->m_deltaTime, m_instance->m_deltaTimeUnclamped ) : TimeStep();
+        return initialized() ? TimeStep( state().deltaTime, state().deltaTimeUnclamped ) : TimeStep();
     }
     f64 Times::getTime() {
         using namespace std::chrono;
@@ -39,52 +104,62 @@ namespace mk {
     }
 
     f64 Times::getDeltaTime() {
-        return m_instance ? m_instance->m_deltaTime : 0.0;
+        return initialized() ? state().deltaTime : 0.0;
     }
 
     f64 Times::getUnclampedDeltaTime() {
-        return m_instance ? m_instance->m_deltaTimeUnclamped : 0.0;
+        return initialized() ? state().deltaTimeUnclamped : 0.0;
     }
 
     f64 Times::getActiveTime() {
-        return m_instance ? m_instance->m_totalTime : 0.0;
+        return initialized() ? state().totalTime : 0.0;
+    }
+
+    void Times::setTimeScale(u32 scale) {
+        if (initialized()) state().timeScale = scale;
+    }
+    u32 Times::getTimeScale() {
+        return initialized() ? state().timeScale : 1.0;
     }
 
     u64 Times::getOrCreateProfileID(std::string_view name) {
-        auto it = m_profileIDs.find(name);
-        if (it != m_profileIDs.end()) return it->second;
+        if (!initialized()) return 0.0;
+        auto& s = state();
 
-        u64 newID = m_profileIDs.size();
-        m_profileIDs[name] = newID;
-        m_profileSamples.resize((newID + 1) * 2, 0.0);
-        m_profileSampleHistory.emplace_back();
+        auto it = s.profileIDs.find(name);
+        if (it != s.profileIDs.end()) return it->second;
+
+        u64 newID = s.profileIDs.size();
+        s.profileIDs[name] = newID;
+        s.profileSamples.resize((newID + 1) * 2, 0.0);
+        s.profileSampleHistory.emplace_back();
         return newID;
     }
 
     const std::unordered_map<std::string_view, u64>* Times::getProfileIDs() {
-        return m_instance ? &m_instance->m_profileIDs : nullptr;
+        return initialized() ? &(state().profileIDs) : nullptr;
     }
 
     f64 Times::getProfile(u64 id) {
-        if (m_instance && id < m_instance->m_profileSampleHistory.size()) {
-            return m_instance->m_profileSampleHistory[id].average();
-        }
-        return 0.0;
+        if (!initialized()) return 0.0;
+        auto& s = state();
+        return (id < s.profileSampleHistory.size()) ? s.profileSampleHistory[id].average() : 0.0;
     }
 
     void Times::SwapBuffers() {
-        if (!m_instance) return;
+        if (!initialized()) return;
+        auto& s = state();
 
-        m_instance->m_readIndex ^= 1;
-        m_instance->m_writeIndex ^= 1;
+        s.readIndex ^= 1;
+        s.writeIndex ^= 1;
 
-        u64 totalProfiles = m_instance->m_profileIDs.size();
+        u64 totalProfiles = s.profileIDs.size();
         for (u64 id = 0; id < totalProfiles; ++id) {
-            f64 lastFrameValue = m_instance->m_profileSamples[id * 2 + m_instance->m_readIndex];
-            m_instance->m_profileSampleHistory[id].add(lastFrameValue);
+            f64 lastFrameValue = s.profileSamples[id * 2 + s.readIndex];
+            s.profileSampleHistory[id].add(lastFrameValue);
 
             // Reset write slot for upcoming frame
-            m_instance->m_profileSamples[id * 2 + m_instance->m_writeIndex] = 0.0;
+            s.profileSamples[id * 2 + s.writeIndex] = 0.0;
         }
     }
 
@@ -93,11 +168,12 @@ namespace mk {
     }
 
     Times::ScopeTimer::~ScopeTimer() {
-        if (!m_instance) return;
+        if (!initialized()) return;
+        auto& s = state();
 
         f64 elapsed = Times::getTime() - startTime;
-        u64 id = m_instance->getOrCreateProfileID(name);
-        m_instance->m_profileSamples[id * 2 + m_instance->m_writeIndex] += elapsed;
+        u64 id = Times::getOrCreateProfileID(name);
+        s.profileSamples[id * 2 + s.writeIndex] += elapsed;
     }
 
 } // mk

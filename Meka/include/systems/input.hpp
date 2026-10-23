@@ -5,9 +5,10 @@
 
 namespace mk {
 
+	// forward declaration
 	class Application;
 
-    //=============== KEYCODES ==============
+    // key codes
 	constexpr i32 KEY_SPACE						= 32;
 	constexpr i32 KEY_APOSTROPHE				= 39;
 	constexpr i32 KEY_COMMA						= 44;
@@ -130,10 +131,10 @@ namespace mk {
 	constexpr i32 KEY_RIGHT_CMD					= 347;
 	constexpr i32 KEY_MENU						= 348;
 
-	constexpr i32 KEY_LAST						= 348;  // KEY_MENU;
+	constexpr i32 KEY_LAST						= KEY_MENU;
 
 
-	//=============== MOUSESCODES ==============
+	// Mouse codes
 	constexpr i32 MOUSE_BUTTON_1				= 0;
 	constexpr i32 MOUSE_BUTTON_2				= 1;
 	constexpr i32 MOUSE_BUTTON_3				= 2;
@@ -143,14 +144,14 @@ namespace mk {
 	constexpr i32 MOUSE_BUTTON_7				= 6;
 	constexpr i32 MOUSE_BUTTON_8				= 7;
 
-	constexpr i32 MOUSE_BUTTON_LAST				= 7;	// MOUSE_BUTTON_8;
+	constexpr i32 MOUSE_BUTTON_LAST				= MOUSE_BUTTON_8;
 
-	constexpr i32 MOUSE_BUTTON_LEFT				= 0;	// MOUSE_BUTTON_1;
-	constexpr i32 MOUSE_BUTTON_RIGHT			= 1;	// MOUSE_BUTTON_2;
-	constexpr i32 MOUSE_BUTTON_MIDDLE			= 2;	// MOUSE_BUTTON_3;
+	constexpr i32 MOUSE_BUTTON_LEFT				= MOUSE_BUTTON_1;
+	constexpr i32 MOUSE_BUTTON_RIGHT			= MOUSE_BUTTON_2;
+	constexpr i32 MOUSE_BUTTON_MIDDLE			= MOUSE_BUTTON_3;
 
 
-	//============ JOYSTICKCODES ===========
+	// Joystick codes
 	constexpr i32 JOYSTICK_1					= 0;
 	constexpr i32 JOYSTICK_2					= 1;
 	constexpr i32 JOYSTICK_3					= 2;
@@ -168,28 +169,21 @@ namespace mk {
 	constexpr i32 JOYSTICK_15					= 14;
 	constexpr i32 JOYSTICK_16					= 15;
 
-	constexpr i32 JOYSTICK_LAST					= 15;	// JOYSTICK_16;
+	constexpr i32 JOYSTICK_LAST					= JOYSTICK_16;
 
 
-
-	
-	// ============ INPUT INTERFACE ============
-
-	static constexpr f64 DoubleClickTime = 0.15;		// The largest time interval between a double-click.
-
+	// Mouse modes
 	enum class MouseMode : u8 {
 		NORMAL,
 		HIDDEN,
 		CAPTURED
 	};
 
+
+	// The Input manager class
 	class Input {
 		friend class Application;
 	public:
-		static void Init();
-		static void Shutdown();
-		static void Update();
-
 		static bool IsKeyPressed(i32 key);
 		static bool IsKeyJustPressed(i32 key);
 		static bool IsKeyJustReleased(i32 key);
@@ -207,25 +201,9 @@ namespace mk {
 		static void SetMouseScroll(f32 x, f32 y);
 
 	private:
-		Input() = default;
-		static Input* m_instance;
-
-		std::array<bool, (KEY_LAST - KEY_SPACE)> current_key_state;
-		std::array<bool, (KEY_LAST - KEY_SPACE)> previous_key_state;
-		std::array<f64, (KEY_LAST - KEY_SPACE)> time_since_key_just_pressed;
-		std::array<f64, (KEY_LAST - KEY_SPACE)> time_since_key_just_released;
-
-		std::array<bool, (MOUSE_BUTTON_LAST)> current_mouse_state;
-		std::array<bool, (MOUSE_BUTTON_LAST)> previous_mouse_state;
-		std::array<f64, (MOUSE_BUTTON_LAST)> time_since_mouse_just_pressed;
-		std::array<f64, (MOUSE_BUTTON_LAST)> time_since_mouse_just_released;
-
-		vec2 oldMousePos = { 0.0f, 0.0f };
-		vec2 deltaMousePos = { 0.0f, 0.0f };
-
-		u32 scrollTick = 0;
-		vec2 mouseScroll = { 0.0f, 0.0f };
-
+		static void Init();
+		static void Shutdown();
+		static void Update();
 	};
 
 } // mk
