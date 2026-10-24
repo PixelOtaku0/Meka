@@ -86,9 +86,7 @@ namespace mk {
 		Times::Init();
 		Window::Init(800, 600, "Editor", OnEvent);
 		Input::Init();
-
 		AssetManager::Init();
-		AssetManager::Scan(projectPath);
 
 		Renderer::Init();
 		PhysicsManager::Init();
@@ -198,6 +196,9 @@ namespace mk {
 		auto& s = state();
 		s.initialized = false;
 
+		// Clear LayerStack
+		s.layerStack.clear();
+
 		// Shutdown Subsystems (Order matters!!!)
 		PhysicsManager::Shutdown();
 		Renderer::Shutdown();
@@ -207,9 +208,6 @@ namespace mk {
 		Times::Shutdown();
 		ProjectManager::Shutdown();
 		Logger::Shutdown();
-
-		// Clear LayerStack
-		s.layerStack.clear();
 
 		// Display message
 		MK_INFO("Application", "Application terminating!");

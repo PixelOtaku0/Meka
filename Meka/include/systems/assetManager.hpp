@@ -35,58 +35,48 @@ namespace mk {
 		friend class Application;
 	public:
 
+		// Scan the project folder and while doing so, generate the ".meta" files for supported asset files and create the asset views
+		static void        scanProject();
+
 		// Get the handle of an asset from its path (or name, for procedural assets). Returns an empty handle if there is none.
-		static AssetHandle getHandle(const path& p);
+		static AssetHandle	getHandle(const path& p);
 
-		static AssetView getView(AssetHandle handle);
-		static AssetHandle getDefaultTexture();
+		static AssetView	getView(AssetHandle handle);
+		static AssetHandle	getDefaultTexture();
 
-		static Ref<Texture>  getTexture(AssetHandle handle);
-		static Ref<Shader>   getShader(AssetHandle handle);
-		static Ref<Font>     getFont(AssetHandle handle);
-		static Ref<Model>    getModel(AssetHandle handle);
-		static Ref<Material> getMaterial(AssetHandle handle);
+		static Ref<Texture>	getTexture(AssetHandle handle);
+		static Ref<Shader>	getShader(AssetHandle handle);
+		static Ref<Font>	getFont(AssetHandle handle);
+		static Ref<Model>	getModel(AssetHandle handle);
+		static Ref<Material>getMaterial(AssetHandle handle);
 
-		static AssetHandle loadTexture(const path& p, const TextureLoadConfig& loadConfig, const TextureSettings& settings);
-		static AssetHandle loadShader(const path& p);
-		static AssetHandle loadFont(const path& p, const FontLoadConfig& loadConfig);
-		static AssetHandle loadModel(const path& p, const ModelLoadConfig& loadConfig);
+		static AssetHandle	loadTexture(const path& p, const TextureLoadConfig& loadConfig, const TextureSettings& settings);
+		static AssetHandle	loadShader(const path& p);
+		static AssetHandle	loadFont(const path& p, const FontLoadConfig& loadConfig);
+		static AssetHandle	loadModel(const path& p, const ModelLoadConfig& loadConfig);
 
-		static void unload(AssetHandle handle);
+		static void			unload(AssetHandle handle);
 
-		static AssetHandle makeTexture(const path& name, const TextureCreateConfig& createConfig, const TextureSettings& settings);
-		static AssetHandle makeShader(const path& name, const ShaderCreateConfig& createConfig);
-		static AssetHandle makeMaterial(const path& name, const MaterialCreateConfig& createConfig);
+		static AssetHandle	makeTexture(const path& name, const TextureCreateConfig& createConfig, const TextureSettings& settings);
+		static AssetHandle	makeShader(const path& name, const ShaderCreateConfig& createConfig);
+		static AssetHandle	makeMaterial(const path& name, const MaterialCreateConfig& createConfig);
 
 	private:
-		static void Init();
-		static void Scan(const path& projectPath);
-		static void Shutdown();
 
 		// A function that knows how to load one kind of asset from a file.
 		using LoadFn = std::function<Ref<Asset>(const path& file)>;
 
-		void        scanProject(const path& root);
-		void        registerProjectAsset(const path& assetPath, u64 id);
-		AssetHandle addProcedural(const path& name, AssetMetadata::AssetType type, Ref<Asset> asset);
-		AssetHandle loadProjectAsset(const path& p, AssetMetadata::AssetType type, const LoadFn& load);
+		static void        registerProjectAsset(const path& assetPath, u64 id);
+		static AssetHandle addProcedural(const path& name, AssetMetadata::AssetType type, Ref<Asset> asset);
+		static AssetHandle loadProjectAsset(const path& p, AssetMetadata::AssetType type, const LoadFn& load);
 
 		static Ref<Asset> getRaw(AssetHandle handle, AssetMetadata::AssetType expected);
-		static void       warnOnce(AssetHandle handle, const std::string& message);
+		static void       warnOnce(AssetHandle handle, const str& message);
 
 	private:
-		AssetManager() = default;
-		static AssetManager* m_instance;
+		static void Init();
+		static void Shutdown();
 
-		// default asset handles
-		AssetHandle m_defaultTexture;		// 1x1 white
-		AssetHandle m_missingTexture;		// magenta/black checkerboard
-
-		// asset data
-		std::unordered_map<std::string, AssetHandle> m_assetHandles;						// normalized path (or name) -> handle
-		std::unordered_map<AssetHandle, AssetView, AssetHandleHash> m_assetViews;			// handle -> metadata + the asset itself
-
-		std::unordered_set<u64> m_warned;													// handles we already printed a warning for (so we don't spam every frame)
 	};
 
 } // mk
