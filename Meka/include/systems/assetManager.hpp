@@ -8,9 +8,8 @@
 
 namespace mk {
 
+	// forward declarations
 	class Application;
-
-	// Forward declarations, so this header doesn't have to include every asset type.
 	class Texture;
 	class Shader;
 	class Font;

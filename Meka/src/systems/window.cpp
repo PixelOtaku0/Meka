@@ -9,7 +9,7 @@ namespace mk {
 
 	namespace {
 
-		// The application's static state
+		// The window's static state
 		struct State {
 
 			b8 initialized = false;					// has the application been initialized???
@@ -22,13 +22,13 @@ namespace mk {
 
 		};
 
-		// Returns the application's static state
+		// Returns the window's static state
 		State& state() {
 			static State s;
 			return s;
 		}
 
-		// Is the application initialized???
+		// Is the window initialized???
 		bool initialized() {
 			return state().initialized;
 		}
@@ -40,7 +40,7 @@ namespace mk {
 	}
 
 	// ========================================================================================================	//
-	//                                              APPLICATION STUFF                                           //
+	//                                               WINDOW STUFF                                             //
 	// ======================================================================================================== //
 
 

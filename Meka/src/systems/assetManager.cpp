@@ -14,9 +14,49 @@
 
 namespace mk {
 
-	using AssetType = AssetMetadata::AssetType;
-	using AssetState = AssetMetadata::AssetState;
-	using AssetSource = AssetMetadata::AssetSource;
+	// ========================================================================================================	//
+	//                                               STATIC DATA                                                //
+	// ======================================================================================================== //
+
+	namespace {
+
+		using AssetType = AssetMetadata::AssetType;
+		using AssetState = AssetMetadata::AssetState;
+		using AssetSource = AssetMetadata::AssetSource;
+
+		// The asset manager's static state
+		struct State {
+
+			b8 initialized = false;					// has the asset manager been initialized???
+
+		// default asset handles
+			AssetHandle m_defaultTexture;		// 1x1 white
+			AssetHandle m_missingTexture;		// magenta/black checkerboard
+
+			// asset data
+			std::unordered_map<std::string, AssetHandle> m_assetHandles;						// normalized path (or name) -> handle
+			std::unordered_map<AssetHandle, AssetView, AssetHandleHash> m_assetViews;			// handle -> metadata + the asset itself
+
+			std::unordered_set<u64> m_warned;													// handles we already printed a warning for (so we don't spam every frame)
+
+		};
+
+		// Returns the asset manager's static state
+		State& state() {
+			static State s;
+			return s;
+		}
+
+		// Is the asset manager initialized???
+		bool initialized() {
+			return state().initialized;
+		}
+	}
+
+	// ========================================================================================================	//
+	//                                            ASSET MANAGER STUFF                                           //
+	// ======================================================================================================== //
+
 
 	AssetManager* AssetManager::m_instance = nullptr;
 
