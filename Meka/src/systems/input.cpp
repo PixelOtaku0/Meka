@@ -83,9 +83,6 @@ namespace mk {
 		if (!initialized()) return;
 		auto& s = state();
 
-		// poll events
-		glfwPollEvents();
-
 		// update mouse data.
 		vec2 newMousePos = GetMousePos();
 		s.deltaMousePos = newMousePos - s.oldMousePos;

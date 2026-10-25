@@ -110,6 +110,7 @@ namespace mk {
 		while (s.running) {
 
 			// Update subsystems
+			glfwPollEvents();
 			Times::Update();
 			Input::Update();
 

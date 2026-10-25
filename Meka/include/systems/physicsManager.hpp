@@ -118,9 +118,7 @@ namespace mk {
     };
     
 
-    /*
-    A wrapper around JOLT's `PhysicsSystem` class
-    */
+    // A wrapper around Jolt's `PhysicsSystem`
     class PhysicsWorld {
         friend class PhysicsManager;
     public:
@@ -147,18 +145,12 @@ namespace mk {
 
         BodyActivationListenerImpl body_activation_listener;
         ContactListenerImpl contact_listener;
-
-        // BodyID floor_id = {};
-        // BodyID sphere_id = {};
     };
 
-    /*
-    A subsystem that manages JOLT's global/static object's lifetime. This subsystem also provides an API for interacting with JOLT 
-    */
+    // The Physics Manager
     class PhysicsManager {
         friend class Application;
     public:
-
         static BodyInterface& getBodyInterface();
         static void createCollider(Entity e);
         static void createBody(Entity e);
@@ -170,17 +162,6 @@ namespace mk {
     private:
         static void Init();
         static void Shutdown();
-        
-    
-    private:
-        PhysicsManager();
-        static PhysicsManager* m_instance;
-
-        u32 m_bodyDeltaCount = 0u;
-        f32 m_accumulator = 0.0f;
-
-        Scoped<PhysicsWorld> m_physicsWorld = nullptr;
-        Scoped<DebugRendererImpl> m_debugRenderer = nullptr;
     };
 
 } // mk

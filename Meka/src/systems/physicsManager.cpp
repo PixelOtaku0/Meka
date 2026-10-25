@@ -9,27 +9,67 @@
 
 namespace mk {
 
-	static constexpr Real physicsTimeStep = 0.016_r;	// TODO: I might wanna change this at some point in time
+	// ========================================================================================================	//
+	//                                               STATIC DATA                                                //
+	// ======================================================================================================== //
 
-	// ==================== TRACE/ASSERT FUNCTIONS ====================
+	namespace {
 
-	static void TraceImpl(const char* fmt, ...) {
+		static constexpr Real physicsTimeStep = 0.016_r;		// The fixed time-step used to update the physics world (60Hz)
+		static constexpr u64 maxBodyDeltaCount = 32U;			// The number of bodies to be added before we optimize Jolt's BVH Trees
 
-		// va_list list;
-		// va_start(list, fmt);
-		// char buffer[1024];
-		// vsnprintf(buffer, sizeof(buffer), fmt, list);
-		// va_end(list);
-		// 
-		// MK_INFO("{}", buffer);
+		// The physics manager's static state
+		struct State {
+
+			b8 initialized = false;								// has the physics manager been initialized???
+
+			u32 bodyDeltaCount = 0u;							// the number of bodies that has been added since the last time the broad phase was updated
+			f32 accumulator = 0.0f;								// physics updates are done with a fixed time-step while the the value in the accumulator is greater that the time-step
+
+			Scoped<PhysicsWorld> physicsWorld = nullptr;		// a pointer to the physics world
+			Scoped<DebugRendererImpl> debugRenderer = nullptr;	// a pointer to the debug renderer
+
+		};
+
+		// Returns the physics manager's static state
+		State& state() {
+			static State s;
+			return s;
+		}
+
+		// Is the physics manager initialized???
+		bool initialized() {
+			return state().initialized;
+		}
+
+		// The Jolt Trace Callback
+		static void TraceCallback(const char* fmt, ...) {
+
+			// TODO: Find out which file 'va_start(...)' and 'va_end(...)'
+
+			// va_list list;
+			// va_start(list, fmt);
+			// char buffer[1024];
+			// vsnprintf(buffer, sizeof(buffer), fmt, list);
+			// va_end(list);
+
+			// MK_INFO("Physics", "{}", buffer);
+		}
+
+	#ifdef JPH_ENABLE_ASSERTS
+
+		// The Jolt Assert Callback
+		static bool AssertCallback(const char* expr, const char* msg, const char* file, uint line) {
+			MK_ERROR("Physics", "{}:{}: ({}) {}", file, line, expr, (msg != nullptr ? msg : ""));
+			return true;
+		};
+
+	#endif // JPH_ENABLE_ASSERTS
 	}
 
-#ifdef JPH_ENABLE_ASSERTS
-	static bool AssertFailedImpl(const char* expr, const char* msg, const char* file, uint line) {
-		MK_ERROR("Physics", "{}:{}: ({}) {}", file, line, expr, (msg != nullptr ? msg : ""));
-		return true;
-	};
-#endif // JPH_ENABLE_ASSERTS
+	// ========================================================================================================	//
+	//                                            PHYSICS MANAGER STUFF                                         //
+	// ======================================================================================================== //
 
 
 	// ==================== ==================== ==================== ==================== ====================
@@ -145,8 +185,6 @@ namespace mk {
 
 	// ==================== ==================== ==================== ==================== ====================
 
-
-
 	PhysicsWorld::PhysicsWorld() {
 
 		// initialize physics system
@@ -161,83 +199,63 @@ namespace mk {
 		);
 		physics_system.SetBodyActivationListener(&body_activation_listener);
 		physics_system.SetContactListener(&contact_listener);
-
-		/*
-		// create box body
-		BodyCreationSettings floor_settings(new BoxShape(Vec3(10.0f, 0.5f, 10.0f)), RVec3(0.0_r, -1.0_r, 0.0_r), Quat::sIdentity(), EMotionType::Static, Layers::NON_MOVING);
-		floor_id = body_interface.CreateAndAddBody(floor_settings, EActivation::DontActivate);
-
-		// create sphere body
-		BodyCreationSettings sphere_settings(new SphereShape(1.0f), RVec3(0.0_r, 10.0_r, 0.0_r), Quat::sIdentity(), EMotionType::Dynamic, Layers::MOVING);
-		sphere_id = body_interface.CreateAndAddBody(sphere_settings, EActivation::Activate);
-
-		body_interface.AddLinearVelocity(sphere_id, Vec3(0.0_r, 2.0_r, 0.0_r));
-
-		
-		*/
-
 	}
 	PhysicsWorld::~PhysicsWorld() {
-		/*
-		BodyInterface &body_interface = physics_system.GetBodyInterface();
 
-		body_interface.RemoveBody(sphere_id);
-		body_interface.DestroyBody(sphere_id);
-
-		body_interface.RemoveBody(floor_id);
-		body_interface.DestroyBody(floor_id);
-		*/
 	}
 
-
-	// Initialize the global renderer instance.
-	PhysicsManager* PhysicsManager::m_instance = nullptr;
-
-	PhysicsManager::PhysicsManager() {}
+	// ==================== ==================== ==================== ==================== ====================
 
 	void PhysicsManager::Init() {
-		if (m_instance) return;
-
-		m_instance = new PhysicsManager();
+		if (initialized()) return;
+		auto& s = state();
+		s.initialized = true;
 
 		// Initialize Jolt
 		RegisterDefaultAllocator();
-		Trace = TraceImpl;
-		JPH_IF_ENABLE_ASSERTS(AssertFailed = AssertFailedImpl;)
+		Trace = TraceCallback;
+		JPH_IF_ENABLE_ASSERTS(AssertFailed = AssertCallback;)
 
-			Factory::sInstance = new Factory();
+		Factory::sInstance = new Factory();
 		RegisterTypes();
 
-		m_instance->m_physicsWorld = MakeScoped<PhysicsWorld>();
-		m_instance->m_debugRenderer = MakeScoped<DebugRendererImpl>();
+		// Create the PhysicsWorld and DebugRenderer
+		s.physicsWorld = MakeScoped<PhysicsWorld>();
+		s.debugRenderer = MakeScoped<DebugRendererImpl>();
 	}
 
 	void PhysicsManager::Shutdown() {
-		if (!m_instance) return;
+		if (!initialized()) return;
+		auto& s = state();
+		s.initialized = false;
 
-		m_instance->m_physicsWorld = nullptr;
+		// Destroy physics world
+		s.debugRenderer = nullptr;
+		s.physicsWorld = nullptr;
 
 		// Uninitialize Jolt
 		UnregisterTypes();
 		delete Factory::sInstance;
 		Factory::sInstance = nullptr;
-
-		delete m_instance;
-		m_instance = nullptr;
 	}
 
 	BodyInterface& PhysicsManager::getBodyInterface() {
-		ASSERT((m_instance != nullptr), "Err");
-		return m_instance->m_physicsWorld->physics_system.GetBodyInterface();
+		MK_ASSERT((initialized()), "Physics", "The PhysicsManager was not initialized!");
+		return state().physicsWorld->physics_system.GetBodyInterface();
 	}
 
 	void PhysicsManager::createCollider(Entity e) {
-		if (!m_instance) return;
+		if (!initialized()) return;
+		auto& s = state();
 
+		// get the BodyInterface
 		auto& bodyInterface = getBodyInterface();
 
-		// early return if the entity does not have a ColliderComponent. TODO: find a better way to do this
-		if (!e.HasComponent<ColliderComponent>()) return;
+		// early return if the entity does not have a ColliderComponent
+		if (!e.HasComponent<ColliderComponent>()) {
+			MK_WARN("Physics", "The entity MUST have a 'ColliderComponent' before we create a Collider for it");
+			return;
+		}
 
 		// get the necessary components
 		auto& transform = e.GetComponent<TransformComponent>();
@@ -274,7 +292,7 @@ namespace mk {
 				auto& err = result.GetError();
 				MK_ERROR("Physics", "{}", err);
 			}
-			ASSERT(0, "Physics Err");
+			MK_ASSERT(0, "Physics", "Failed to create a Collider");
 		}
 
 		// assign shape since it was modified;
@@ -289,10 +307,14 @@ namespace mk {
 		}
 	}
 	void PhysicsManager::createBody(Entity e) {
-		if (!m_instance) return;
+		if (!initialized()) return;
+		auto& s = state();
 
-		// early return if the entity does not have a RigidBodyComponent or a ColliderComponent. TODO: find a better way to do this
-		if (!e.HasComponent<RigidBodyComponent>() || !e.HasComponent<ColliderComponent>()) return;
+		// early return if the entity does not have a RigidBodyComponent or a ColliderComponent
+		if (!e.HasComponent<RigidBodyComponent>() || !e.HasComponent<ColliderComponent>()) {
+			MK_WARN("Physics", "The entity MUST have a 'ColliderComponent' and a 'RigidBodyComponent' before we give it a Body");
+			return;
+		}
 
 		// get the necessary components
 		auto& transform = e.GetComponent<TransformComponent>();
@@ -315,22 +337,22 @@ namespace mk {
 		BodyInterface& bodyInterface = getBodyInterface();
 		Body* body = bodyInterface.CreateBody(settings);
 
-		ASSERT((body != nullptr), "Failed to create body");
+		MK_ASSERT((body != nullptr), "Physics", "Failed to create Body");
 
 		rigidBody.bodyID = body->GetID();
 		bodyInterface.AddBody(rigidBody.bodyID, EActivation::Activate);
 
 		// optimize broad phase (optimize the bhv trees in the Jolt thingy)
-		m_instance->m_bodyDeltaCount += 1;
-		if (m_instance->m_bodyDeltaCount >= 32u) {
-			m_instance->m_bodyDeltaCount = 0u;
-
-			m_instance->m_physicsWorld->physics_system.OptimizeBroadPhase();
+		if (++s.bodyDeltaCount >= maxBodyDeltaCount) {
+			MK_TRACE("Physics", "Optimizing BVH Trees");
+			s.bodyDeltaCount = 0u;
+			s.physicsWorld->physics_system.OptimizeBroadPhase();	// TODO: do some more research on this
 		}
 
 	}
 	void PhysicsManager::destroyBody(BodyID id) {
-		if (!m_instance) return;
+		if (!initialized()) return;
+		auto& s = state();
 
 		// remove the ID from the 
 		BodyInterface& bodyInterface = getBodyInterface();
@@ -338,17 +360,18 @@ namespace mk {
 		bodyInterface.DestroyBody(id);
 	}
 	void PhysicsManager::update(Ref<Scene> scene, f32 dt) {
-		if (!m_instance) return;
+		if (!initialized()) return;
+		auto& s = state();
 
 		BodyInterface& bodyInterface = getBodyInterface();
 
 		// increment the accumulator by delta time
-		m_instance->m_accumulator += dt;
+		s.accumulator += dt;
 
-		// update the phyiscs world a certain number of times with a fixed time step. since the physics and the rest of the game work at different rates, this is necessary to synchronize them
-		while (m_instance->m_accumulator >= physicsTimeStep) {
-			m_instance->m_physicsWorld->physics_system.Update(physicsTimeStep, 1, &m_instance->m_physicsWorld->temp_allocator, &m_instance->m_physicsWorld->job_system);
-			m_instance->m_accumulator -= physicsTimeStep;
+		// update the phyiscs world a certain number of times with a fixed time step, since the physics and the rest of the game work at different rates.
+		while (s.accumulator >= physicsTimeStep) {
+			s.physicsWorld->physics_system.Update(physicsTimeStep, 1, &s.physicsWorld->temp_allocator, &s.physicsWorld->job_system);
+			s.accumulator -= physicsTimeStep;
 		}
 
 		// sync the entities in the scene
@@ -363,18 +386,18 @@ namespace mk {
 			transform.orientation = quat(orientation.GetW(), orientation.GetX(), orientation.GetY(), orientation.GetZ());
 
 		}
-
-		// ...
-		m_instance->m_bodyDeltaCount = (m_instance->m_bodyDeltaCount == 0u) ? m_instance->m_bodyDeltaCount : (m_instance->m_bodyDeltaCount - 1u);
 	}
 	void PhysicsManager::drawBodies() {
-		if (!m_instance) return;
+		if (!initialized()) return;
+		auto& s = state();
 
+		// Configure what needs to be drawn
 		BodyManager::DrawSettings settings = {};
 		settings.mDrawShape = true;
 		settings.mDrawShapeWireframe = true;
 
-		m_instance->m_physicsWorld->physics_system.DrawBodies(settings, m_instance->m_debugRenderer.get());
+		// Draw the Bodies
+		s.physicsWorld->physics_system.DrawBodies(settings, s.debugRenderer.get());
 	}
 
 } // mk
