@@ -150,7 +150,7 @@ namespace mk {
             for (i32 i = 0; i < node["Entities"].size(); i++) {
                 
                 // Get the serializedID
-                ASSERT((!!(node["Entities"][i])), "Entity has no id");
+                MK_ASSERT(node["Entities"][i], "Serializer", "Entity has no id");
                 u64 serializedID = node["Entities"][i]["id"].as<u64>();
 
                 // Create new entity

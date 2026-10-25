@@ -12,6 +12,13 @@ public:
 				return true;
 			}
 		);
+
+		d.dispatch<mk::MouseMovedEvent>(
+			[](mk::MouseMovedEvent& e) -> bool {
+				MK_TRACE("Test", "The mouse is at: ({}, {})", e.x, e.y);
+				return false;
+			}
+		);
 	}
 
 	virtual	void OnUpdate(f32 dt) override {
@@ -23,8 +30,8 @@ public:
 i32 main(i32 argc, char** argv) {
 
 	// Check if the user entered the project path, and check if the project path is also a valid 'Meka' project.
-	ASSERT((argc >= 2), "Expected project path!!!");
-	ASSERT((std::filesystem::exists(path(argv[1]) / ".meka")), "Expected the first arguement to be a valid project path. Try ./executable.exe <path to project>");
+	MK_ASSERT((argc >= 2), "Main", "Expected project path!!!");
+	MK_ASSERT((std::filesystem::exists(path(argv[1]) / ".meka")), "Main", "Expected the first arguement to be a valid project path. Try ./executable.exe <path to project>");
 
 	// Init, Run, and Shutdown Application
 	mk::Application::Init(path(argv[1]).lexically_normal());

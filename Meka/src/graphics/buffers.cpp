@@ -15,7 +15,7 @@ namespace mk {
             case BufferUsage::STREAM : return GL_STREAM_DRAW; break;
         }
 
-        ASSERT(0, "Invalid usage provided into 'ToGLUsage(...)'");
+        MK_ASSERT(0, "Buffer", "Invalid usage provided into 'ToGLUsage(...)'");
         return 0;
     }
 
@@ -25,7 +25,7 @@ namespace mk {
             case BufferAccess::WRITE: return GL_WRITE_ONLY; break;
         }
 
-        ASSERT(0, "Invalid usage provided into 'ToGLAccess(...)'");
+        MK_ASSERT(0, "Buffer", "Invalid usage provided into 'ToGLAccess(...)'");
         return 0;
     }
     

@@ -173,7 +173,7 @@ namespace mk {
 				errMsg += "Could not decern error type!";
 				break;
 			}
-			ASSERT(0, errMsg);
+			MK_ASSERT(0, "FrameBuffer", "{}", errMsg);
 		}
 
 		// Unbind Frame Buffer
@@ -190,18 +190,18 @@ namespace mk {
 
 	u32 FrameBuffer::getColorAttachmentID(u32 index) const {
 		if (m_handle == 0) return 0;
-		ASSERT((0 <= index && index <= m_colorAttachments.size()), "'index' is out of bounds. the Frame Buffer has " + std::to_string(m_colorAttachments.size()) + " color attachements");
+		MK_ASSERT((0 <= index && index <= m_colorAttachments.size()), "FrameBuffer", "'index' is out of bounds. the Frame Buffer has {} color attachements", std::to_string(m_colorAttachments.size()));
 		return m_colorAttachments[index];
 	}
 	u32 FrameBuffer::getDepthAttachemntID() const {
 		if (m_handle == 0) return 0;
-		ASSERT((m_depthAttachmentFormat != TextureFormat::NONE), "Frame Buffer has no depth attachment");
+		MK_ASSERT((m_depthAttachmentFormat != TextureFormat::NONE), "FrameBuffer", "Frame Buffer has no depth attachment");
 		return m_depthAttachment;
 	}
 
 	std::vector<u8> FrameBuffer::readPixels(u32 x, u32 y, u32 w, u32 h, u32 index) {
 		if (m_handle == 0) return {};
-		ASSERT((0 <= index && index <= m_colorAttachments.size()), "'index' is out of bounds. the Frame Buffer has " + std::to_string(m_colorAttachments.size()) + " color attachements");
+		MK_ASSERT((0 <= index && index <= m_colorAttachments.size()), "FrameBuffer", "'index' is out of bounds. the Frame Buffer has {} color attachements", std::to_string(m_colorAttachments.size()));
 
 		// select read buffer.
 		glReadBuffer(GL_COLOR_ATTACHMENT0 + index);

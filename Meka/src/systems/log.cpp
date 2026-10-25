@@ -28,12 +28,12 @@ namespace mk {
 	// static data
 	namespace {
 
-		constexpr u64 MaxEntries = 200;			// how many lines the in-memory ring buffer keeps
+		constexpr u64 MaxEntries = 200;				// how many lines the in-memory ring buffer keeps
 
 		struct State {
-			std::mutex mutex;					// logging could happen from multiple threads thats why imma use a mutex
-			std::deque<LogEntry> entries;		// a queue of log entries. To be used for a console panel
-			std::ofstream file;					// the log file
+			std::mutex mutex;						// logging could happen from multiple threads thats why imma use a mutex
+			std::deque<LogEntry> entries;			// a queue of log entries. To be used for a console panel
+			std::ofstream file;						// the log file
 		};
 
 		// A function-local static, so logging works even if something logs before Init() or during static initialization.
@@ -44,10 +44,10 @@ namespace mk {
 
 		const char* levelName(LogLevel level) {
 			switch (level) {
-			case LogLevel::TRACE: return "TRACE";
-			case LogLevel::INFO:  return "INFO ";
-			case LogLevel::WARN:  return "WARN ";
-			case LogLevel::ERR:   return "ERROR";
+			case LogLevel::TRACE:	return "TRACE";
+			case LogLevel::INFO:	return "INFO ";
+			case LogLevel::WARN:	return "WARN ";
+			case LogLevel::ERR:		return "ERROR";
 			}
 			return "?????";
 		}
@@ -55,10 +55,10 @@ namespace mk {
 		// ANSI color codes
 		const char* levelColor(LogLevel level) {
 			switch (level) {
-			case LogLevel::TRACE: return "\x1b[90m";	// gray
-			case LogLevel::INFO:  return "\x1b[0m";		// default
-			case LogLevel::WARN:  return "\x1b[33m";	// yellow
-			case LogLevel::ERR:   return "\x1b[31m";	// red
+			case LogLevel::TRACE:	return TERM_GRAY;
+			case LogLevel::INFO:	return TERM_RESET;
+			case LogLevel::WARN:	return TERM_YELLOW;
+			case LogLevel::ERR:		return TERM_RED;
 			}
 			return "\x1b[0m";
 		}

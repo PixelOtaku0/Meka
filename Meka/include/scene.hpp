@@ -63,7 +63,7 @@ namespace mk {
 
 		template<typename T, typename ... Args>
 		T& AddComponent(Args&&... args) {
-			ASSERT(!HasComponent<T>(), "Entity already has component!");
+			MK_ASSERT(!HasComponent<T>(), "Entity", "Entity already has component!");
 			return m_scene->m_registry.emplace<T>(m_id, std::forward<Args>(args)...);
 		}
 
@@ -74,13 +74,13 @@ namespace mk {
 
 		template<typename T>
 		T& GetComponent() {
-			ASSERT(HasComponent<T>(), "Entity does not have component!");
+			MK_ASSERT(HasComponent<T>(), "Entity", "Entity does not have component!");
 			return m_scene->m_registry.get<T>(m_id);
 		}
 
 		template<typename T>
 		const T& GetComponent() const {
-			ASSERT(HasComponent<T>(), "Entity does not have component!");
+			MK_ASSERT(HasComponent<T>(), "Entity", "Entity does not have component!");
 			return m_scene->m_registry.get<T>(m_id);
 		}
 
@@ -92,7 +92,7 @@ namespace mk {
 
 		template<typename T>
 		void RemoveComponent() {
-			ASSERT(HasComponent<T>(), "Entity does not have component to remove!");
+			MK_ASSERT(HasComponent<T>(), "Entity", "Entity does not have component to remove!");
 			m_scene->m_registry.remove<T>(m_id);
 		}
 

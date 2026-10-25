@@ -35,11 +35,11 @@ namespace mk {
             
             // create a new shader if we encounter the '#type' directive
             if (tokens[0] == "#type") {
-                ASSERT((tokens.size() == 2), "The type declaration should strictly be '#type <shader stage>'");   // TODO: make proper warnings and stuff later
+                MK_ASSERT((tokens.size() == 2), "Shader", "The type declaration should strictly be '#type <shader stage>'");
 
                 ShaderSource newShaderSource = {};
                 auto it = stringToStage.find(tokens[1]);
-                ASSERT((it != stringToStage.end()), "Invalid keyword after type, expected 'vertex', 'geometry', 'fragment', or 'compute'");
+                MK_ASSERT((it != stringToStage.end()), "Shader", "Invalid keyword after type, expected 'vertex', 'geometry', 'fragment', or 'compute'");
                 newShaderSource.stage = it->second;
                 newShaderSource.source = "#version 430 core\n";
 
@@ -55,7 +55,7 @@ namespace mk {
         }
         
         // the shader asset files should NOT be empty.
-        ASSERT((!sources.empty()), "The shader asset file '" + p.string() + "' is incomplete. Could not compile");
+        MK_ASSERT((!sources.empty()), "Shader", "The shader asset file '{}' is incomplete. Could not compile", p.string());
         
         // Variables to store the shader ids
         u32 vertShader = SHADER_ID_NILL;
@@ -105,7 +105,7 @@ namespace mk {
 
                 switch (source.stage) {
                 case ShaderStage::VERTEX:
-                    ASSERT((vertShader == SHADER_ID_NILL), "Cannot have multiple identical types in the same shader asset!");
+                    MK_ASSERT((vertShader == SHADER_ID_NILL), "Shader", "Cannot have multiple identical types in the same shader asset!");
                     
                     // Check for COMPILE errors. TODO: probably assert or generate an error.
                     vertShader = glCreateShader(GL_VERTEX_SHADER);
@@ -116,7 +116,7 @@ namespace mk {
                     break;
 
                 case ShaderStage::GEOMETRY:
-                    ASSERT((geomShader == SHADER_ID_NILL), "Cannot have multiple identical types in the same shader asset!");
+                    MK_ASSERT((geomShader == SHADER_ID_NILL), "Shader", "Cannot have multiple identical types in the same shader asset!");
 
                     geomShader = glCreateShader(GL_GEOMETRY_SHADER);
                     glShaderSource(geomShader, 1, &raw, NULL);
@@ -127,7 +127,7 @@ namespace mk {
                     break;
 
                 case ShaderStage::FRAGMENT:
-                    ASSERT((fragShader == SHADER_ID_NILL), "Cannot have multiple identical types in the same shader asset!");
+                    MK_ASSERT((fragShader == SHADER_ID_NILL), "Shader", "Cannot have multiple identical types in the same shader asset!");
 
                     fragShader = glCreateShader(GL_FRAGMENT_SHADER);
                     glShaderSource(fragShader, 1, &raw, NULL);
@@ -144,8 +144,8 @@ namespace mk {
             }
 
             // STANDARD shaders MUST at least have a vertex and fragment shader.
-            ASSERT((vertShader != SHADER_ID_NILL), "Expected a vertex shader");
-            ASSERT((fragShader != SHADER_ID_NILL), "Expected a fragment shader");
+            MK_ASSERT((vertShader != SHADER_ID_NILL), "Shader", "Expected a vertex shader");
+            MK_ASSERT((fragShader != SHADER_ID_NILL), "Shader", "Expected a fragment shader");
 
             // Link shader program
             shader->m_id = glCreateProgram();
@@ -202,7 +202,7 @@ namespace mk {
     }
 
 	void Shader::bind() const {
-        ASSERT((m_id != 0), "Attempting to bind to an invalid shader ID");
+        MK_ASSERT((m_id != 0), "Shader", "Attempting to bind to an invalid shader ID");
 		glUseProgram(m_id);
 	}
 	void Shader::reset() {
@@ -271,15 +271,15 @@ namespace mk {
 
 
     void Shader::dispatch(u32 x, u32 y, u32 z) {
-        ASSERT((m_type == Shader::Type::COMPUTE), "'dispatch()' is only valid for COMPUTE shaders");
-        ASSERT((m_id != 0), "Attempting to dispatch invalid shader");
+        MK_ASSERT((m_type == Shader::Type::COMPUTE), "Shader", "'dispatch()' is only valid for COMPUTE shaders");
+        MK_ASSERT((m_id != 0), "Shader", "Attempting to dispatch invalid shader");
         glDispatchCompute(x, y, z);
     }
 	void Shader::barrier() {
         glMemoryBarrier(GL_ALL_BARRIER_BITS);
     }
 	void Shader::setImage(const str& name, u32 textureID, i32 textureUnit, u32 access, u32 format) {
-        ASSERT((m_type == Shader::Type::COMPUTE), "'setImage(...)' is only valid for COMPUTE shaders, try 'SetTexture(...)'");
+        MK_ASSERT((m_type == Shader::Type::COMPUTE), "Shader", "'setImage(...)' is only valid for COMPUTE shaders, try 'SetTexture(...)'");
         glBindImageTexture(textureUnit, textureID, 0, GL_FALSE, 0, access, format);
     }
 	ivec3 Shader::getWorkGroupSize() {

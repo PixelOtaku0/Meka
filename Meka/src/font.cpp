@@ -19,14 +19,14 @@ namespace mk {
 		// Initialize FreeType
 		FT_Library ft;
 		if (FT_Init_FreeType(&ft)) {
-			ASSERT(0, "Failed to initialize FreeType!");
+			MK_ASSERT(0, "Font", "Failed to initialize FreeType!");
 		}
 
 		// Load the font face.
 		FT_Face face;
 		if (FT_New_Face(ft, fontPath.lexically_normal().string().c_str(), 0, &face)) {
 			FT_Done_FreeType(ft);
-			ASSERT(0, "Failed to load font from: " + fontPath.string());
+			MK_ASSERT(0, "Font", "Failed to load font from ''{}", fontPath.string());
 		}
 
 		str name = fontPath.filename().string();
@@ -69,7 +69,7 @@ namespace mk {
 					// Uninitialize Face and FreeType.
 					FT_Done_Face(face);
 					FT_Done_FreeType(ft);
-					ASSERT(0, "Failed to generate font atlas for: '" + fontPath.string() + "'. font atlas overflow, consider increasing the size of the font!");
+					MK_ASSERT(0, "Font", "Failed to generate font atlas for: '{}'. font atlas overflow, consider increasing the size of the font!", fontPath.string());
 				}
 			}
 

@@ -747,7 +747,7 @@ namespace mk {
         u32 idx = (u32)theme;
 
         // check if the theme is in range.
-        ASSERT((0 <= idx && idx <= (sizeof(themeFunctions) / sizeof(ThemeFunc))), "invalid theme!!!");
+        MK_ASSERT((0 <= idx && idx <= (sizeof(themeFunctions) / sizeof(ThemeFunc))), "Themes", "invalid theme!!!");
 
         // call the appropriate theme function.
         themeFunctions[idx]( );

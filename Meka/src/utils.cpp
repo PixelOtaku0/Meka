@@ -41,7 +41,7 @@ namespace mk {
     }
 
     str readF(path p) {
-        ASSERT(std::filesystem::exists(p), "The given filepath does not exist");
+        MK_ASSERT(std::filesystem::exists(p), "Utils", "The given filepath does not exist");
 
         std::ifstream t(p);
         str result;
@@ -59,7 +59,7 @@ namespace mk {
         
         std::ofstream f(p);
 
-        ASSERT(f.is_open(), "Failed to write to file '" + p.string() + "'");
+        MK_ASSERT(f.is_open(), "Utils", "Failed to write to file '{}'", p.string());
         
         f << data;
         f.close();

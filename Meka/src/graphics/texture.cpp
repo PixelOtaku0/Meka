@@ -18,7 +18,7 @@ namespace mk {
 		stbi_set_flip_vertically_on_load(false);
 
 		// check if the data is valid
-		ASSERT(raw_data, "Could not load pixel data from: '" + imagePath.string() + "'\n");
+		MK_ASSERT(raw_data, "Texture", "Could not load pixel data from: '{}'", imagePath.string());
 
 		// put all the data into an std::vector.
 		u64 bufferSize = width * height * Format;
@@ -39,7 +39,7 @@ namespace mk {
 		stbi_set_flip_vertically_on_load(false);
 
 		// check if the data is valid
-		ASSERT(raw_data, "Could not load pixel data from memory\n");
+		MK_ASSERT(raw_data, "Texture", "Could not load pixel data from memory");
 
 		// put all the data into an std::vector.
 		u64 bufferSize = width * height * Format;
@@ -134,7 +134,7 @@ namespace mk {
 			break;
 
 		default:
-			ASSERT(0, "Invalid texture format!!!");
+			MK_ASSERT(0, "Texture", "Invalid texture format!!!");
 		}
 
 		return result;
@@ -161,7 +161,7 @@ namespace mk {
 			break;
 
 		default:
-			ASSERT(0, "Invalid load 'TextureLoadType'");
+			MK_ASSERT(0, "Texture", "Invalid 'TextureLoadType'");
 			break;
 		}
 
@@ -186,7 +186,7 @@ namespace mk {
 			break;
 
 		default:
-			ASSERT(0, "Failed to load texture. Unsupported channel count");
+			MK_ASSERT(0, "Texture", "Failed to load texture. Unsupported channel count");
 		}
 
 		Ref<Texture> texture = Create(createConfig, settings);
@@ -234,13 +234,13 @@ namespace mk {
 	void Texture::SetPixelData(std::vector<u8>& pixelData) const {
 
 		// Check if the texture has a valid OpenGL texture ID.
-		ASSERT((id != 0), "Attempting to write to an uninitialized texture!");
+		MK_ASSERT((id != 0), "Texture", "Attempting to write to an uninitialized texture!");
 		
 		// Get the texture format, internal format and type.
 		TextureOpts info = MapInternal((TextureFormat)Format);
 
 		// Check if the texture size and the provided data match.
-		ASSERT((width * height * info.size == pixelData.size()), "Texture size and pixel data size mismatch!");
+		MK_ASSERT((width * height * info.size == pixelData.size()), "Texture", "Texture size and pixel data size mismatch!");
 
 		// Set the pixel data then generate a mipmap.
 		glBindTexture(GL_TEXTURE_2D, id);

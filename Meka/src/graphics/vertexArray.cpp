@@ -34,7 +34,7 @@ namespace mk {
             case AttributeType::BOOL    : return 1;
 		}
 
-		ASSERT(false, "Invalid Attibute !!!");
+		MK_ASSERT(0, "VertexArray", "Invalid Attibute !!!");
 		return 0;
 	};
 
@@ -64,7 +64,7 @@ namespace mk {
 		}
 
 		// Assert when we get here, an invalid attribute was given.
-		ASSERT(false, "Invalid Attibute !!!");
+		MK_ASSERT(0, "VertexArray", "Invalid Attibute !!!");
 		return 0;
 	};
 
@@ -94,7 +94,7 @@ namespace mk {
 		}
 
 		// Assert when we get here, an invalid attribute was given.
-		ASSERT(false, "Invalid Attibute !!!");
+		MK_ASSERT(0, "VertexArray", "Invalid Attibute !!!");
 		return 0;
 	};
 
