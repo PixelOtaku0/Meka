@@ -1,31 +1,5 @@
 #include <Meka/Meka.hpp>
-// #include <Editor.hpp>
-
-class Test : public mk::Layer {
-public:
-	virtual void OnEvent(mk::Event& e) override {
-		mk::EventDispatcher d(e);
-
-		d.dispatch<mk::WindowCloseEvent>(
-			[](mk::WindowCloseEvent& e) -> bool {
-				mk::Application::Terminate();
-				return true;
-			}
-		);
-
-		d.dispatch<mk::MouseMovedEvent>(
-			[](mk::MouseMovedEvent& e) -> bool {
-				MK_TRACE("Test", "The mouse is at: ({}, {})", e.x, e.y);
-				return false;
-			}
-		);
-	}
-
-	virtual	void OnUpdate(f32 dt) override {
-		glClearColor(0.1f, 0.1f, 0.1f, 1.0f);
-		glClear(GL_COLOR_BUFFER_BIT);
-	}
-};
+#include <Editor.hpp>
 
 i32 main(i32 argc, char** argv) {
 
@@ -35,7 +9,7 @@ i32 main(i32 argc, char** argv) {
 
 	// Init, Run, and Shutdown Application
 	mk::Application::Init(path(argv[1]).lexically_normal());
-	mk::Application::pushLayer(mk::MakeRef<Test>());
+	mk::Application::pushLayer(mk::MakeRef<mk::Editor>());
 	mk::Application::Run();
 	mk::Application::Shutdown();
 
