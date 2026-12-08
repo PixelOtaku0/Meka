@@ -53,6 +53,7 @@ namespace mk {
 		TextureChannel A		= TextureChannel::A;
 	};
 
+
 	inline constexpr TextureSwizzle SwizzleDefault		= { TextureChannel::R,		TextureChannel::G,		TextureChannel::B,		TextureChannel::A };
 	inline constexpr TextureSwizzle SwizzleGray			= { TextureChannel::R,		TextureChannel::G,		TextureChannel::B,		TextureChannel::A };
 	inline constexpr TextureSwizzle SwizzleGrayAlpha	= { TextureChannel::R,		TextureChannel::G,		TextureChannel::B,		TextureChannel::A };
@@ -69,8 +70,8 @@ namespace mk {
 		RGB,																		// 3-component texture with a RED, GREEN and BLUE channel (3-bytes per color)
 		RGBA,																		// 4-component texture with a RED, GREEN, BLUE and ALPHA channel (4-bytes per color)
 
-		SRGB,
-		SRGBA,
+		SRGB,																		// 3-component texture with a RED, GREEN and BLUE channel (3-bytes per color) sampled in sRGB space
+		SRGBA,																		// 4-component texture with a RED, GREEN, BLUE and ALPHA channel (4-bytes per color) sampled in sRGB space
 
 		R32UI,																		// 1-component texture with only a RED channel (4-byte unsigned integer)
 		RGBA16F,																	// 4-component texture with a RED, GREEN, BLUE and ALPHA channel (16-bytes per color)
@@ -116,10 +117,10 @@ namespace mk {
 	};
 
 	// load pixel data from an image on disk.
-	std::vector<u8> LoadPixelData(path imagePath, i32& width, i32& height, i32& Format);
+	std::vector<u8> LoadPixelData(path imagePath, i32& width, i32& height, i32& Format, bool flipHorizontal = true);
 
 	// load pixel data from memory.
-	std::vector<u8> LoadPixelData(const u8* ptr, u64 size, i32& width, i32& height, i32& Format);
+	std::vector<u8> LoadPixelData(const u8* ptr, u64 size, i32& width, i32& height, i32& Format, bool flipHorizontal = true);
 
 	// map texture format to internal
 	struct TextureOpts {

@@ -8,3 +8,4 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 # Add Engine and Editor Subdirectories
 add_subdirectory(Meka)
 add_subdirectory(Editor)
+add_subdirectory(Tests)

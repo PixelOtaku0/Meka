@@ -54,9 +54,9 @@ namespace mk {
 	// ======================================================================================================== //
 
 	void Input::Init() {
-		if (!initialized()) return;
+		if (initialized()) return;
 		auto& s = state();
-		s.initialized = false;
+		s.initialized = true;
 
 		// Set the default key states
 		for (u64 i = KEY_SPACE; i < (KEY_LAST - KEY_SPACE); i++) {

@@ -4,15 +4,17 @@
 
 namespace mk {
 
+	// forward declarations
 	class AssetManager;
 
-	// A non-owning, disposable reference to an Asset in the `Project`
+	// A non-owning, disposable reference to an `Asset`
 	struct AssetHandle {
 		u64 id = 0;
 
 		explicit operator bool() const {
 			return (id == 0) ? false : true;
 		}
+
 		explicit operator u64() const {
 			return id;
 		}
@@ -20,6 +22,7 @@ namespace mk {
 		bool operator==(const AssetHandle& other) const {
 			return (id == other.id);
 		}
+
 		bool operator!=(const AssetHandle& other) const {
 			return (id != other.id);
 		}
@@ -30,14 +33,14 @@ namespace mk {
 	struct AssetMetadata {
 
 		enum class AssetSource : u8 {
-			PROCEDURAL,		// created within the engine but can appear in the content browser.
-			PROJECT,		// to be view within the content browser.
-			ENGINE,			// built-in.
+			PROCEDURAL,		// created procedurally by and used by the user during runtime.
+			PROJECT,		// the assets in the project folder which one can view in the content browser.
+			ENGINE,			// created procedurally by and used by the engine during runtime.
 		};
 
 		enum class AssetState : u8 {
-			LOADED,
-			UNLOADED,
+			LOADED,			// asset has been loaded from memory and it's data is being referenced by the corresponding `AssetView`
+			UNLOADED,		// asset has not been loaded from memory, call the corresponding 'loadX' (where X is an asset type) function to load it
 		};
 
 		enum class AssetType : u8 {
@@ -57,7 +60,7 @@ namespace mk {
 	};
 
 
-	// The base class for all assets in the engine.
+	// The base class for anything that can be managed by the `AssetManager`
 	class Asset : public std::enable_shared_from_this<Asset> {
 		friend class AssetManager;
 	public:

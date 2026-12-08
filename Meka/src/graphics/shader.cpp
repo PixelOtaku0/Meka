@@ -5,6 +5,20 @@
 
 namespace mk {
 
+    constexpr u32 SHADER_ID_NILL = UINT32_MAX;
+
+    enum class ShaderStage : u8 {
+        VERTEX,
+        GEOMETRY,
+        FRAGMENT,
+        COMPUTE,
+    };
+
+    struct ShaderSource {
+        ShaderStage stage;
+        str source;
+    };
+
     static std::unordered_map<str, ShaderStage> stringToStage = {
     
         {"vertex", ShaderStage::VERTEX},
@@ -13,6 +27,49 @@ namespace mk {
         {"compute", ShaderStage::COMPUTE},
 
     };
+
+    static bool checkCompileStatus(u32 object, ShaderStage stage) {
+        i32 success = 0;
+        char infoLog[512] = {};
+
+        // If the shader compiled successfully, return true
+        glGetShaderiv(object, GL_COMPILE_STATUS, &success);
+        if (success) return true;
+        glGetShaderInfoLog(object, 512, NULL, infoLog);
+
+        // Generate error message
+        str s;
+
+        switch (stage) {
+        case ShaderStage::VERTEX:   s = "VERTEX"; break;
+        case ShaderStage::GEOMETRY: s = "GEOMETRY"; break;
+        case ShaderStage::FRAGMENT: s = "FRAGMENT"; break;
+        case ShaderStage::COMPUTE:  s = "COMPUTE"; break;
+        default: break;
+        }
+
+        // Display error message
+        MK_ERROR("Shader", "Failed to compile {} shader:\n{}", s, infoLog);
+
+        // return result;
+        return false;
+    }
+    static bool checkLinkStatus(u32 object) {
+        i32 success = 0;
+        char infoLog[512] = {};
+
+        // If the program linked successfully, return true
+        glGetProgramiv(object, GL_LINK_STATUS, &success);
+        if (success) return true;
+        glGetProgramInfoLog(object, 512, NULL, infoLog);
+
+        // Display error message
+        MK_ERROR("Shader", "Failed to link PROGRAM:\n{}", infoLog);
+
+        // return result
+        return false;
+
+    }
 
     Shader::~Shader() {
         reset();
@@ -284,51 +341,6 @@ namespace mk {
     }
 	ivec3 Shader::getWorkGroupSize() {
         return m_workGroupSize;
-    }
-
-
-    
-	bool Shader::checkCompileStatus(u32 object, ShaderStage stage) {
-        i32 success = 0;
-        char infoLog[512] = {};
-
-        // If the shader compiled successfully, return true
-        glGetShaderiv(object, GL_COMPILE_STATUS, &success);
-        if (success) return true;
-        glGetShaderInfoLog(object, 512, NULL, infoLog);
-        
-        // Generate error message
-        str s;
-
-        switch (stage) {
-            case ShaderStage::VERTEX:   s = "VERTEX"; break;
-            case ShaderStage::GEOMETRY: s = "GEOMETRY"; break;
-            case ShaderStage::FRAGMENT: s = "FRAGMENT"; break;
-            case ShaderStage::COMPUTE:  s = "COMPUTE"; break;
-            default: break;
-        }
-
-        // Display error message
-        MK_ERROR("Shader", "Failed to compile {} shader:\n{}", s, infoLog);
-
-        // return result;
-        return false;
-    }
-    bool Shader::checkLinkStatus(u32 object) {
-        i32 success = 0;
-        char infoLog[512] = {};
-
-        // If the program linked successfully, return true
-        glGetProgramiv(object, GL_LINK_STATUS, &success);
-        if (success) return true;
-        glGetProgramInfoLog(object, 512, NULL, infoLog);
-
-        // Display error message
-        MK_ERROR("Shader", "Failed to link PROGRAM:\n{}", infoLog);
-
-        // return result
-        return false;
-
     }
 
 } // mk

@@ -29,7 +29,7 @@ namespace mk {
 #define EVENT_CLASS_TYPE(type) static EventType getType() { return EventType::type; }
 #define EVENT_CLASS_CATEGORY(category) static u8 getCategory() { return category; }
 
-	// Events
+	// Event Types
 	struct WindowCloseEvent {
 		EVENT_CLASS_TYPE(WindowClose);
 		EVENT_CLASS_CATEGORY(EventCategoryApplication);
@@ -83,6 +83,7 @@ namespace mk {
 		EVENT_CLASS_CATEGORY(EventCategoryInput | EventCategoryMouse);
 	};
 
+	// The Event class/union
 	class Event {
 		friend class Window;
 		friend class EventDispatcher;
@@ -118,7 +119,7 @@ namespace mk {
 		> data;
 	};
 
-
+	// The Event dispatcher
 	class EventDispatcher {
 	public:
 		EventDispatcher(Event& e) : event(e) {}

@@ -64,7 +64,7 @@ namespace mk {
 		}
 
 		static u64 count();															// how many lines are stored
-		static LogEntry get(u64 index);												// a copy of line `index` (0 = the oldest)
+		static LogEntry get(u64 index);												// a copy of a log at a specific `index` (0 = the oldest)
 		static void clear();														// throw away all the logs so far
 
 	private:

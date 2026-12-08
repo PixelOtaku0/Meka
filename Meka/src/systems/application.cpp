@@ -79,6 +79,7 @@ namespace mk {
 		if (initialized()) return;
 		auto& s = state();
 		s.initialized = true;
+		s.running = true;
 
 		// Init Subsystems (Order matters!!!)
 		Logger::Init(projectPath);
@@ -106,7 +107,6 @@ namespace mk {
 		for (auto& layer : s.layerStack) layer->OnAttach();
 
 		// Enter mainloop.
-		s.running = true;
 		while (s.running) {
 
 			// Update subsystems

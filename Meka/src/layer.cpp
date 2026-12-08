@@ -1,3 +1,5 @@
+#include <algorithm>
+
 #include <layer.hpp>
 
 namespace mk {

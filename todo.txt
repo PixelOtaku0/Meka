@@ -5,17 +5,26 @@ A list of projects I wanna make using the engine:
     - Make something using the marching cubes algorithm
     - Make content using the engine
 
-A list of this I need TO DO in the engine:
-    - finish logging
-    - Implement PBR rendering
+A list of important TODOs:
+    - Add import settings to the ".meta" files
+    - Scenes need to be stored/loaded as assets
+    - Improve scene serialization
+    - Play/Stop
+    - Save/Load ".mat" files for materials, Also make a better material editor
+    - Add a few gray boxing tools i.e. primitive meshes
+    - Add some settings to the ".meka" file for the window settings, input settings, etc.
+    - Improve the physics bindings
+    - Add more gameplay code hooks and triggers
+    - Make a small project
+    - Fix the orthographic camera (imma need this for shadow maps)
+
+A list of other TODOs:
+    - Make documentation for myself (and anyone else who might wanna see this stuff)
     - add more texture formats, implement a texture swizzle thingy, optimize the GBuffer
     - Finish the deferred renderer
-    - Implement a simple logging system, build from the print and println thingies I already have
     - Finish scene serialization
-    - Fix the orthographic camera (imma need this for shadow maps)
     - Revise the whole renderer API
     - Revise the whole asset manager API
     - Add decal rendering to the engine
     - Implement a better debugger thingy for the engine (that F3 window)
-    - Make documentation for myself (and anyone else who might wanna see this stuff)
     - Add shadow mapping and a whole shadow atlasing system

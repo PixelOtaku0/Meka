@@ -14,7 +14,10 @@
 
 namespace mk {
 	
-	struct LineVertex { vec3 pos = vec3(0.0f); vec3 col = vec3(1.0f); };
+	struct LineVertex {
+		vec3 pos = vec3(0.0f);
+		vec3 col = vec3(1.0f);
+	};
 	constexpr u64 MAX_LINE_COUNT		= 10240u;
 	constexpr u64 MAX_LINE_VERTEX_COUNT	= MAX_LINE_COUNT * 2;
 

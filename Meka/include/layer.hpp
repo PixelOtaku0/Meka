@@ -5,7 +5,7 @@
 
 namespace mk {
 
-	// a simple container of logic.
+	// A class that contains the logic that the application is to run
 	class Layer {
 	public:
 		Layer() = default;
@@ -17,10 +17,9 @@ namespace mk {
 		virtual void OnUpdate(f32 dt) {};													// Called every frame.
 		virtual void OnUIRender() {};														// Called every frame during UI updates.
 	};
+	
 
-
-
-	// a stack of layers.
+	// A class that contains and manages the `Layers`
 	class LayerStack {
 	public:
 		LayerStack() = default;
@@ -30,8 +29,7 @@ namespace mk {
 		void pushOverlay(Ref<Layer> layer);													// Add an overlay to the top of the layerStack.
 		void popOverlay(Ref<Layer> layer);													// Pop an overlay from the top of the layerStack.
 		void clear();																		// Clear layerStack.
-
-		// This will enable for-each loop iteration of objects.
+		
 		inline std::vector<Ref<Layer>>::iterator begin() { return m_layers.begin(); }		// Get an iterator to the first item in the layer array.
 		inline std::vector<Ref<Layer>>::iterator end() { return m_layers.end(); }			// Get an iterator to the last item in the layer array.
 

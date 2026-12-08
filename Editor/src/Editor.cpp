@@ -19,6 +19,7 @@ static bool play = false;
 static i32 rds = 3;
 static i32 bds = 2;
 
+
 namespace mk {
 
 	void Editor::OnAttach() {
@@ -179,9 +180,11 @@ namespace mk {
 						break;
 
 					case KEY_F:
-						if (m_camController.getCamMode() == EditorCamController::CamMode::ORBIT) {
-							if (m_context.selectedEntity) m_camController.setPivot(m_context.selectedEntity.GetComponent<TransformComponent>().position);
-							else m_camController.setPivot({ 0.0f, 0.0f, 0.0f });
+						if (m_context.selectedEntity) {
+							m_camController.setPivot(m_context.selectedEntity.GetComponent<TransformComponent>().position);
+						}
+						else {
+							m_camController.setPivot({ 0.0f, 0.0f, 0.0f });
 						}
 						break;
 

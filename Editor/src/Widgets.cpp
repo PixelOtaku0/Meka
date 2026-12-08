@@ -18,7 +18,7 @@ namespace mk {
 		return false;
 	}
 
-	static inline bool EndTable() {
+	static inline void EndTable() {
 		ImGui::EndTable();
 	}
 
@@ -45,7 +45,7 @@ namespace mk {
 			result = ImGui::ColorEdit3("###ColorPicker3", glm::value_ptr(value));
 
 			// End Table
-			ImGui::EndTable();
+			EndTable();
 		}
 		ImGui::PopID();
 
@@ -73,7 +73,7 @@ namespace mk {
 			result = ImGui::ColorEdit4("###ColorPicker4", glm::value_ptr(value));
 
 			// End Table
-			ImGui::EndTable();
+			EndTable();
 		}
 		ImGui::PopID();
 
@@ -113,7 +113,7 @@ namespace mk {
 			}
 
 			// End Table
-			ImGui::EndTable();
+			EndTable();
 		}
 		ImGui::PopID();
 
@@ -149,7 +149,7 @@ namespace mk {
 			}
 
 			// End Table
-			ImGui::EndTable();
+			EndTable();
 		}
 		ImGui::PopID();
 
@@ -178,7 +178,7 @@ namespace mk {
 				result = true;
 
 			// End Table
-			ImGui::EndTable();
+			EndTable();
 		}
 		ImGui::PopID();
 
@@ -214,7 +214,7 @@ namespace mk {
 			result = result |= ImGui::DragFloat("##X", &value, (max == min ? 0.1f : fabs(max - min) / 10.0f), min, max, "%.3f");
 
 			// End Table
-			ImGui::EndTable();
+			EndTable();
 		}
 		ImGui::PopID();
 
@@ -286,7 +286,7 @@ namespace mk {
 			result |= ImGui::DragFloat("##Z", &value.z, 0.1f, 0.0f, 0.0f, "%.2f");
 
 			// End Table
-			ImGui::EndTable();
+			EndTable();
 		}
 
 		// The end

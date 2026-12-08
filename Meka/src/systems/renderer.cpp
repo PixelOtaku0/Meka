@@ -634,7 +634,7 @@ namespace mk {
 			// Load Shaders
 			{
 				m_instance->geometryShader		= AssetManager::makeShader("Engine/GeometryShader",		{ GeometryShader });
-				m_instance->lightVolumeShader = AssetManager::makeShader("Engine/LightVolumeShader",	{ LightVolumeShader });
+				m_instance->lightVolumeShader	= AssetManager::makeShader("Engine/LightVolumeShader",	{ LightVolumeShader });
 				m_instance->directLightShader	= AssetManager::makeShader("Engine/DirectLightShader",	{ DirectLightShader });
 				m_instance->lineShader			= AssetManager::makeShader("Engine/LineShader",			{ LineShader });
 				m_instance->bloomShader			= AssetManager::makeShader("Engine/BloomShader",		{ GausianBurShader });

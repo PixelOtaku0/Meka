@@ -7,49 +7,29 @@ namespace mk {
 
 	class EditorCamController {
 	public:
-
-		enum class CamMode : u8 {
-			ORBIT,
-			PAN,
-			FLY
-		};
-
 		EditorCamController();
 
-		CameraComponent* activeCamera = nullptr;			// The current active camera.
-		TransformComponent* activeTransform = nullptr;		// The current active camera transform.
+		CameraComponent* activeCamera = nullptr;							// The current active camera.
+		TransformComponent* activeTransform = nullptr;						// The current active camera transform.
 
-		void update(Ref<Scene> scn, f32 dt);				// Update the camera controller.
-
-		void updateAspect(Ref<Scene> scn, vec2 oldSize, vec2 newSize);	// update the aspect ratio for all cameras
-		
-		bool ShiftLock() const;
+		void update(Ref<Scene> scn, f32 dt);								// Update the camera controller.
+		void updateAspect(Ref<Scene> scn, vec2 oldSize, vec2 newSize);		// update the aspect ratio for all cameras
 
 		vec3 getPos() const;
-
 		vec3 getForward() const;
 		vec3 getRight() const;
 		vec3 getUp() const;
-
 		mat4 getProj() const;
 		mat4 getView() const;
-
-		CamMode getCamMode();
-		void setCamMode(CamMode mode);
-
 		void setPivot(vec3 pos);
 
 	private:
 		void updateDirVectors();
-
 		void orbit(f32 dt);
 		void pan(f32 dt);
 		void fly(f32 dt);
 
 	private:
-
-		bool m_ShiftLock = false;							// is mouse captured?
-		CamMode m_camMode = CamMode::ORBIT;					// determines how u change your vantage point. TODO: make functions to edit this.
 
 		f32 m_speed = 10.0f;								// TODO: rethink this entire thing.
 		f32 m_distance = 8.0f;								// the distance from the pivot.

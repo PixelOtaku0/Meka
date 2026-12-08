@@ -5,25 +5,12 @@
 
 namespace mk {
 
-	constexpr u32 SHADER_ID_NILL = UINT32_MAX;
-
 	// Configurations for when creating a shader.
 	struct ShaderCreateConfig {
 		str source = "";
 	};
 	
-	enum class ShaderStage : u8 {
-		VERTEX,
-		GEOMETRY,
-		FRAGMENT,
-		COMPUTE,
-	};
-
-	struct ShaderSource {
-		ShaderStage stage;
-		str source;
-	};
-	
+	// 
 	class Shader : public Asset {
 	public:
 
@@ -41,10 +28,10 @@ namespace mk {
 		// create a shader using shader source code within the code.
 		static Ref<Shader> Create(path p, const ShaderCreateConfig& createConfig);
 
-		//===== STANDARD SHADER METHODS =====
-
 		void bind() const;		// bind shader.
 		void reset();			// delete shader.
+
+		//===== STANDARD SHADER METHODS =====
 
 		// Get the uniform location with the given ID
 		i32 GetUniformLocation(str name);
@@ -74,10 +61,6 @@ namespace mk {
 		
 		// query work group size
 		ivec3 getWorkGroupSize();
-
-	private:
-		static bool checkCompileStatus(u32 object, ShaderStage stage);
-		static bool checkLinkStatus(u32 object);
 
 	private:
 		Type m_type = Type::STANDARD;

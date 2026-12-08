@@ -10,12 +10,12 @@ namespace mk {
 
 #pragma region LoadPixelData
 
-	std::vector<u8> LoadPixelData(path imagePath, i32& width, i32& height, i32& Format) {
+	std::vector<u8> LoadPixelData(path imagePath, i32& width, i32& height, i32& Format, bool flipHorizontal) {
 
 		// load data from disk.
-		stbi_set_flip_vertically_on_load(true);
+		if (flipHorizontal) stbi_set_flip_vertically_on_load(true);
 		u8* raw_data = stbi_load(imagePath.string().c_str(), &width, &height, &Format, 0);
-		stbi_set_flip_vertically_on_load(false);
+		if (flipHorizontal) stbi_set_flip_vertically_on_load(false);
 
 		// check if the data is valid
 		MK_ASSERT(raw_data, "Texture", "Could not load pixel data from: '{}'", imagePath.string());
@@ -31,12 +31,12 @@ namespace mk {
 		// return pixel data
 		return data;
 	}
-	std::vector<u8> LoadPixelData(const u8* ptr, u64 size, i32& width, i32& height, i32& Format) {
+	std::vector<u8> LoadPixelData(const u8* ptr, u64 size, i32& width, i32& height, i32& Format, bool flipHorizontal) {
 
 		// load data from disk.
-		stbi_set_flip_vertically_on_load(true);
+		if (flipHorizontal) stbi_set_flip_vertically_on_load(true);
 		u8* raw_data = stbi_load_from_memory(ptr, size, &width, &height, &Format, 0);
-		stbi_set_flip_vertically_on_load(false);
+		if (flipHorizontal) stbi_set_flip_vertically_on_load(false);
 
 		// check if the data is valid
 		MK_ASSERT(raw_data, "Texture", "Could not load pixel data from memory");

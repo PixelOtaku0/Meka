@@ -1,8 +1,4 @@
 /out
 /.vs
 /.vscode
-/bin
-/__cmake_systeminformation
 /build
-/Build
-/Release

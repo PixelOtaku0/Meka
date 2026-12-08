@@ -55,39 +55,42 @@ namespace mk {
 		bool isShift = Input::IsKeyPressed(KEY_LEFT_SHIFT) || Input::IsKeyPressed(KEY_RIGHT_SHIFT);
 		bool isAlt = Input::IsKeyPressed(KEY_LEFT_ALT) || Input::IsKeyPressed(KEY_RIGHT_ALT);
 
+		bool flying = false;
+
+
 		// Determine operation mode dynamically based on mouse/trackpad modifiers
-		if (m_camMode == CamMode::FLY || (isRMB && !isShift && !isAlt)) {
+		if (isRMB && !isShift && !isAlt) {
 			
-			m_ShiftLock = isRMB;
-			Input::SetMouseMode(m_ShiftLock ? MouseMode::CAPTURED : MouseMode::NORMAL);
+			flying = true;
+			isShift = isRMB;
+			Input::SetMouseMode(isShift ? MouseMode::CAPTURED : MouseMode::NORMAL);
 			fly(dt);
 		} 
 		else if (isMMB || (isRMB && isShift)) {
 			
-			m_ShiftLock = true;
+			isShift = true;
 			Input::SetMouseMode(MouseMode::CAPTURED);
 			pan(dt);
 		} 
 		else if (isAlt || isRMB) {
 			
-			m_ShiftLock = true;
+			isShift = true;
 			Input::SetMouseMode(MouseMode::CAPTURED);
 			orbit(dt);
 		} 
 		else {
-			m_ShiftLock = false;
+			isShift = false;
 			Input::SetMouseMode(MouseMode::NORMAL);
 		}
 
 		// handle zoom
 		if (activeCamera->is_movable && scrollDelta.y != 0.0f) {
+			
 			float zoomFactor = scrollDelta.y * 0.1f * m_distance;
 			m_distance = std::max(0.1f, m_distance - zoomFactor);
 			
 			// Adjust position relative to pivot
-			if (m_camMode != CamMode::FLY) {
-				activeTransform->position = m_pivotPos - m_forward * m_distance;
-			}
+			if (flying) activeTransform->position = m_pivotPos - m_forward * m_distance;
 		}
 
 		// update basis vectors & matrices
@@ -116,14 +119,11 @@ namespace mk {
 	}
 
 	vec3 EditorCamController::getPos() const { return activeTransform ? activeTransform->position : vec3(0.0f); }
-	bool EditorCamController::ShiftLock() const { return m_ShiftLock; }
 	vec3 EditorCamController::getForward() const { return m_forward; }
 	vec3 EditorCamController::getRight() const { return m_right; }
 	vec3 EditorCamController::getUp() const { return m_up; }
 	mat4 EditorCamController::getProj() const { return m_proj; }
 	mat4 EditorCamController::getView() const { return m_view; }
-	EditorCamController::CamMode EditorCamController::getCamMode() { return m_camMode; }
-	void EditorCamController::setCamMode(CamMode mode) { m_camMode = mode; }
 	void EditorCamController::setPivot(vec3 pos) { m_pivotPos = pos; }
 
 	void EditorCamController::updateDirVectors() {
@@ -148,11 +148,12 @@ namespace mk {
 		ivec2 mdelta = Input::GetMouseDelta();
 		float sensitivity = 0.005f;
 
-		// Update pitch and yaw
+		// Update the pitch and yaw
 		m_pivotRot.y += mdelta.x * sensitivity;
 		m_pivotRot.x -= mdelta.y * sensitivity;
 		m_pivotRot.x = std::clamp(m_pivotRot.x, glm::radians(-89.0f), glm::radians(89.0f));
 
+		// Update the forward, up, and right vectors
 		updateDirVectors();
 
 		// Position camera relative to orbit pivot

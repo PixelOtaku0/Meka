@@ -88,7 +88,7 @@ namespace mk {
 
         f64 currentTime = getTime();
         s.deltaTimeUnclamped = std::max(currentTime - s.lastFrameTime, 1e-9);
-        s.deltaTime = s.timeScale * std::clamp(s.deltaTimeUnclamped, 0.001, 0.0333);
+        s.deltaTime = s.timeScale * glm::clamp(s.deltaTimeUnclamped, 0.001, 0.0333);
         s.lastFrameTime = currentTime;
 
         s.totalTime += s.deltaTime;

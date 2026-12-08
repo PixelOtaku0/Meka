@@ -71,11 +71,7 @@ namespace mk {
 			std::vector<AssetHandle> materials;			// materials[i] = the engine material for assimp material
 		};
 
-
-		// ---------- TEXTURES ----------
-
-		// Find the first texture the material has out of `types` (tried in order) and load it.
-		// Returns the default white texture ("no texture") if there is none or it can't be loaded, so a bad path never crashes anything.
+		// Find the first texture the material has out of `types` (tried in order) and load it. Returns the default white texture if there is none or it can't be loaded
 		AssetHandle loadModelTexture(LoadContext& ctx, const aiMaterial* material, std::initializer_list<aiTextureType> types, bool srgb) {
 
 			const AssetHandle none = AssetManager::getDefaultTexture();
@@ -178,12 +174,10 @@ namespace mk {
 			return handle;
 		}
 
-
-		// ---------- MATERIALS ----------
-
 		// Build the engine Material for assimp material number `index`.
 		AssetHandle loadMaterial(LoadContext& ctx, u32 index) {
 
+			const AssetHandle none = AssetManager::getDefaultTexture();
 			const aiMaterial* src = ctx.scene->mMaterials[index];
 
 			// One engine material per assimp material, named after the model + the material's number
@@ -216,16 +210,15 @@ namespace mk {
 			// TODO: pack metallic, roughness, and ao into a single texture
 			// TODO: pre-multiply the albedo alpha with the opacity from the opacity texture
 
-			material->albedoTexture = loadModelTexture(ctx, src, { aiTextureType_BASE_COLOR, aiTextureType_DIFFUSE }, true);
-			material->opacityTexture = loadModelTexture(ctx, src, { aiTextureType_OPACITY }, false);
-			material->emissiveTexture = loadModelTexture(ctx, src, { aiTextureType_EMISSIVE }, true);
-			material->normalTexture = loadModelTexture(ctx, src, { aiTextureType_NORMALS, aiTextureType_HEIGHT }, false);		// OBJ files store normal maps in the "bump" slot
-			material->metallicTexture = loadModelTexture(ctx, src, { aiTextureType_METALNESS }, false);
-			material->roughnessTexture = loadModelTexture(ctx, src, { aiTextureType_DIFFUSE_ROUGHNESS }, false);
-			material->ambientOcclusionTexture = loadModelTexture(ctx, src, { aiTextureType_LIGHTMAP, aiTextureType_AMBIENT_OCCLUSION }, false);
+			material->albedoTexture				= loadModelTexture(ctx, src, { aiTextureType_BASE_COLOR, aiTextureType_DIFFUSE }, false);	// sRGB = true
+			material->opacityTexture			= loadModelTexture(ctx, src, { aiTextureType_OPACITY }, false);
+			material->emissiveTexture			= loadModelTexture(ctx, src, { aiTextureType_EMISSIVE }, false);							// sRGB = true
+			material->normalTexture				= loadModelTexture(ctx, src, { aiTextureType_NORMALS, aiTextureType_HEIGHT }, false);
+			material->metallicTexture			= loadModelTexture(ctx, src, { aiTextureType_METALNESS }, false);
+			material->roughnessTexture			= loadModelTexture(ctx, src, { aiTextureType_DIFFUSE_ROUGHNESS }, false);
+			material->ambientOcclusionTexture	= loadModelTexture(ctx, src, { aiTextureType_LIGHTMAP, aiTextureType_AMBIENT_OCCLUSION }, false);
 
 			// The shader multiplies the factor with the texture. A factor that was never set (0 for metallic) would erase the texture.
-			const AssetHandle none = AssetManager::getDefaultTexture();
 			if (material->metallicTexture != none && !hasMetallicFactor)  material->metallic = 1.0f;
 			if (material->roughnessTexture != none && !hasRoughnessFactor) material->roughness = 1.0f;
 
@@ -239,10 +232,7 @@ namespace mk {
 			return handle ? handle : AssetManager::makeMaterial(name, {});
 		}
 
-
-		// ---------- MESHES ----------
-
-		// Copy one assimp mesh into an engine Mesh (CPU side only, the GPU upload is done by the caller).
+		// Copy one assimp mesh into an engine Mesh
 		void fillMesh(LoadContext& ctx, const aiMesh* src, Mesh& mesh) {
 
 			mesh.name = src->mName.C_Str();
@@ -309,8 +299,7 @@ namespace mk {
 			aiProcess_ImproveCacheLocality |
 			aiProcess_FindInvalidData |
 			aiProcess_PreTransformVertices;		// bakes every node's transform (position / rotation / scale) into the vertices, so we don't have to walk the node tree.
-		// Fine for static models. For animation / skeletons, remove it and keep a matrix per mesh instead.
-
+		
 		Assimp::Importer importer;
 		const aiScene* scene = importer.ReadFile(modelPath.string(), flags);
 

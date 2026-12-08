@@ -11,7 +11,7 @@ namespace mk {
 		i32 atlasSize = 256;				// the size in pixels of the texture (width and height, so it is a square).
 	};
 
-	// a structure containing spatial data of a single character within the font atlas.
+	// A structure describing what part of the font atlas represents a particular character
 	struct Glyph {
 		vec2 size = { 1.0f, 1.0f };
 		vec2 bearing = { 1.0f, 1.0f };
@@ -20,7 +20,7 @@ namespace mk {
 		float advance = 1.0f;
 	};
 
-	// a font.
+	// The Font class
 	class Font : public Asset {
 	public:
 		Font() = default;
@@ -28,7 +28,7 @@ namespace mk {
 		// load a font from disk.
 		static Ref<Font> Load(path fontPath, const FontLoadConfig& loadConfig);
 
-		AssetHandle getAtlasHandle() const;		// get the handle to the font atlas image.
+		AssetHandle getAtlasHandle() const;	// get the handle to the font atlas image.
 		Glyph getGlyph(char character);		// get a glyph for a certain character.
 		f32 getLineHeight() const;			// get the line height for this particular font.
 

@@ -19,15 +19,9 @@ target_sources(Editor PRIVATE
 # target the include directories
 target_include_directories(Editor PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}/include/"
-    "${CMAKE_CURRENT_SOURCE_DIR}/extern/tiny-gizmo/"
     "${CMAKE_CURRENT_SOURCE_DIR}/"
     "${CMAKE_SOURCE_DIR}/"
 )
-
-# If the 'CMAKE_BUILD_TYPE' is equal to "Debug", compile and link with the debug stuff enabled.
-if (CMAKE_BUILD_TYPE STREQUAL "Debug")
-    # target_compile_options(Editor PRIVATE -g )
-endif()
 
 # target the libraries to be linked
 target_link_libraries(Editor PRIVATE

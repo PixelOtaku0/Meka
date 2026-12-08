@@ -4,9 +4,10 @@
 
 namespace mk {
 
+	// A function that draws a panel
 	using PanelDrawFn = std::function<void(struct EditorContext*)>;
 
-	// contains state of a genericc panel
+	// contains state of a generic panel
 	struct EditorPanel {
 		bool isOpen = false;								// is the panel opened???
 		bool isContextual = false;							// is the panel contextual??? (does it depend on something being selected???)
