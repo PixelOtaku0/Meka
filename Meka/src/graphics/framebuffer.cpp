@@ -1,230 +1,320 @@
 #include <glad/glad.h>
+
+#include <limits>
+#include <cstddef>
+
+#include <utils.hpp>
 #include <graphics/state.hpp>
 #include <graphics/framebuffer.hpp>
-#include <systems/renderer.hpp>
-#include <systems/window.hpp>
 #include <graphics/texture.hpp>
 
 namespace mk {
 
     FrameBuffer::FrameBuffer() {
-		glGenFramebuffers(1, &m_handle);
-	}
+        glGenFramebuffers(1, &m_handle);
+    }
 
-	void FrameBuffer::setData(const FrameBufferCreateConfig& createConfig) {
+    Ref<FrameBuffer> FrameBuffer::create() {
+        return std::shared_ptr<FrameBuffer>(new FrameBuffer);
+    }
 
-		m_width						= createConfig.width;
-		m_height					= createConfig.height;
-		m_hasDepthTexture			= createConfig.depthTexture;
-		m_depthAttachmentFormat		= createConfig.depthAttachment;
-		m_colorAttachmentFormats	= createConfig.colorAttachments;
+    void FrameBuffer::setData(const FrameBufferCreateConfig& createConfig) {
+        // Delete using the OLD attachment configuration. In particular, the
+        // depth attachment's old storage type must be known before changing
+        // m_hasDepthTexture or m_depthAttachmentFormat.
+        deleteAttachments();
 
-		resize(createConfig.width, createConfig.height);
-	}
-	
-	void FrameBuffer::del() {
-		if (m_handle == 0) return;
+        m_width = createConfig.width;
+        m_height = createConfig.height;
+        m_hasDepthTexture = createConfig.depthTexture;
+        m_depthAttachmentFormat = createConfig.depthAttachment;
+        m_colorAttachmentFormats = createConfig.colorAttachments;
 
-		// Delete Attachments
-		deleteAttachments();
+        resize(createConfig.width, createConfig.height);
+    }
 
-		// Delete Frame Buffer
-		glDeleteFramebuffers(1, &m_handle);
-		m_handle = 0;
-	}
+    void FrameBuffer::del() {
+        if (m_handle == 0)
+            return;
 
-	void FrameBuffer::deleteAttachments() {
-		if (m_handle == 0) return;
+        // Keep the state manager in sync while the wrapper itself is still alive.
+        const auto read = getBoundFrameBuffer(FrameBufferUsage::READ);
+        if (read.get() == this) unbindFrameBuffer(FrameBufferUsage::READ);
 
-		// Delete Depth Attachment (could be a render buffer or a depth texture) if it exists
-		if (m_depthAttachment != 0 && m_depthAttachmentFormat != TextureFormat::NONE) {
+        const auto draw = getBoundFrameBuffer(FrameBufferUsage::WRITE);
+        if (draw.get() == this) unbindFrameBuffer(FrameBufferUsage::WRITE);
 
-			// delete based on the type.
-			if (m_depthAttachmentFormat == TextureFormat::D32 || m_depthAttachmentFormat == TextureFormat::D24S8) {
-				glDeleteRenderbuffers(1, &m_depthAttachment);
-			}
-			else {
-				glDeleteTextures(1, &m_depthAttachment);
-			}
+        deleteAttachments();
+        glDeleteFramebuffers(1, &m_handle);
+        m_handle = 0;
+        m_width = 0;
+        m_height = 0;
+    }
 
-			// reset attachment
-			m_depthAttachment = 0;
-		}
+    void FrameBuffer::deleteAttachments() {
+        if (m_handle == 0)
+            return;
 
-		// Delete Color Attachments
-		glDeleteTextures(static_cast<GLsizei>(m_colorAttachments.size()), m_colorAttachments.data());
-		m_colorAttachments.clear();
-	}
+        if (m_depthAttachment != 0) {
+            if (m_hasDepthTexture) {
+                glDeleteTextures(1, &m_depthAttachment);
+            }
+            else {
+                glDeleteRenderbuffers(1, &m_depthAttachment);
+            }
 
-	void FrameBuffer::resize(u32 width, u32 height) {
-		if (m_handle == 0) return;
+            m_depthAttachment = 0;
+        }
 
-		// Delete the current attachments
-		deleteAttachments();
+        if (!m_colorAttachments.empty()) {
+            glDeleteTextures(static_cast<GLsizei>(m_colorAttachments.size()), m_colorAttachments.data());
+            m_colorAttachments.clear();
+        }
+    }
 
-		// Bind Frame Buffer
-		bindFrameBuffer( (*this) );
+    void FrameBuffer::resize(u32 width, u32 height) {
+        if (m_handle == 0)
+            return;
 
-		// Update create config
-		m_width = width;
-		m_height = height;
+        deleteAttachments();
 
-		std::vector<GLenum> drawBuffers;
+        // Save the actual OpenGL bindings rather than relying solely on the
+        // engine cache. This also preserves bindings made through raw GL calls.
+        GLint previousReadFramebuffer = 0;
+        GLint previousDrawFramebuffer = 0;
+        GLint previousTexture2D = 0;
+        GLint previousRenderbuffer = 0;
+        glGetIntegerv(GL_READ_FRAMEBUFFER_BINDING, &previousReadFramebuffer);
+        glGetIntegerv(GL_DRAW_FRAMEBUFFER_BINDING, &previousDrawFramebuffer);
+        glGetIntegerv(GL_TEXTURE_BINDING_2D, &previousTexture2D);
+        glGetIntegerv(GL_RENDERBUFFER_BINDING, &previousRenderbuffer);
 
-		// Create color attachments
-		for (u64 i = 0; i < m_colorAttachmentFormats.size(); i++) {
+        // GL_FRAMEBUFFER binds both read and draw targets.
+        glBindFramebuffer(GL_FRAMEBUFFER, m_handle);
 
-			// Get the texture format
-			TextureFormat& colorAttachment = m_colorAttachmentFormats[i];
-			TextureOpts info = MapInternal(colorAttachment);
+        m_width = width;
+        m_height = height;
 
-			// Generate OpenGL Texture ID
-			u32 texID = 0;
-			glGenTextures(1, &texID);
-			glBindTexture(GL_TEXTURE_2D, texID);
-			glTexImage2D(GL_TEXTURE_2D, 0, info.internalFormat, m_width, m_height, 0, info.generalFormat, info.dataType, NULL);
+        std::vector<GLenum> drawBuffers;
+        drawBuffers.reserve(m_colorAttachmentFormats.size());
 
-			// Set texture configurations.
-			glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_REPEAT);
-			glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_REPEAT);
-			glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
-			glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+        // Create and attach color textures.
+        for (u32 i = 0; i < static_cast<u32>(m_colorAttachmentFormats.size()); ++i) {
+            const TextureFormat colorAttachment = m_colorAttachmentFormats[i];
+            const TextureOpts info = MapInternal(colorAttachment);
 
-			// Set texture swizzle (for single-channel textures)
-			if (colorAttachment == TextureFormat::R) {
-				GLint swizzle[4] = { GL_RED, GL_RED, GL_RED, GL_ONE };		// map r, g, and b to RED then a to 1.0
-				glTextureParameteriv(texID, GL_TEXTURE_SWIZZLE_RGBA, swizzle);
-			}
+            GLuint texID = 0;
+            glGenTextures(1, &texID);
+            glBindTexture(GL_TEXTURE_2D, texID);
+            glTexImage2D(
+                GL_TEXTURE_2D,
+                0,
+                info.internalFormat,
+                static_cast<GLsizei>(m_width),
+                static_cast<GLsizei>(m_height),
+                0,
+                info.generalFormat,
+                info.dataType,
+                nullptr
+            );
 
-			// Store texture ID
-			m_colorAttachments.push_back(texID);
+            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_REPEAT);
+            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_REPEAT);
+            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
 
-			// Set up as a Frame Buffer Target
-			glBindTexture(GL_TEXTURE_2D, 0);
-			glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0 + i, GL_TEXTURE_2D, texID, 0);
-			drawBuffers.push_back(GL_COLOR_ATTACHMENT0 + i);
+            // TODO: get rid of this and replace it with the new texture swizzle stuff I added to the Texture class
+            if (colorAttachment == TextureFormat::R) {
+                const GLint swizzle[4] = { GL_RED, GL_RED, GL_RED, GL_ONE };
+                glTexParameteriv(GL_TEXTURE_2D, GL_TEXTURE_SWIZZLE_RGBA, swizzle);
+            }
 
-		}
+            m_colorAttachments.push_back(texID);
+            glFramebufferTexture2D(
+                GL_FRAMEBUFFER,
+                GL_COLOR_ATTACHMENT0 + i,
+                GL_TEXTURE_2D,
+                texID,
+                0
+            );
+            drawBuffers.push_back(GL_COLOR_ATTACHMENT0 + i);
+        }
 
-		// Create depth buffer
-		if (m_depthAttachmentFormat != TextureFormat::NONE) {
+        // Create and attach the depth attachment, if requested.
+        if (m_depthAttachmentFormat != TextureFormat::NONE) {
+            const TextureOpts info = MapInternal(m_depthAttachmentFormat);
+            const GLenum depthTarget = (m_depthAttachmentFormat == TextureFormat::D32) ? GL_DEPTH_ATTACHMENT : GL_DEPTH_STENCIL_ATTACHMENT;
 
-			// Map to OpenGL format
-			TextureOpts info = MapInternal(m_depthAttachmentFormat);
+            if (!m_hasDepthTexture) {
+                glGenRenderbuffers(1, &m_depthAttachment);
+                glBindRenderbuffer(GL_RENDERBUFFER, m_depthAttachment);
+                glRenderbufferStorage(GL_RENDERBUFFER,
+                    info.internalFormat,
+                    static_cast<GLsizei>(m_width),
+                    static_cast<GLsizei>(m_height)
+                );
+                glFramebufferRenderbuffer(
+                    GL_FRAMEBUFFER,
+                    depthTarget,
+                    GL_RENDERBUFFER,
+                    m_depthAttachment
+                );
+            }
+            else {
+                glGenTextures(1, &m_depthAttachment);
+                glBindTexture(GL_TEXTURE_2D, m_depthAttachment);
+                glTexImage2D(
+                    GL_TEXTURE_2D,
+                    0,
+                    info.internalFormat,
+                    static_cast<GLsizei>(m_width),
+                    static_cast<GLsizei>(m_height),
+                    0,
+                    info.generalFormat,
+                    info.dataType,
+                    nullptr
+                );
 
-			// figure out type, then create
-			if (!m_hasDepthTexture) {
+                glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_REPEAT);
+                glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_REPEAT);
+                glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+                glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
 
-				// Generate OpenGL Render Buffer ID
-				glGenRenderbuffers(1, &m_depthAttachment);
-				glBindRenderbuffer(GL_RENDERBUFFER, m_depthAttachment);
-				glRenderbufferStorage(GL_RENDERBUFFER, info.internalFormat, m_width, m_height);
+                glFramebufferTexture2D(
+                    GL_FRAMEBUFFER,
+                    depthTarget,
+                    GL_TEXTURE_2D,
+                    m_depthAttachment,
+                    0
+                );
+            }
+        }
 
-				// Set up as a Frame Buffer Target
-				glBindRenderbuffer(GL_RENDERBUFFER, 0);
-				glFramebufferRenderbuffer(GL_FRAMEBUFFER, ((m_depthAttachmentFormat == TextureFormat::D32) ? GL_DEPTH_ATTACHMENT : GL_DEPTH_STENCIL_ATTACHMENT), GL_RENDERBUFFER, m_depthAttachment);
-			}
-			else {
+        if (!drawBuffers.empty()) {
+            glDrawBuffers(static_cast<GLsizei>(drawBuffers.size()), drawBuffers.data());
+        }
+        else {
+            // Depth-only FBOs must not target a color attachment.
+            glDrawBuffer(GL_NONE);
+            glReadBuffer(GL_NONE);
+        }
 
-				// Generate OpenGL Texture ID
-				glGenTextures(1, &m_depthAttachment);
-				glBindTexture(GL_TEXTURE_2D, m_depthAttachment);
-				glTexImage2D(GL_TEXTURE_2D, 0, info.internalFormat, m_width, m_height, 0, info.generalFormat, info.dataType, NULL);
-				
-				// Set texture configurations.
-				glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_REPEAT);
-				glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_REPEAT);
-				glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
-				glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+        const GLenum status = glCheckFramebufferStatus(GL_FRAMEBUFFER);
+        if (status != GL_FRAMEBUFFER_COMPLETE) {
+            str errMsg = "FrameBuffer incomplete; ";
 
-				// Set up as a Frame Buffer Target
-				glFramebufferTexture2D(GL_FRAMEBUFFER, ((m_depthAttachmentFormat == TextureFormat::D32) ? GL_DEPTH_ATTACHMENT : GL_DEPTH_STENCIL_ATTACHMENT), GL_TEXTURE_2D, m_depthAttachment, 0);
-			}
-		}
+            switch (status) {
+            case GL_FRAMEBUFFER_INCOMPLETE_ATTACHMENT:
+                errMsg += "Incomplete attachment!";
+                break;
+            case GL_FRAMEBUFFER_INCOMPLETE_MISSING_ATTACHMENT:
+                errMsg += "Missing attachment!";
+                break;
+            case GL_FRAMEBUFFER_UNSUPPORTED:
+                errMsg += "Unsupported attachment!";
+                break;
+            default:
+                errMsg += "Could not determine error type!";
+                break;
+            }
+            MK_ASSERT(0, "FrameBuffer", "{}", errMsg);
+        }
 
-		// Tell GPU what buffer to draw to
-		if (!drawBuffers.empty()) {
-			glDrawBuffers(static_cast<GLsizei>(drawBuffers.size()), drawBuffers.data());
-		}
-		else if (m_depthAttachmentFormat != TextureFormat::NONE) {
-			glDrawBuffer(GL_NONE);
-			glReadBuffer(GL_NONE);
-		}
+        // Restore unrelated state and the exact read/draw framebuffer bindings.
+        glBindTexture(GL_TEXTURE_2D, static_cast<GLuint>(previousTexture2D));
+        glBindRenderbuffer(GL_RENDERBUFFER, static_cast<GLuint>(previousRenderbuffer));
+        glBindFramebuffer(GL_READ_FRAMEBUFFER, static_cast<GLuint>(previousReadFramebuffer));
+        glBindFramebuffer(GL_DRAW_FRAMEBUFFER, static_cast<GLuint>(previousDrawFramebuffer));
+    }
 
-		// Check completeness
-		GLenum status = glCheckFramebufferStatus(GL_FRAMEBUFFER);
-		if (status != GL_FRAMEBUFFER_COMPLETE) {
-			str errMsg = "FrameBuffer incomplete: ";
+    void FrameBuffer::tryResize(u32 width, u32 height) {
+        if ((m_width == width && m_height == height) || (width == 0 && height == 0)) return;
+        resize(width, height);
+    }
 
-			switch (status) {
-			case GL_FRAMEBUFFER_INCOMPLETE_ATTACHMENT:
-				errMsg += "FrameBuffer Incomplete Attachment!";
-				break;
+    u32 FrameBuffer::getColorAttachmentID(u32 index) const {
+        if (m_handle == 0)
+            return 0;
 
-			case GL_FRAMEBUFFER_INCOMPLETE_MISSING_ATTACHMENT:
-				errMsg += "FrameBuffer Missing Attachment!";
-				break;
+        MK_ASSERT(index < m_colorAttachments.size(),
+            "FrameBuffer",
+            "Color attachment index is out of bounds. The FrameBuffer has {} color attachments",
+            m_colorAttachments.size()
+        );
 
-			case GL_FRAMEBUFFER_UNSUPPORTED:
-				errMsg += "FrameBuffer Unsupported Attachment!";
-				break;
+        if (index >= m_colorAttachments.size()) return 0;
 
-			default:
-				errMsg += "Could not decern error type!";
-				break;
-			}
-			MK_ASSERT(0, "FrameBuffer", "{}", errMsg);
-		}
+        return m_colorAttachments[index];
+    }
 
-		// Unbind Frame Buffer
-		unbindFrameBuffer();
-	}
-	void FrameBuffer::tryResize(u32 width, u32 height) {
+    u32 FrameBuffer::getDepthAttachemntID() const {
+        if (m_handle == 0)
+            return 0;
 
-		// Avoid unnecessary resizing. TODO: revise this early return check, I might need to have an assert somewhere here
-		if ((m_width == width && m_height == height) || (width == 0.0f && height == 0.0f)) return;
+        MK_ASSERT(m_depthAttachmentFormat != TextureFormat::NONE, "FrameBuffer", "FrameBuffer has no depth attachment");
 
-		// Call the forced resize
-		resize(width, height);
-	}
+        return m_depthAttachment;
+    }
 
-	u32 FrameBuffer::getColorAttachmentID(u32 index) const {
-		if (m_handle == 0) return 0;
-		MK_ASSERT((0 <= index && index <= m_colorAttachments.size()), "FrameBuffer", "'index' is out of bounds. the Frame Buffer has {} color attachements", std::to_string(m_colorAttachments.size()));
-		return m_colorAttachments[index];
-	}
-	u32 FrameBuffer::getDepthAttachemntID() const {
-		if (m_handle == 0) return 0;
-		MK_ASSERT((m_depthAttachmentFormat != TextureFormat::NONE), "FrameBuffer", "Frame Buffer has no depth attachment");
-		return m_depthAttachment;
-	}
+    std::vector<u8> FrameBuffer::readPixels(u32 x, u32 y, u32 w, u32 h, u32 index) {
+        if (m_handle == 0)
+            return {};
 
-	std::vector<u8> FrameBuffer::readPixels(u32 x, u32 y, u32 w, u32 h, u32 index) {
-		if (m_handle == 0) return {};
-		MK_ASSERT((0 <= index && index <= m_colorAttachments.size()), "FrameBuffer", "'index' is out of bounds. the Frame Buffer has {} color attachements", std::to_string(m_colorAttachments.size()));
+        MK_ASSERT(index < m_colorAttachments.size() && index < m_colorAttachmentFormats.size(), "FrameBuffer", "Color attachment index is out of bounds. The FrameBuffer has {} color attachments", m_colorAttachments.size());
+        
+        if (index >= m_colorAttachments.size() || index >= m_colorAttachmentFormats.size()) return {};
 
-		// select read buffer.
-		glReadBuffer(GL_COLOR_ATTACHMENT0 + index);
+        const TextureOpts info = MapInternal(m_colorAttachmentFormats[index]);
+        const u64 pixelCount = static_cast<u64>(w) * static_cast<u64>(h);
+        if (info.size != 0 && pixelCount > (std::numeric_limits<std::size_t>::max() / info.size)) {
+            MK_ASSERT(0, "FrameBuffer", "Requested pixel readback is too large");
+            return {};
+        }
 
-		TextureOpts opts = MapInternal(m_colorAttachmentFormats[index]);
-		std::vector<u8> data(opts.size * w * h, 0);
+        std::vector<u8> data(static_cast<size_t>(info.size * pixelCount), 0);
 
-		glReadPixels(x, y, w, h, GL_FLOAT, GL_UNSIGNED_BYTE, data.data());
+        GLint previousReadFramebuffer = 0;
+        GLint previousPackAlignment = 4;
+        glGetIntegerv(GL_READ_FRAMEBUFFER_BINDING, &previousReadFramebuffer);
+        glGetIntegerv(GL_PACK_ALIGNMENT, &previousPackAlignment);
 
-		// reset read buffer.
-		glReadBuffer(GL_NONE);
+        glBindFramebuffer(GL_READ_FRAMEBUFFER, m_handle);
+        // GL_READ_BUFFER is stored per framebuffer. Preserve this FBO's
+        // selection as well as the previous framebuffer binding.
+        GLint previousThisFramebufferReadBuffer = GL_NONE;
+        glGetIntegerv(GL_READ_BUFFER, &previousThisFramebufferReadBuffer);
+        glReadBuffer(GL_COLOR_ATTACHMENT0 + index);
 
-		return data;
-	}
+        // Tight rows make the destination byte count predictable for formats
+        // such as single-channel R8 textures whose row size isn't 4-byte aligned.
+        glPixelStorei(GL_PACK_ALIGNMENT, 1);
+        glReadPixels(
+            static_cast<GLint>(x),
+            static_cast<GLint>(y),
+            static_cast<GLsizei>(w),
+            static_cast<GLsizei>(h),
+            info.generalFormat,
+            info.dataType,
+            data.data()
+        );
 
-	u32 FrameBuffer::getWidth() const {
-		return m_width;
-	}
-	u32 FrameBuffer::getHeight() const {
-		return m_height;
-	}
-	u32 FrameBuffer::getHandle() const {
-		return m_handle;
-	}
+        glPixelStorei(GL_PACK_ALIGNMENT, previousPackAlignment);
+        glReadBuffer(static_cast<GLenum>(previousThisFramebufferReadBuffer));
+        glBindFramebuffer(GL_READ_FRAMEBUFFER, static_cast<GLuint>(previousReadFramebuffer));
 
-} // mk
+        return data;
+    }
+
+    u32 FrameBuffer::getWidth() const {
+        return m_width;
+    }
+
+    u32 FrameBuffer::getHeight() const {
+        return m_height;
+    }
+
+    u32 FrameBuffer::getHandle() const {
+        return m_handle;
+    }
+
+} // namespace mk

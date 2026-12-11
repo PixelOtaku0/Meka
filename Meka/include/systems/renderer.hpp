@@ -103,10 +103,10 @@ namespace mk {
 		// TODO: Make some API to expose these properly, or make some API to set rendering targets
 	
 		// Frame Buffer Objects
-		FrameBuffer gBuffer = {};																// The G-Buffer or the buffer that will store all the geometric information.
-		FrameBuffer lBuffer = {};																// The Lighting Buffer that's used during lighting calucalations.
-		FrameBuffer pingpongBuffer[2];															// The ping-pong buffer to be used to perform the gaussian filter for BLOOM
-		FrameBuffer outBuffer = {};																// The Output frameBuffer
+		Ref<FrameBuffer> gBuffer			= nullptr;												// The G-Buffer or the buffer that will store all the geometric information.
+		Ref<FrameBuffer> lBuffer			= nullptr;												// The Lighting Buffer that's used during lighting calucalations.
+		Ref<FrameBuffer> pingpongBuffer[2];															// The ping-pong buffer to be used to perform the gaussian filter for BLOOM
+		Ref<FrameBuffer> outBuffer			= nullptr;												// The Output frameBuffer
 
 	private:
 		static void Init();
@@ -131,7 +131,7 @@ namespace mk {
 		u64 lightCount = 0;
 		u64 directLightCount = 0;
 		std::array<GPULight, maxLightCount> lights;
-		StorageBuffer lightSBO;																	// Used for sending the light data to the GPU more efficiently.
+		Ref<StorageBuffer> lightSBO = nullptr;																	// Used for sending the light data to the GPU more efficiently.
 		
 		// Shaders
 		AssetHandle geometryShader;
@@ -149,22 +149,22 @@ namespace mk {
 
 
 		// Fullscreen quad mesh
-		VertexArray  quadVAO = {};
-		VertexBuffer quadVBO = {};
-		IndexBuffer  quadIBO = {};
+		Ref<VertexArray>  quadVAO = nullptr;
+		Ref<VertexBuffer> quadVBO = nullptr;
+		Ref<IndexBuffer>  quadIBO = nullptr;
 		u32 quadIndexCount = 0u;
 
 		
 		// LightVolume sphere mesh
-		VertexArray  sphereVAO = {};
-		VertexBuffer sphereVBO = {};
-		IndexBuffer	 sphereIBO = {};
+		Ref<VertexArray>  sphereVAO = nullptr;
+		Ref<VertexBuffer> sphereVBO = nullptr;
+		Ref<IndexBuffer>  sphereIBO = nullptr;
 		u32 sphereIndexCount = 0u;
 
 
 		// LineBatch buffer
-		VertexArray	 linesVAO = {};
-		VertexBuffer linesVBO = {};
+		Ref<VertexArray>  linesVAO = nullptr;
+		Ref<VertexBuffer> linesVBO = nullptr;
 
 		u32 lineVertexCount = 0u;
 		std::array<LineVertex, MAX_LINE_VERTEX_COUNT> lineVerts;

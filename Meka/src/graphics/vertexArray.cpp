@@ -1,107 +1,106 @@
-
 #include <span>
 #include <utility>
+#include <limits>
 
 #include <utils.hpp>
 #include <graphics/buffers.hpp>
+#include <graphics/state.hpp>
 #include <graphics/vertexArray.hpp>
 
 #include <glad/glad.h>
 
 namespace mk {
 
-    // Returns the number of components in the type, e.g. FLOAT2 (vec2) has 2 components.
-	static u32 getAttribCnt(AttributeType type) {
-		switch (type) {
+    namespace {
 
-            case AttributeType::FLOAT   : return 1;
-            case AttributeType::FLOAT2  : return 2;
-            case AttributeType::FLOAT3  : return 3;
-            case AttributeType::FLOAT4  : return 4;
+        // Number of components in a single attribute column. Matrix attributes
+        // are expanded into multiple vec3/vec4 attributes below.
+        u32 GetAttribComponentCount(AttributeType type) {
+            switch (type) {
+            case AttributeType::FLOAT:
+            case AttributeType::INT:
+            case AttributeType::UINT:
+            case AttributeType::BOOL:
+                return 1;
+            case AttributeType::FLOAT2:
+            case AttributeType::INT2:
+            case AttributeType::UINT2:
+                return 2;
+            case AttributeType::FLOAT3:
+            case AttributeType::INT3:
+            case AttributeType::UINT3:
+            case AttributeType::MAT3:
+                return 3;
+            case AttributeType::FLOAT4:
+            case AttributeType::INT4:
+            case AttributeType::UINT4:
+            case AttributeType::MAT4:
+                return 4;
+            default:
+                MK_ASSERT(0, "VertexArray", "Invalid vertex attribute type");
+                return 0;
+            }
+        }
 
-            case AttributeType::INT     : return 1;
-            case AttributeType::INT2    : return 2;
-            case AttributeType::INT3    : return 3;
-            case AttributeType::INT4    : return 4;
+        u32 GetAttribSize(AttributeType type) {
+            switch (type) {
+            case AttributeType::FLOAT:  return sizeof(f32);
+            case AttributeType::FLOAT2: return 2 * sizeof(f32);
+            case AttributeType::FLOAT3: return 3 * sizeof(f32);
+            case AttributeType::FLOAT4: return 4 * sizeof(f32);
 
-            case AttributeType::UINT    : return 1;
-            case AttributeType::UINT2   : return 2;
-            case AttributeType::UINT3   : return 3;
-            case AttributeType::UINT4   : return 4;
+            case AttributeType::INT:  return sizeof(i32);
+            case AttributeType::INT2: return 2 * sizeof(i32);
+            case AttributeType::INT3: return 3 * sizeof(i32);
+            case AttributeType::INT4: return 4 * sizeof(i32);
 
-            case AttributeType::MAT3    : return 9;
-            case AttributeType::MAT4    : return 16;
-            
-            case AttributeType::BOOL    : return 1;
-		}
+            case AttributeType::UINT:  return sizeof(u32);
+            case AttributeType::UINT2: return 2 * sizeof(u32);
+            case AttributeType::UINT3: return 3 * sizeof(u32);
+            case AttributeType::UINT4: return 4 * sizeof(u32);
 
-		MK_ASSERT(0, "VertexArray", "Invalid Attibute !!!");
-		return 0;
-	};
+            case AttributeType::MAT3: return 9 * sizeof(f32);
+            case AttributeType::MAT4: return 16 * sizeof(f32);
+            case AttributeType::BOOL: return sizeof(u8);
+            default:
+                MK_ASSERT(0, "VertexArray", "Invalid vertex attribute type");
+                return 0;
+            }
+        }
 
-	// Return the Attribute types size, e.g. FLOAT2 (vec2) has a size of 8-bytes
-	static u32 getAttribSize(AttributeType type) {
-		switch (type) {
+        GLenum GetAttribGLType(AttributeType type) {
+            switch (type) {
+            case AttributeType::FLOAT:
+            case AttributeType::FLOAT2:
+            case AttributeType::FLOAT3:
+            case AttributeType::FLOAT4:
+            case AttributeType::MAT3:
+            case AttributeType::MAT4:
+                return GL_FLOAT;
 
-            case AttributeType::FLOAT   : return 1 * sizeof(f32);
-            case AttributeType::FLOAT2  : return 2 * sizeof(f32);
-            case AttributeType::FLOAT3  : return 3 * sizeof(f32);
-            case AttributeType::FLOAT4  : return 4 * sizeof(f32);
+            case AttributeType::INT:
+            case AttributeType::INT2:
+            case AttributeType::INT3:
+            case AttributeType::INT4:
+                return GL_INT;
 
-            case AttributeType::INT     : return 1 * sizeof(i32);
-            case AttributeType::INT2    : return 2 * sizeof(i32);
-            case AttributeType::INT3    : return 3 * sizeof(i32);
-            case AttributeType::INT4    : return 4 * sizeof(i32);
+            case AttributeType::UINT:
+            case AttributeType::UINT2:
+            case AttributeType::UINT3:
+            case AttributeType::UINT4:
+                return GL_UNSIGNED_INT;
 
-            case AttributeType::UINT    : return 1 * sizeof(u32);
-            case AttributeType::UINT2   : return 2 * sizeof(u32);
-            case AttributeType::UINT3   : return 3 * sizeof(u32);
-            case AttributeType::UINT4   : return 4 * sizeof(u32);
+            case AttributeType::BOOL:
+                return GL_UNSIGNED_BYTE;
 
-            case AttributeType::MAT3    : return 9 * sizeof(f32);
-            case AttributeType::MAT4    : return 16* sizeof(f32);
-            
-            case AttributeType::BOOL    : return 1 * sizeof(u8);
-		}
+            default:
+                MK_ASSERT(0, "VertexArray", "Invalid vertex attribute type");
+                return GL_FLOAT;
+            }
+        }
 
-		// Assert when we get here, an invalid attribute was given.
-		MK_ASSERT(0, "VertexArray", "Invalid Attibute !!!");
-		return 0;
-	};
-
-	// Return the OpenGL Attribute type, e.g. FLOAT2 -> GL_FLOAT
-	static GLenum getAttribType(AttributeType type) {
-		switch (type) {
-
-            case AttributeType::FLOAT   : return GL_FLOAT;
-            case AttributeType::FLOAT2  : return GL_FLOAT;
-            case AttributeType::FLOAT3  : return GL_FLOAT;
-            case AttributeType::FLOAT4  : return GL_FLOAT;
-
-            case AttributeType::INT     : return GL_INT;
-            case AttributeType::INT2    : return GL_INT;
-            case AttributeType::INT3    : return GL_INT;
-            case AttributeType::INT4    : return GL_INT;
-
-            case AttributeType::UINT    : return GL_UNSIGNED_INT;
-            case AttributeType::UINT2   : return GL_UNSIGNED_INT;
-            case AttributeType::UINT3   : return GL_UNSIGNED_INT;
-            case AttributeType::UINT4   : return GL_UNSIGNED_INT;
-
-            case AttributeType::MAT3    : return GL_FLOAT;
-            case AttributeType::MAT4    : return GL_FLOAT;
-            
-            case AttributeType::BOOL    : return GL_UNSIGNED_BYTE;
-		}
-
-		// Assert when we get here, an invalid attribute was given.
-		MK_ASSERT(0, "VertexArray", "Invalid Attibute !!!");
-		return 0;
-	};
-
-	// Check if the attribute is an integer or has Integer components.
-	static bool isIntegerAttrib(AttributeType type) {
-		switch (type) {
+        bool IsIntegerAttribute(AttributeType type) {
+            switch (type) {
             case AttributeType::INT:
             case AttributeType::INT2:
             case AttributeType::INT3:
@@ -111,113 +110,196 @@ namespace mk {
             case AttributeType::UINT3:
             case AttributeType::UINT4:
                 return true;
-
             default:
                 return false;
-		}
-	};
+            }
+        }
 
-    
+        u32 GetMatrixColumnCount(AttributeType type) {
+            if (type == AttributeType::MAT3) return 3;
+            if (type == AttributeType::MAT4) return 4;
+            return 1;
+        }
+
+        u32 GetLayoutStride(const VertexLayout& layout) {
+            u64 end = 0;
+            for (const VertexAttribute& attribute : layout.attributes) {
+                const u64 attributeEnd = attribute.offset + GetAttribSize(attribute.type);
+                if (attributeEnd < attribute.offset) {
+                    MK_ASSERT(0, "VertexArray", "Vertex attribute offset overflow");
+                    return 0;
+                }
+                if (attributeEnd > end)
+                    end = attributeEnd;
+            }
+
+            if (end > std::numeric_limits<u32>::max()) {
+                MK_ASSERT(0, "VertexArray", "Vertex layout stride exceeds u32 range");
+                return 0;
+            }
+            return static_cast<u32>(end);
+        }
+
+        void ConfigureAttribute(const VertexAttribute& attribute, u32 binding) {
+            const u32 columns = GetMatrixColumnCount(attribute.type);
+            const u32 components = GetAttribComponentCount(attribute.type);
+            const GLenum glType = GetAttribGLType(attribute.type);
+            const bool integerInput = IsIntegerAttribute(attribute.type);
+            const u64 columnByteSize = static_cast<u64>(components) * sizeof(f32);
+
+            for (u32 column = 0; column < columns; ++column) {
+                const u64 location64 = static_cast<u64>(attribute.location) + column;
+                const u64 offset64 = attribute.offset + (static_cast<u64>(column) * columnByteSize);
+
+                if (location64 > std::numeric_limits<GLuint>::max() ||
+                    offset64 > std::numeric_limits<GLuint>::max()) {
+                    MK_ASSERT(0, "VertexArray", "Vertex attribute location or relative offset exceeds OpenGL limits");
+                    return;
+                }
+
+                const GLuint location = static_cast<GLuint>(location64);
+                const GLuint relativeOffset = static_cast<GLuint>(offset64);
+
+                glEnableVertexAttribArray(location);
+
+                if (integerInput) {
+                    glVertexAttribIFormat(location, static_cast<GLint>(components), glType, relativeOffset);
+                }
+                else {
+                    // BOOL is represented in memory as u8 and converted to a
+                    // floating-point attribute (0.0 or 1.0). Use a float shader
+                    // input and compare against zero when a logical bool is needed.
+                    glVertexAttribFormat(location,
+                                         static_cast<GLint>(components),
+                                         glType,
+                                         attribute.normalized ? GL_TRUE : GL_FALSE,
+                                         relativeOffset);
+                }
+
+                glVertexAttribBinding(location, binding);
+            }
+        }
+
+    } // namespace
+
     VertexAttribute::VertexAttribute(u32 location, AttributeType type, bool normalized, u64 offset)
-        : location(location), type(type), normalized(normalized), offset(offset) {}
+        : type(type), normalized(normalized), location(location), offset(offset) {}
 
-    
     u32 VertexLayout::stride() {
-        u32 result = 0;
-        for (auto& attribute : attributes) result += getAttribSize(attribute.type);
-        return result;
+        return GetLayoutStride(*this);
     }
 
-    
     VertexArray::VertexArray() {
-        destroy();
-        glCreateVertexArrays(1, &m_handle);
+        // glCreateVertexArrays is core in 4.5. glGenVertexArrays is the 4.3 path.
+        glGenVertexArrays(1, &m_handle);
     }
+
     VertexArray::~VertexArray() {
         destroy();
     }
+
     VertexArray::VertexArray(VertexArray&& other) noexcept {
         m_handle = std::exchange(other.m_handle, 0);
     }
+
     VertexArray& VertexArray::operator=(VertexArray&& other) noexcept {
         if (this != &other) {
             destroy();
-
             m_handle = std::exchange(other.m_handle, 0);
         }
-        return (*this);
+        return *this;
+    }
+
+    Ref<VertexArray> VertexArray::create() {
+        return std::shared_ptr<VertexArray>(new VertexArray);
     }
 
     void VertexArray::destroy() {
-        if (m_handle) {
-            glDeleteVertexArrays(1, &m_handle);
-            m_handle = 0;
+        if (m_handle == 0)
+            return;
+
+        // The weak reference may already be expired when this runs from the
+        // destructor. Query the actual GL binding so the cached EBO reference
+        // is also invalidated when this VAO is being deleted while active.
+        GLint currentVAO = 0;
+        glGetIntegerv(GL_VERTEX_ARRAY_BINDING, &currentVAO);
+        if (static_cast<GLuint>(currentVAO) == m_handle)
+            unbindVertexArray();
+
+        glDeleteVertexArrays(1, &m_handle);
+        m_handle = 0;
+    }
+
+    void VertexArray::setVertexBuffer(u32 binding,
+                                      const Ref<VertexBuffer>& buffer,
+                                      const VertexLayout& layout) {
+        if (m_handle == 0) {
+            MK_ASSERT(0, "VertexArray", "Cannot configure an invalid VertexArray");
+            return;
         }
+
+        const u32 stride = GetLayoutStride(layout);
+        if (stride > static_cast<u32>(std::numeric_limits<GLsizei>::max())) {
+            MK_ASSERT(0, "VertexArray", "Vertex layout stride exceeds GLsizei range");
+            return;
+        }
+        if (buffer && buffer->handle() == 0) {
+            MK_ASSERT(0, "VertexArray", "Cannot attach an unallocated VertexBuffer");
+            return;
+        }
+
+        // OpenGL 4.3 has the separate vertex-attrib binding model, but these
+        // functions operate on the currently bound VAO (they are not DSA).
+        GLint previousVAO = 0;
+        glGetIntegerv(GL_VERTEX_ARRAY_BINDING, &previousVAO);
+        if (static_cast<GLuint>(previousVAO) != m_handle)
+            glBindVertexArray(m_handle);
+
+        glBindVertexBuffer(binding,
+                           buffer ? buffer->handle() : 0,
+                           0,
+                           static_cast<GLsizei>(stride));
+
+        for (const VertexAttribute& attribute : layout.attributes)
+            ConfigureAttribute(attribute, binding);
+
+        if (static_cast<GLuint>(previousVAO) != m_handle)
+            glBindVertexArray(static_cast<GLuint>(previousVAO));
     }
 
-    void VertexArray::bind() {
-        glBindVertexArray(m_handle);
-    }
-    void VertexArray::unbind() {
-        glBindVertexArray(0);
-    }
-    
-    void VertexArray::setVertexBuffer(u32 binding, const VertexBuffer& buffer, const VertexLayout& layout) {
+    void VertexArray::setIndexBuffer(const Ref<IndexBuffer>& buffer) {
+        if (m_handle == 0) {
+            MK_ASSERT(0, "VertexArray", "Cannot configure an invalid VertexArray");
+            return;
+        }
+        if (buffer && buffer->handle() == 0) {
+            MK_ASSERT(0, "VertexArray", "Cannot attach an unallocated IndexBuffer");
+            return;
+        }
 
-        // Calculate the stride
-		u32 stride = 0;
-        for (auto& attribute : layout.attributes) stride += getAttribSize(attribute.type);
-        
-        // ...
-        glVertexArrayVertexBuffer(
-            m_handle,
-            binding,
-            buffer.handle(),
-            0,
-            stride
-        );
+        GLint previousVAO = 0;
+        glGetIntegerv(GL_VERTEX_ARRAY_BINDING, &previousVAO);
+        const bool wasThisVAOBound = (static_cast<GLuint>(previousVAO) == m_handle);
 
-        // do the rest of the stuff
-        for (auto& attribute : layout.attributes) {
+        if (!wasThisVAOBound)
+            glBindVertexArray(m_handle);
 
-            glEnableVertexArrayAttrib(
-                m_handle,
-                attribute.location
-            );
+        glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, buffer ? buffer->handle() : 0);
 
-            if (isIntegerAttrib(attribute.type)) {
-                glVertexArrayAttribIFormat(
-                    m_handle,
-                    attribute.location,
-                    getAttribCnt(attribute.type),
-                    getAttribType(attribute.type),
-                    attribute.offset
-                );
+        if (!wasThisVAOBound)
+            glBindVertexArray(static_cast<GLuint>(previousVAO));
 
-            } else {
-                glVertexArrayAttribFormat(
-                    m_handle,
-                    attribute.location,
-                    getAttribCnt(attribute.type),
-                    getAttribType(attribute.type),
-                    attribute.normalized,
-                    attribute.offset
-                );
-                
+        // Keep the state manager's weak EBO reference coherent when this was
+        // already the active, manager-tracked VAO.
+        if (wasThisVAOBound) {
+            const auto trackedVAO = getBoundVertexArray();
+            if (trackedVAO && trackedVAO->handle() == m_handle) {
+                if (buffer)
+                    bindIndexBuffer(buffer);
+                else
+                    unbindIndexBuffer();
             }
-
-            glVertexArrayAttribBinding(
-                m_handle,
-                attribute.location,
-                binding
-            );
         }
     }
-    void VertexArray::setIndexBuffer(const IndexBuffer& buffer) {
-        glVertexArrayElementBuffer(
-            m_handle,
-            buffer.handle()
-        );
-    }
 
-} // mk
+} // namespace mk

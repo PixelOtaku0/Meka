@@ -4,7 +4,6 @@
 #include <systems/times.hpp>
 
 #include <graphics/state.hpp>
-
 #include <graphics/shader.hpp>
 #include <graphics/texture.hpp>
 #include <utils.hpp>
@@ -657,20 +656,25 @@ namespace mk {
 				m_instance->quadIndexCount = indices.size();
 
 				
-				m_instance->quadVAO.bind();
+				// create GPU Buffers
+				m_instance->quadVAO = VertexArray::create();
+				m_instance->quadVBO = VertexBuffer::create();
+				m_instance->quadIBO = IndexBuffer::create();
+
+				bindVertexArray(m_instance->quadVAO);
 
 				VertexLayout layout = {};
 				layout.attributes = {
 					{ 0, AttributeType::FLOAT2, false, 0 }
 				};
 		
-				m_instance->quadVBO.create(vertices.data(), vertices.size() * sizeof(f32));
-				m_instance->quadVAO.setVertexBuffer(0, m_instance->quadVBO, layout);
+				m_instance->quadVBO->alloc(vertices.data(), vertices.size() * sizeof(f32));
+				m_instance->quadVAO->setVertexBuffer(0, m_instance->quadVBO, layout);
 		
-				m_instance->quadIBO.create(indices.data(), indices.size() * sizeof(u32));
-				m_instance->quadVAO.setIndexBuffer(m_instance->quadIBO);
+				m_instance->quadIBO->alloc(indices.data(), indices.size() * sizeof(u32));
+				m_instance->quadVAO->setIndexBuffer(m_instance->quadIBO);
 				
-				m_instance->quadVAO.unbind();
+				unbindVertexArray();
 			}
 			
 			// Create Sphere Mesh
@@ -721,26 +725,35 @@ namespace mk {
 				// NB: Remember that the front faces of the light volumes are facing inside the UV-Sphere, so there's no need to cull the front faces.
 				m_instance->sphereIndexCount = indices.size();
 				
+				// create GPU buffers
+				m_instance->sphereVAO = VertexArray::create();
+				m_instance->sphereVBO = VertexBuffer::create();
+				m_instance->sphereIBO = IndexBuffer::create();
 
-				m_instance->sphereVAO.bind();
+				bindVertexArray(m_instance->sphereVAO);
 		
 				VertexLayout layout = {};
 				layout.attributes = {
 					{ 0, AttributeType::FLOAT3, false, 0 },
 				};
 		
-				m_instance->sphereVBO.create(vertices.data(), vertices.size() * sizeof(f32));
-				m_instance->sphereVAO.setVertexBuffer(0, m_instance->sphereVBO, layout);
+				m_instance->sphereVBO->alloc(vertices.data(), vertices.size() * sizeof(f32));
+				m_instance->sphereVAO->setVertexBuffer(0, m_instance->sphereVBO, layout);
 		
-				m_instance->sphereIBO.create(indices.data(), indices.size() * sizeof(u32));
-				m_instance->sphereVAO.setIndexBuffer(m_instance->sphereIBO);
+				m_instance->sphereIBO->alloc(indices.data(), indices.size() * sizeof(u32));
+				m_instance->sphereVAO->setIndexBuffer(m_instance->sphereIBO);
 				
-				m_instance->sphereVAO.unbind();
+				unbindVertexArray();
 			}
 			
 			// Create LineBatch Buffer
 			{
-				m_instance->linesVAO.bind();
+				
+				// create GPU buffers
+				m_instance->linesVAO = VertexArray::create();
+				m_instance->linesVBO = VertexBuffer::create();
+
+				bindVertexArray(m_instance->linesVAO);
 
 				VertexLayout layout = {};
 				layout.attributes = {
@@ -748,17 +761,25 @@ namespace mk {
 					{ 1, AttributeType::FLOAT3, false, offsetof(LineVertex, col) }
 				};
 		
-				m_instance->linesVBO.create(nullptr, MAX_LINE_VERTEX_COUNT * sizeof(LineVertex), BufferUsage::DYNAMIC);
-				m_instance->linesVAO.setVertexBuffer(0, m_instance->linesVBO, layout);
+				m_instance->linesVBO->alloc(nullptr, MAX_LINE_VERTEX_COUNT * sizeof(LineVertex), BufferUsage::DYNAMIC);
+				m_instance->linesVAO->setVertexBuffer(0, m_instance->linesVBO, layout);
 				
-				m_instance->linesVAO.unbind();
+				unbindVertexArray();
 			}
 
 			// Initialize the Light Storage Buffer Object and Allocate space for the maximum number of lights in GPU memory
-			m_instance->lightSBO.create(maxLightCount * sizeof(GPULight), BufferUsage::DYNAMIC);
+			m_instance->lightSBO = StorageBuffer::create();
+			m_instance->lightSBO->alloc(maxLightCount * sizeof(GPULight), BufferUsage::DYNAMIC);
 
 			// Configure framebuffers
 			{
+				// create GPU buffers
+				m_instance->gBuffer =			FrameBuffer::create();
+				m_instance->lBuffer =			FrameBuffer::create();
+				m_instance->pingpongBuffer[0] = FrameBuffer::create();
+				m_instance->pingpongBuffer[1] = FrameBuffer::create();
+				m_instance->outBuffer =			FrameBuffer::create();
+
 				FrameBufferCreateConfig fbcc0 = {};
 				fbcc0.depthTexture = true;
 				fbcc0.depthAttachment = TextureFormat::D24S8;
@@ -769,7 +790,7 @@ namespace mk {
 					TextureFormat::RGBA16F,		// 3 - Normal
 					TextureFormat::R32UI		// 4 - Entity ID	TODO: remove this from here, this should go into the final buffer
 				};
-				m_instance->gBuffer.setData(fbcc0);
+				m_instance->gBuffer->setData(fbcc0);
 				
 				FrameBufferCreateConfig fbcc1 = {};
 				fbcc1.depthTexture = true;
@@ -778,21 +799,21 @@ namespace mk {
 					TextureFormat::RGBA16F,		// 5 - Lighting
 					TextureFormat::RGBA16F,		// 6 - Bright Light
 				};
-				m_instance->lBuffer.setData(fbcc1);
+				m_instance->lBuffer->setData(fbcc1);
 				
 				FrameBufferCreateConfig fbcc2 = {};
 				fbcc2.colorAttachments = {
 					TextureFormat::RGBA16F,		// 7,8 - Color
 				};
-				m_instance->pingpongBuffer[0].setData(fbcc2);
-				m_instance->pingpongBuffer[1].setData(fbcc2);
+				m_instance->pingpongBuffer[0]->setData(fbcc2);
+				m_instance->pingpongBuffer[1]->setData(fbcc2);
 				
 				FrameBufferCreateConfig fbcc3 = {};
 				fbcc3.depthAttachment = TextureFormat::D24S8;
 				fbcc3.colorAttachments = {
 					TextureFormat::RGBA,		// 9 - Color
 				};
-				m_instance->outBuffer.setData(fbcc3);
+				m_instance->outBuffer->setData(fbcc3);
 			}
 		}
 	}
@@ -822,7 +843,7 @@ namespace mk {
 
 		// Clear Entity ID Buffer with the InvalidEntityID
 		u32 v = 0xFFFFFFFFU;
-		glClearTexImage(gBuffer.getColorAttachmentID(4), 0, GL_RED_INTEGER, GL_UNSIGNED_INT, &v);
+		glClearTexImage(gBuffer->getColorAttachmentID(4), 0, GL_RED_INTEGER, GL_UNSIGNED_INT, &v);
 
 		// Get Geometry Shader then Bind
 		Ref<Shader> shader = AssetManager::getShader(geometryShader);
@@ -878,9 +899,9 @@ namespace mk {
 			shader->SetVec4("mat.emissiveColor",				material->emissiveColor);
 			
 			// Draw Mesh
-			drawCmd.mesh->vao.bind();
+			bindVertexArray(drawCmd.mesh->vao);
 			glDrawElements(GL_TRIANGLES, static_cast<u32>(drawCmd.mesh->indices.size()), GL_UNSIGNED_INT, (const void*)0);
-			drawCmd.mesh->vao.unbind();
+			unbindVertexArray();
 		}
 		
 		// Unbind the Geometry Buffer
@@ -898,7 +919,7 @@ namespace mk {
 
 		// Copy depth buffer contents
 		bindFrameBuffer(gBuffer, FrameBufferUsage::READ);
-		bindFrameBuffer(lBuffer, FrameBufferUsage::DRAW);
+		bindFrameBuffer(lBuffer, FrameBufferUsage::WRITE);
 
 		ivec2 size = data.maxBound - data.minBound;
 		ivec2 renderSize = size / data.renderDownScale;
@@ -910,7 +931,7 @@ namespace mk {
 
 		// Sort Lights by type (i.e. DIRECT, SPOT, then SPOT). NB: for lights of the same type, `std::sort` isn't guaranteed to place the lights in their origional order, I don't think that'll be a problem tho
 		std::sort(lights.begin(), lights.begin() + lightCount, [](const GPULight& a, const GPULight& b) -> bool { return (a.type < b.type); });
-		lightSBO.setData(lights.data(), lightCount * sizeof(GPULight));
+		lightSBO->setData(lights.data(), lightCount * sizeof(GPULight));
 
 		glEnable(GL_BLEND);
 		glBlendFunc(GL_ONE, GL_ONE);	// enables light accumulation, colors in every invocation
@@ -937,19 +958,19 @@ namespace mk {
 			shader->SetMat4("InvV", glm::inverse(data.view));
 			
 			// Bind Samplers
-			shader->SetTexture("gEmissive",		gBuffer.getColorAttachmentID(0),	0);
-			shader->SetTexture("gAlbedo",		gBuffer.getColorAttachmentID(1),	1);
-			shader->SetTexture("gMaterial",		gBuffer.getColorAttachmentID(2),	2);
-			shader->SetTexture("gNormal",		gBuffer.getColorAttachmentID(3),	3);
-			shader->SetTexture("gDepth",		gBuffer.getDepthAttachemntID(),		4);
+			shader->SetTexture("gEmissive",		gBuffer->getColorAttachmentID(0),	0);
+			shader->SetTexture("gAlbedo",		gBuffer->getColorAttachmentID(1),	1);
+			shader->SetTexture("gMaterial",		gBuffer->getColorAttachmentID(2),	2);
+			shader->SetTexture("gNormal",		gBuffer->getColorAttachmentID(3),	3);
+			shader->SetTexture("gDepth",		gBuffer->getDepthAttachemntID(),	4);
 			
 			// Bind lightSBO
-			lightSBO.bindBase(0);
+			lightSBO->bindBase(0);
 
 			// Draw Fullscreen Quad
-			quadVAO.bind();
+			bindVertexArray(quadVAO);
 			glDrawElements(GL_TRIANGLES, quadIndexCount, GL_UNSIGNED_INT, (const void*)0);
-			quadVAO.unbind();
+			unbindVertexArray();
 		}
 
 		glEnable(GL_DEPTH_TEST);
@@ -973,14 +994,14 @@ namespace mk {
 			shader->SetMat4("InvV", glm::inverse(data.view));
 			
 			// Bind Samplers
-			shader->SetTexture("gEmissive",		gBuffer.getColorAttachmentID(0),	0);
-			shader->SetTexture("gAlbedo",		gBuffer.getColorAttachmentID(1),	1);
-			shader->SetTexture("gMaterial",		gBuffer.getColorAttachmentID(2),	2);
-			shader->SetTexture("gNormal",		gBuffer.getColorAttachmentID(3),	3);
-			shader->SetTexture("gDepth",		gBuffer.getDepthAttachemntID(),		4);
+			shader->SetTexture("gEmissive",		gBuffer->getColorAttachmentID(0),	0);
+			shader->SetTexture("gAlbedo",		gBuffer->getColorAttachmentID(1),	1);
+			shader->SetTexture("gMaterial",		gBuffer->getColorAttachmentID(2),	2);
+			shader->SetTexture("gNormal",		gBuffer->getColorAttachmentID(3),	3);
+			shader->SetTexture("gDepth",		gBuffer->getDepthAttachemntID(),	4);
 			
 			// Bind lightSBO
-			lightSBO.bindBase(0);
+			lightSBO->bindBase(0);
 
 			// Draw Light Volume Spheres for `Point Lights` and `Spot Lights`
 			for (u32 i = directLightCount; i < lightCount; i++) {
@@ -990,9 +1011,9 @@ namespace mk {
 				shader->SetUInt("LightIndex", i);
 
 				// Draw Sphere Volume Mesh
-				sphereVAO.bind();
+				bindVertexArray(sphereVAO);
 				glDrawElements(GL_TRIANGLES, sphereIndexCount, GL_UNSIGNED_INT, (const void*)0);
-				sphereVAO.unbind();
+				unbindVertexArray();
 			}
 		}
 
@@ -1053,12 +1074,12 @@ namespace mk {
 				shader->SetVec2("Size", bloomSize.x, bloomSize.y);
 
 				// Bind Sampler (use the Lighting Buffer's bright color texture if this is the first iteration, otherwise use the vertical ping-pong's texture)
-				shader->SetTexture("Image", firstIteration ? lBuffer.getColorAttachmentID(1) : pingpongBuffer[0].getColorAttachmentID(0), 0);
+				shader->SetTexture("Image", firstIteration ? lBuffer->getColorAttachmentID(1) : pingpongBuffer[0]->getColorAttachmentID(0), 0);
 
 				// Draw Fullscreen Quad
-				quadVAO.bind();
+				bindVertexArray(quadVAO);
 				glDrawElements(GL_TRIANGLES, quadIndexCount, GL_UNSIGNED_INT, (const void*)0);
-				quadVAO.unbind();
+				unbindVertexArray();
 				
 				// Unbind Ping-Pong Buffer (HORIZONTAL)
 				unbindFrameBuffer();
@@ -1079,12 +1100,12 @@ namespace mk {
 				shader->SetVec2("Size", bloomSize.x, bloomSize.y);
 
 				// Bind Sampler (use the horizontal ping-pong's texture)
-				shader->SetTexture("Image", pingpongBuffer[1].getColorAttachmentID(0), 0);
+				shader->SetTexture("Image", pingpongBuffer[1]->getColorAttachmentID(0), 0);
 				
 				// Draw Fullscreen Quad
-				quadVAO.bind();
+				bindVertexArray(quadVAO);
 				glDrawElements(GL_TRIANGLES, quadIndexCount, GL_UNSIGNED_INT, (const void*)0);
-				quadVAO.unbind();
+				unbindVertexArray();
 				
 				// Unind Ping-Pong Buffer (VERTICAL)
 				unbindFrameBuffer();
@@ -1123,13 +1144,13 @@ namespace mk {
 			shader->SetVec2("Size", renderSize.x, renderSize.y);
 
 			// Bind Samplers
-			shader->SetTexture("HDR", lBuffer.getColorAttachmentID(0), 0);
-			shader->SetTexture("Bloom", pingpongBuffer[0].getColorAttachmentID(0), 1);
+			shader->SetTexture("HDR", lBuffer->getColorAttachmentID(0), 0);
+			shader->SetTexture("Bloom", pingpongBuffer[0]->getColorAttachmentID(0), 1);
 
 			// Draw Fullscreen Quad
-			quadVAO.bind();
+			bindVertexArray(quadVAO);
 			glDrawElements(GL_TRIANGLES, quadIndexCount, GL_UNSIGNED_INT, (const void*)0);
-			quadVAO.unbind();
+			unbindVertexArray();
 				
 			// Unbind Output Buffer
 			unbindFrameBuffer();
@@ -1153,11 +1174,11 @@ namespace mk {
 		ivec2 renderSize = size / data.renderDownScale;
 		ivec2 bloomSize = renderSize / data.bloomDownScale;
 
-		m_instance->gBuffer				.tryResize(renderSize.x, renderSize.y);
-		m_instance->lBuffer				.tryResize(renderSize.x, renderSize.y);
-		m_instance->pingpongBuffer[0]	.tryResize(bloomSize.x, bloomSize.y);
-		m_instance->pingpongBuffer[1]	.tryResize(bloomSize.x, bloomSize.y);
-		m_instance->outBuffer			.tryResize(renderSize.x, renderSize.y);
+		m_instance->gBuffer				->tryResize(renderSize.x, renderSize.y);
+		m_instance->lBuffer				->tryResize(renderSize.x, renderSize.y);
+		m_instance->pingpongBuffer[0]	->tryResize(bloomSize.x, bloomSize.y);
+		m_instance->pingpongBuffer[1]	->tryResize(bloomSize.x, bloomSize.y);
+		m_instance->outBuffer			->tryResize(renderSize.x, renderSize.y);
 
 		// Set the viewport
 		Window::setViewport(renderSize.x, renderSize.y);

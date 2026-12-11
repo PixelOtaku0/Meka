@@ -4,15 +4,15 @@
 #include <filesystem>
 #include <initializer_list>
 
-#include <assimp/Importer.hpp>
-#include <assimp/scene.h>
-#include <assimp/postprocess.h>
-
+#include <graphics/state.hpp>
 #include <utils.hpp>
 #include <model.hpp>
 #include <graphics/texture.hpp>
 #include <systems/assetManager.hpp>
 
+#include <assimp/Importer.hpp>
+#include <assimp/scene.h>
+#include <assimp/postprocess.h>
 
 namespace mk {
 
@@ -42,7 +42,11 @@ namespace mk {
 
 	void Mesh::setupMesh() {
 
-		vao.bind();
+		if (!vao) vao = VertexArray::create();
+		if (!vbo) vbo = VertexBuffer::create();
+		if (!ibo) ibo =	IndexBuffer::create();
+
+		bindVertexArray(vao);
 
 		VertexLayout layout = {};
 		layout.attributes = {
@@ -53,11 +57,13 @@ namespace mk {
 			{ 4, AttributeType::FLOAT2, false, offsetof(Vertex3D, uv) }
 		};
 
-		vbo.create(vertices.data(), vertices.size() * sizeof(Vertex3D));
-		vao.setVertexBuffer(0, vbo, layout);
+		vbo->alloc(vertices.data(), vertices.size() * sizeof(Vertex3D));
+		vao->setVertexBuffer(0, vbo, layout);
 
-		ibo.create(indices.data(), indices.size() * sizeof(u32));
-		vao.setIndexBuffer(ibo);
+		ibo->alloc(indices.data(), indices.size() * sizeof(u32));
+		vao->setIndexBuffer(ibo);
+
+		unbindVertexArray();
 	}
 
 	// static data and helper functions to be used when loading the models

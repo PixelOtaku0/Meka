@@ -71,12 +71,12 @@ using quat  = glm::quat;
 namespace mk {
     
     // Shared Pointers
-    template<typename _T>
-    using Ref = std::shared_ptr<_T>;
+    template<typename T>
+    using Ref = std::shared_ptr<T>;
     
-    template<typename _T, typename ... Args>
-    Ref<_T> MakeRef(Args... args) {
-        return std::make_shared<_T>(args...);
+    template<typename T, typename ... Args>
+    Ref<T> MakeRef(Args... args) {
+        return std::make_shared<T>(args...);
     }
     
     // Weak Pointers

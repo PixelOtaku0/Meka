@@ -102,9 +102,9 @@ namespace mk {
 		std::vector<Vertex3D> vertices;
 		std::vector<u32> indices;
 
-		VertexArray vao;
-		VertexBuffer vbo;
-		IndexBuffer ibo;
+		Ref<VertexArray> vao =	nullptr;
+		Ref<VertexBuffer> vbo = nullptr;
+		Ref<IndexBuffer> ibo =	nullptr;
 	};
 
 	// A collection of meshes that make up a renderable

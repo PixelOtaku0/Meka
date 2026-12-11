@@ -23,16 +23,16 @@ namespace mk {
 
 		// Renderer textures
 		u32 texIDs[10] = {
-			Renderer::get()->gBuffer.getColorAttachmentID(0),
-			Renderer::get()->gBuffer.getColorAttachmentID(1),
-			Renderer::get()->gBuffer.getColorAttachmentID(2),
-			Renderer::get()->gBuffer.getColorAttachmentID(3),
-			Renderer::get()->gBuffer.getColorAttachmentID(4),
-			Renderer::get()->lBuffer.getColorAttachmentID(0),
-			Renderer::get()->lBuffer.getColorAttachmentID(1),
-			Renderer::get()->pingpongBuffer[0].getColorAttachmentID(0),
-			Renderer::get()->pingpongBuffer[1].getColorAttachmentID(0),
-			Renderer::get()->outBuffer.getColorAttachmentID(0)
+			Renderer::get()->gBuffer->getColorAttachmentID(0),
+			Renderer::get()->gBuffer->getColorAttachmentID(1),
+			Renderer::get()->gBuffer->getColorAttachmentID(2),
+			Renderer::get()->gBuffer->getColorAttachmentID(3),
+			Renderer::get()->gBuffer->getColorAttachmentID(4),
+			Renderer::get()->lBuffer->getColorAttachmentID(0),
+			Renderer::get()->lBuffer->getColorAttachmentID(1),
+			Renderer::get()->pingpongBuffer[0]->getColorAttachmentID(0),
+			Renderer::get()->pingpongBuffer[1]->getColorAttachmentID(0),
+			Renderer::get()->outBuffer->getColorAttachmentID(0)
 		};
 
 
