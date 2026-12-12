@@ -78,8 +78,6 @@ namespace mk {
 	void Application::Init(path projectPath) {
 		if (initialized()) return;
 		auto& s = state();
-		s.initialized = true;
-		s.running = true;
 
 		// Init Subsystems (Order matters!!!)
 		Logger::Init(projectPath);
@@ -95,6 +93,10 @@ namespace mk {
 		// Init and push UI layer
 		s.imGuiLayer = MakeRef<ImGuiLayer>();
 		pushOverlay(s.imGuiLayer);
+
+		// The Application has been initialized, set the flags
+		s.initialized = true;
+		s.running = true;
 
 		// Display message
 		MK_INFO("Application", "Application initialized!");

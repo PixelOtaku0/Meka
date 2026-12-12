@@ -1,2 +1,12 @@
-nextEntityID: 7
-nextProjectID: 4294967596
+version: 1
+project:
+  nextEntityID: 1
+  nextProjectID: 4294967296
+  nextProceduralID: 281474976710656
+settings:
+  window:
+    width: 1280
+    height: 720
+    title: Meka Editor
+    maximized: false
+    vsync: true
