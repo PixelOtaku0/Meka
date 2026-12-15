@@ -1,4 +1,5 @@
 #include <systems/window.hpp>
+#include <systems/projectManager.hpp>
 #include <utils.hpp>
 
 namespace mk {
@@ -44,13 +45,16 @@ namespace mk {
 	// ======================================================================================================== //
 
 
-	void Window::Init(i32 width, i32 height, const char* title, EventCallback eventCallback) {
+	void Window::Init(EventCallback eventCallback) {
 		if (initialized()) return;
 		auto& s = state();
 		s.initialized = true;
 
 		// Initialize GLFW
 		glfwInit();
+
+		// Get the window settings from the project manager
+		ProjectSettings::WindowSettings& settings = ProjectManager::getSettings().window;
 
 #ifdef __DEBUG__
 		glfwWindowHint(GLFW_OPENGL_DEBUG_CONTEXT, GL_TRUE);
@@ -61,7 +65,7 @@ namespace mk {
 		glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
 
 		// Create GLFW window
-		s.window = glfwCreateWindow(width, height, title, NULL, NULL);
+		s.window = glfwCreateWindow(settings.width, settings.height, settings.title.c_str(), NULL, NULL);
 		if (!s.window) {
 			glfwTerminate();
 			MK_ASSERT(0, "Window", "Failed to create GLFW window");
@@ -84,9 +88,9 @@ namespace mk {
 #endif
 
 		// Set viewport
-		s.windowSize = { width, height };
-		glViewport(0, 0, width, height);
-		glfwSwapInterval(0);
+		s.windowSize = { settings.width, settings.height };
+		glViewport(0, 0, settings.width, settings.height);
+		glfwSwapInterval(settings.vsync);
 
 		// this is for textures a bit later. TODO: dig deeper into this
 		glPixelStorei(GL_UNPACK_ALIGNMENT, 1);

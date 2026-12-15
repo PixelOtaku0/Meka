@@ -27,7 +27,7 @@ namespace mk {
 		static GLFWwindow* GetNative();
 
 	private:
-		static void Init(i32 width, i32 height, const char* title, EventCallback eventCallback);
+		static void Init(EventCallback eventCallback);
 		static void Shutdown();
 	};
 

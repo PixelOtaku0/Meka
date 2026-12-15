@@ -123,12 +123,6 @@ namespace mk {
             glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
             glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
 
-            // TODO: get rid of this and replace it with the new texture swizzle stuff I added to the Texture class
-            if (colorAttachment == TextureFormat::R) {
-                const GLint swizzle[4] = { GL_RED, GL_RED, GL_RED, GL_ONE };
-                glTexParameteriv(GL_TEXTURE_2D, GL_TEXTURE_SWIZZLE_RGBA, swizzle);
-            }
-
             m_colorAttachments.push_back(texID);
             glFramebufferTexture2D(
                 GL_FRAMEBUFFER,
